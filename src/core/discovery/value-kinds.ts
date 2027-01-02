@@ -1,4 +1,5 @@
 /** What a value says about a person, as far as the page Activity has a place for it. */
+import { wordsOfId } from "./id-words";
 import type { Fact } from "./inventory";
 import { APPLIANCES, meaningOf, speaksOfHealth, WITH_STATES, type FieldName } from "./meanings";
 import { TIME_UNITS } from "./words";
@@ -187,12 +188,24 @@ export function isDeviceOfPerson(told: readonly Fact[], beside: readonly Fact[] 
   return new Set(health).size >= 2 && !isOfRoom(beside);
 }
 
+const BLOOD_PRESSURE = /(^|_)(blood|systolic|diastolic)(_|$)/;
+const AIR_PRESSURE =
+  /(^|_)(air|atmospher[a-z]*|baro[a-z]*|weather|station|outdoor|outside|sea_level)(_|$)/;
+/** Whether it is the pressure of the blood. That of the air is in mmHg as well, and says so. */
+export const isBloodPressure = (deviceClass: string, unit: string, words: string): boolean =>
+  unit === "mmHg" && (BLOOD_PRESSURE.test(words) || (!deviceClass && !AIR_PRESSURE.test(words)));
+
 /** What only a human body has, by the words of the key, the class or the unit. */
 const OF_BODY: ((words: ReadonlySet<string>, fact: Fact) => boolean)[] = [
   // Breathing rate.
   (words) => ["respiratory", "respiration", "breathing"].some((word) => words.has(word)),
   // Blood pressure, blood sugar and the oxygen in the blood.
-  (words, { deviceClass }) => words.has("blood") || deviceClass === "blood_glucose_concentration",
+  (words, { deviceClass }) =>
+    ["blood", "systolic", "diastolic"].some((word) => words.has(word)) ||
+    deviceClass === "blood_glucose_concentration",
+  (_, { deviceClass, unit, key, id }) =>
+    isBloodPressure(deviceClass, unit, key || id.slice(id.indexOf(".") + 1)),
+  (words) => ["hrv", "spo2"].some((word) => words.has(word)),
   // The temperature and the fat of a body.
   (words) => words.has("body") && (words.has("temperature") || words.has("fat")),
   (words) => words.has("skin") && words.has("temperature"),
@@ -200,14 +213,136 @@ const OF_BODY: ((words: ReadonlySet<string>, fact: Fact) => boolean)[] = [
 ];
 
 /**
+ * Whether it says how deeply somebody sleeps. A device only sleeps or is awake, and one that cleans
+ * may do so lightly or deeply.
+ */
+function tellsPhases({ options }: Fact): boolean {
+  const phases = new Set(options.map((option) => option.toLowerCase().replace(/_?sleep$/, "")));
+  return phases.has("deep") && ["rem", "awake", "core"].some((phase) => phases.has(phase));
+}
+
+/** Whether a device feels people, in a room or in a bed. */
+const feelsPeople = (facts: readonly Fact[]): boolean =>
+  facts.some(
+    ({ domain, deviceClass }) => domain === "binary_sensor" && ROOM_CLASSES.includes(deviceClass),
+  );
+
+const SLEEP =
+  /(^|_)(sleep|asleep|sleeping|sleeper|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea)(?=_|$)/;
+/** The device goes to sleep itself, or is told when to switch something off. */
+const OWN_SLEEP = /(^|_)sleep_(timer|timeout|delay|mode|interval)(_|$)/;
+/** The heart and the breath, where only the id names them. */
+const PULSE_OR_BREATH = /(^|_)(heart|hrv|respiratory|respiration|breathing|breath)(?=_|$)/;
+/** A state in words or a length; the light in a "sleeping room" has another class. */
+const SLEEP_CLASSES = ["", "enum", "duration", "timestamp"];
+
+/** With these, an id speaks of a body, also where every id of the device begins with the same. */
+const SURELY_OF_BODY =
+  /^(heart_(rate|beat|rhythm)|heartrate|hrv|spo2|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/;
+
+/** The same anywhere in an id, where nothing tells the name from the rest, as in `anna_body_fat`. */
+const NAMES_BODY = new RegExp(SURELY_OF_BODY.source.replace("^(", "(^|_)("));
+
+/**
+ * What an id says about a body where the integration gives no key. "Steps" may be those of a house.
+ * Only an id with such a word is compared with the others, because a device can have thousands.
+ */
+function bodyWordsOfId(fact: Fact, beside: readonly Fact[]): string {
+  if (!MAY_BE_OF_BODY.test(fact.id)) return "";
+  const id = fact.id.slice(fact.domain.length + 1);
+  const words = wordsOfId(fact, beside, SURELY_OF_BODY) || (NAMES_BODY.test(id) ? id : "");
+  return words.replace(/(^|_)steps(?=_|$)/, "");
+}
+
+/** Whether what feels people says that one of them sleeps, or how they breathe. */
+function tellsSleeper(fact: Fact, beside: readonly Fact[]): boolean {
+  // Few values have such a word; only for those the whole device is looked at.
+  const first = fact.key || fact.id.slice(fact.domain.length + 1);
+  if (!PULSE_OR_BREATH.test(first) && !SLEEP.test(first)) return false;
+  if (!feelsPeople(beside)) return false;
+  // Without a device of several parts, the id is all there is.
+  const words = fact.key || wordsOfId(fact, beside, SURELY_OF_BODY) || first;
+  if (PULSE_OR_BREATH.test(words)) return true;
+  return SLEEP_CLASSES.includes(fact.deviceClass) && SLEEP.test(words) && !OWN_SLEEP.test(words);
+}
+
+/** What may tell about a body: a measured value, and an event such as "snoring". */
+const TELLING = [...WITH_STATES, "event"];
+
+/** One of the words that the rules below look for. Few values have one, and a home has thousands. */
+const MAY_BE_OF_BODY =
+  /heart|hrv|spo2|respir|breath|blood|systolic|diastolic|body|skin|steps|sleep|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea/;
+const mayBeOfBody = ({ key, id, unit, deviceClass, options }: Fact): boolean =>
+  MAY_BE_OF_BODY.test(key || id) ||
+  ["bpm", "steps", "mmHg"].includes(unit) ||
+  deviceClass === "blood_glucose_concentration" ||
+  options.length > 0;
+
+/** Whether a value or an event says by itself that it is about a human body. */
+function isOfBody(fact: Fact, beside: readonly Fact[]): boolean {
+  // Also as a diagnostic. A fault or a battery is that of the device, see `isOfPersonDespiteClass`.
+  if (!TELLING.includes(fact.domain) || ["problem", "battery"].includes(fact.deviceClass))
+    return false;
+  if (!mayBeOfBody(fact)) return false;
+  // What an integration names only in the id counts as well, but "steps" may be those of a house.
+  const named = fact.key || bodyWordsOfId(fact, beside);
+  const words = new Set(named.split("_"));
+  if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;
+  // A device that reports sleep as an event follows somebody who sleeps.
+  const isNight = fact.domain === "event" && SLEEP.test(fact.key) && !OWN_SLEEP.test(fact.key);
+  const isTold = isNight || OF_BODY.some((fits) => fits(words, fact)) || tellsSleeper(fact, beside);
+  return isTold && !hasTask(beside);
+}
+
+/** These alone prove nothing about the rest: a valve has steps, and music has beats per minute. */
+const isProof = ({ id, key, unit }: Fact): boolean =>
+  unit !== "steps" &&
+  !key.split("_").includes("steps") &&
+  (unit !== "bpm" || /(^|[_.])heart(_|$)/.test(key || id));
+
+const COMMON_WORDS = ["average", "current", "last", "rate", "state", "status", "value"];
+const subjectsOf = ({ key }: Fact): string[] =>
+  key.split("_").filter((word) => word !== "" && !COMMON_WORDS.includes(word));
+
+const followed = new WeakMap<readonly Fact[], ReadonlySet<string> | undefined>();
+/**
+ * What a device that is there for a body tells about it, by the words of its keys, such as "blood"
+ * and "glucose"; nothing for any other. What feels a room or has a task of its own is there for
+ * more than that, and a tracker on an animal or a phone has rules of its own.
+ */
+function subjectsOfBody(facts: readonly Fact[]): ReadonlySet<string> | undefined {
+  if (followed.has(facts)) return followed.get(facts);
+  const proofs = facts.filter((fact) => isOfBody(fact, facts) && isProof(fact));
+  const isOther =
+    feelsPeople(facts) || hasTask(facts) || facts.some(({ domain }) => domain === "device_tracker");
+  const subjects = proofs.length > 0 && !isOther ? new Set(proofs.flatMap(subjectsOf)) : undefined;
+  followed.set(facts, subjects);
+  return subjects;
+}
+
+/** When somebody gets up, on a device that follows their sleep. */
+const WAKING = /(^|_)(alarm|wake|wakeup)(_|$)/;
+
+/**
+ * Whether a value belongs to what the device tells about a body, such as where the blood sugar is
+ * heading: it speaks in words, or about the same. The air that is measured beside it does not.
+ */
+function isBesideBody(fact: Fact, beside: readonly Fact[]): boolean {
+  if (!TELLING.includes(fact.domain) || fact.category) return false;
+  const subjects = subjectsOfBody(beside);
+  if (!subjects) return false;
+  // How far and with how much energy somebody moved stands beside their pulse.
+  if (isAboutPerson(fact)) return true;
+  const isInWords = fact.domain === "event" || fact.deviceClass === "enum";
+  return isInWords || WAKING.test(fact.key) || subjectsOf(fact).some((word) => subjects.has(word));
+}
+
+/**
  * Whether a value is hidden although its device is not one of a person. Only evidence of a human
  * body counts: a weight can be that of flour or of a cat, oxygen that of an aquarium, and a device
- * sleeps as well. `beside` is all that the device has.
+ * sleeps as well, unless it feels people. `beside` is all that the device has, always the same
+ * array for one device, because what it is there for is decided once.
  */
 export function isHiddenAlone(fact: Fact, beside: readonly Fact[]): boolean {
-  if (!WITH_STATES.includes(fact.domain) || fact.category || fact.deviceClass === "problem")
-    return false;
-  const words = new Set(fact.key.split("_"));
-  if (fact.unit === "bpm" || words.has("heart")) return true;
-  return !hasTask(beside) && OF_BODY.some((fits) => fits(words, fact));
+  return isOfBody(fact, beside) || isBesideBody(fact, beside);
 }

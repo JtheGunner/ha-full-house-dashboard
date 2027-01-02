@@ -165,7 +165,7 @@ describe("findFields", () => {
 
   it("takes one meter of the house", () => {
     const grid = { key: "grid_import", deviceClass: "energy", unit: "kWh" };
-    expect(names(fieldsOf([sensor("meter", "in", grid)]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([sensor("meter", "in", grid)]))).toEqual(["energy clear"]);
   });
 
   it("counts only devices, but lists what has none", () => {
@@ -178,7 +178,7 @@ describe("findFields", () => {
     const fields = fieldsOf([meter("one"), meter("two"), meter("three"), ...helpers]);
     expect(fieldOf(fields, "energy").sources).toHaveLength(5);
     const grid = { ...helper("grid"), key: "grid_import" };
-    expect(names(fieldsOf([grid]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([grid]))).toEqual(["energy clear"]);
   });
 
   it("does not count what only detects power", () => {
@@ -200,7 +200,7 @@ describe("findFields", () => {
     expect(names(fieldsOf(plug))).toEqual([]);
     expect(names(fieldsOf([...plug, meter("one"), meter("two")]))).toEqual(["energy open"]);
     const setting = single("switch", "p1", undefined, { platform, category: "config" });
-    expect(names(fieldsOf([counter("p1"), setting]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([counter("p1"), setting]))).toEqual(["energy clear"]);
   });
 
   it("recognises what a service plays", () => {
@@ -208,7 +208,7 @@ describe("findFields", () => {
       fieldsOf([
         single("media_player", "music", undefined, { platform: "mystery_music", service }),
       ]);
-    expect(names(player(true))).toEqual(["media open"]);
+    expect(names(player(true))).toEqual(["media clear"]);
     expect(names(player(false))).toEqual([]);
   });
 
@@ -345,7 +345,7 @@ describe("findFields", () => {
       of("meter", "gas", "gas"),
       of("meter", "water", "water"),
     ]);
-    expect(names(house)).toEqual(["energy open"]);
+    expect(names(house)).toEqual(["energy clear"]);
     expect(house.candidates).toEqual([]);
     const pump = [
       of("pump", "power", "power"),
@@ -413,6 +413,80 @@ describe("findFields", () => {
     const { fields, candidates } = fieldsOf(entities);
     expect(fields).toEqual([]);
     expect(candidates).toEqual([]);
+  });
+
+  describe("of a service", () => {
+    const told = (
+      ...values: (Partial<FixtureEntity> & { deviceClass?: string; unit?: string })[]
+    ) =>
+      fieldsOf([
+        light("lamp", "kitchen"),
+        ...values.map((value, index) =>
+          sensor("club", `${index}`, {
+            platform: "mystery_club",
+            service: true,
+            // Whoever set it up chose some room.
+            area: "kitchen",
+            ...value,
+          }),
+        ),
+      ]);
+
+    it.each<[string, string, Parameters<typeof told>]>([
+      ["a price", "energy", [{ key: "price", unit: "EUR/kWh" }]],
+      ["a forecast", "energy", [{ key: "today", deviceClass: "energy", unit: "kWh" }]],
+      ["the water of a contract", "energy", [{ key: "usage", deviceClass: "water", unit: "L" }]],
+      [
+        "a contract that tells all of it as diagnostics",
+        "energy",
+        [{ key: "usage", deviceClass: "water", unit: "L", category: "diagnostic" }],
+      ],
+      ["the air outside", "environment", [{ key: "air_quality", deviceClass: "enum" }]],
+      ["the sun", "environment", [{ key: "uv_index" }]],
+      [
+        "the level of a river",
+        "environment",
+        [{ key: "water_level", deviceClass: "distance", unit: "cm" }],
+      ],
+      [
+        "a warning",
+        "environment",
+        [{ id: "binary_sensor.warning", key: "warning", deviceClass: "safety" }].map(
+          ({ deviceClass, ...rest }) => ({ ...rest, attributes: { device_class: deviceClass } }),
+        ),
+      ],
+      [
+        "a weather station",
+        "environment",
+        [
+          { key: "air", deviceClass: "temperature", unit: "°C" },
+          { key: "wind", deviceClass: "wind_speed", unit: "km/h" },
+        ],
+      ],
+      [
+        "wishes for films",
+        "media",
+        [{ key: "movie_requests" }, { key: "tv_requests" }, { key: "open_issues" }],
+      ],
+    ])("is %s", (_, field, values) => {
+      expect(names(told(...values))).toEqual([`${field} clear`]);
+    });
+
+    it("leaves a temperature alone, and carbon is no price", () => {
+      expect(names(told({ key: "flow", deviceClass: "temperature", unit: "°C" }))).toEqual([]);
+      expect(names(told({ key: "intensity", unit: "gCO2eq/kWh" }))).toEqual(["environment clear"]);
+    });
+
+    it("knows software that is built by its last build", () => {
+      const builds = [{ key: "latest_build_status" }, { key: "latest_build_id" }];
+      expect(names(told(...builds))).toEqual(["development clear"]);
+    });
+
+    it("says the same of a device in a room only where that can mean nothing else", () => {
+      const own = { service: false };
+      expect(names(told({ key: "usage", deviceClass: "water", unit: "L", ...own }))).toEqual([]);
+      expect(names(told({ key: "air_quality", deviceClass: "enum", ...own }))).toEqual([]);
+    });
   });
 
   it("is new only with what is not shown elsewhere", () => {

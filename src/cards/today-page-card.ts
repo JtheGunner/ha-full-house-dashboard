@@ -24,8 +24,9 @@ import {
   wordsOfMonth,
   wordsOfSpan,
 } from "../core/topics/calendar-days";
+import { collectionsOf, departuresOf, watchedDates, type Departure } from "../core/topics/dates";
 import { watchEvents, type CalendarEvents } from "../core/topics/event-store";
-import { dayOf, dayWords, type CalendarEvent } from "../core/topics/events";
+import { dayOf, dayOfEvent, dayWords, type CalendarEvent } from "../core/topics/events";
 import type { Span } from "../core/topics/feed";
 import { dueText, readableOnly, setDone, watchTasks, type ListTasks } from "../core/topics/tasks";
 import type { HomeAssistant } from "../core/types";
@@ -287,9 +288,9 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   protected override watched(hass: HomeAssistant): string[] {
-    const { calendars = [], lists = [] } = this.today(hass) ?? {};
+    const { calendars = [], lists = [], collections, departures } = this.today(hass) ?? {};
     // The calendars tell of their events themselves, but not when they are gone and come back.
-    return [...calendars, ...lists];
+    return [...calendars, ...lists, ...watchedDates(collections), ...watchedDates(departures)];
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -300,6 +301,8 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     const lists = readableOnly(hass, this.tasks.known ?? []).map((known) =>
       this.listView(hass, known),
     );
+    const dates = [this.collections(hass, today, now), this.departures(hass, today, now)];
+    const hasDates = dates.some((list) => list !== nothing);
     const failed = lists.flatMap(({ lines }) => lines.filter(({ hasFailed }) => hasFailed));
     return html`<div class="frame">
         <div
@@ -308,13 +311,15 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
         >
           ${today.calendars.length > 0 ? this.calendar(hass, today.calendars, now) : nothing}
           ${
-            lists.length > 0
+            lists.length > 0 || hasDates
               ? html`<div class="page">
+                  ${dates[0]}
                   ${repeat(
                     lists,
                     ({ list }) => list,
                     (view) => this.list(hass, view, now),
                   )}
+                  ${dates[1]}
                 </div>`
               : nothing
           }
@@ -323,6 +328,60 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
       <span class="said" role="status">
         ${failed.map(({ title }) => `${title}: ${t(hass, "save_failed")}`).join(", ")}
       </span>`;
+  }
+
+  /** The next date of each kind of waste, without those that a calendar says as well. */
+  private collections(
+    hass: HomeAssistant,
+    { collections }: NonNullable<Layout["today"]>,
+    now: Date,
+  ): TemplateResult | typeof nothing {
+    const events = this.events.known?.events ?? [];
+    const isInCalendar = ({ title, start }: CalendarEvent): boolean =>
+      events.some((event) => event.title === title && dayOfEvent(hass, event, now) === start);
+    const lines = collectionsOf(hass, collections, now)
+      .filter((collection) => !isInCalendar(collection))
+      .map(({ calendar, title, start }) => ({
+        entity: calendar,
+        when: dayWords(hass, start, now),
+        name: title,
+        detail: "",
+      }));
+    return this.dates(hass, "waste_collection", lines);
+  }
+
+  private departures(
+    hass: HomeAssistant,
+    { departures }: NonNullable<Layout["today"]>,
+    now: Date,
+  ): TemplateResult | typeof nothing {
+    return this.dates(hass, "departures", departuresOf(hass, departures, now));
+  }
+
+  private dates(
+    hass: HomeAssistant,
+    heading: LocaleKey,
+    lines: Departure[],
+  ): TemplateResult | typeof nothing {
+    if (lines.length === 0) return nothing;
+    return html`${listHeading(t(hass, heading))}
+      <ul class="surface dates" role="list" lang=${languageOf(hass)}>
+        ${lines.map(
+          ({ entity, when, name, detail }) =>
+            html`<li>
+              <button
+                class="line event"
+                @click=${() => this.popup({ entityId: entity, isReadOnly: true })}
+              >
+                <span class="when">${when}</span>
+                <span>
+                  <span class="name">${name}</span>
+                  ${detail ? html`<span class="label">${detail}</span>` : nothing}
+                </span>
+              </button>
+            </li>`,
+        )}
+      </ul>`;
   }
 
   private go(place: Place): void {

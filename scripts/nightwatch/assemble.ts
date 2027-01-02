@@ -51,7 +51,7 @@ export const assemble = (
     const title = proposal.description?.title ?? `Work with Home Assistant ${bad.core.version}`;
     const result: Assembled = {
       ...{ ref: base, base: start, patch: "", sha256: hashOf(""), tree: "", title },
-      ...{ objections: [], flags: [], versions: [], ownTests: [] },
+      ...{ objections: [], flags: [], files: [], versions: [], ownTests: [] },
       isComplete:
         browserTests !== false &&
         !browserTests.length &&
@@ -105,6 +105,7 @@ export const assemble = (
     return {
       ...result,
       ...{ patch, sha256: hashOf(patch), tree: (await final.git("write-tree")).trim() },
+      files: changes.map(({ path }) => path),
       versions: [...new Set([bad.id, ...others])],
       ownTests: changes
         .filter(({ path, after }) => BROWSER_TEST.test(path) && after !== undefined)

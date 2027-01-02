@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
@@ -20,7 +21,7 @@ import {
   type Project,
   type Proposal,
 } from "./stages.ts";
-import type { Build, Repair } from "./types.ts";
+import type { Build, Cause, Repair } from "./types.ts";
 import { gitIn, supportedVersions } from "./worktrees.ts";
 
 /**
@@ -63,6 +64,12 @@ const foldersIn = (root: string) => ({
   result: join(root, "result"),
   checked: join(root, "checked"),
   costs: join(root, "costs"),
+  /** What the user that Claude works as may write to. Nothing in it is trusted, see `take.ts`. */
+  claude: {
+    proposal: join(root, "claude/proposal"),
+    costs: join(root, "claude/costs"),
+    work: join(root, "claude/work"),
+  },
   logs: [join(root, "propose.log"), join(root, "proxy.log")],
   /** These stay in the job. */
   sources: join(root, "sources"),
@@ -114,7 +121,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     const { compare, DASHBOARD } = await import("./watch.ts");
     const { judge } = await import("./judge.ts");
     const { mayRepair } = await import("./evidence.ts");
-    const { findCause } = await import("./cause.ts");
+    const { findCause, findingWithCause, searchSeconds } = await import("./cause.ts");
     const { upstreamIn } = await import("./upstream.ts");
     const { watch: folder, work } = foldersIn(root);
     mkdirSync(folder, { recursive: true });
@@ -127,14 +134,18 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     say(verdict.explanation);
     const isBroken = mayRepair(verdict).length === 0;
     if (isBroken) {
-      const cause = await findCause(verdict, {
-        ...{ install: installBuild, compare, judge, subject: DASHBOARD },
-        ...{ folder: join(work, "cause"), upstream: upstreamIn(join(work, "upstream")) },
+      const search = (): Promise<Cause> =>
+        findCause(verdict, {
+          ...{ install: installBuild, compare, judge, subject: DASHBOARD },
+          ...{ folder: join(work, "cause"), upstream: upstreamIn(join(work, "upstream")) },
+          seconds: searchSeconds(process.uptime()),
+        });
+      await findingWithCause(verdict, search, (found) => {
+        const finding = JSON.stringify(cleanTexts(found), null, 2);
+        // Better now than in the job that reads it.
+        readFinding(finding, join(folder, "pictures"));
+        writeFileSync(join(folder, "finding.json"), finding);
       });
-      const finding = JSON.stringify(cleanTexts({ verdict, cause }), null, 2);
-      writeFileSync(join(folder, "finding.json"), finding);
-      // Better now than in the job that reads it.
-      readFinding(finding, join(folder, "pictures"));
     }
     tell("result", verdict.result);
     tell("broken", String(isBroken));
@@ -168,20 +179,37 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
   async propose(root) {
     const { propose } = await import("./propose.ts");
     const { COSTS } = await import("./costs.ts");
-    const { proposal: folder, costs, sources, work } = foldersIn(root);
+    const { claude, costs, sources } = foldersIn(root);
     for (const name of ["NIGHT_WATCH_PROXY", "NIGHT_WATCH_PROXY_WORD"]) needed(name);
-    const file = join(costs, COSTS.file);
-    if (!existsSync(file)) throw new Error("What was spent is not known");
+    if (!existsSync(join(costs, COSTS.file))) throw new Error("What was spent is not known");
+    mkdirSync(claude.costs, { recursive: true });
+    const file = join(claude.costs, COSTS.file);
+    writeFileSync(file, readFileSync(join(costs, COSTS.file)));
     const finding = findingIn(root);
     const { before, after } = finding.verdict.comparison;
     const proposal = await propose(finding, {
       ...(await project()),
-      ...{ folder: join(work, "propose"), limits: LIMITS, budget: { file } },
+      ...{ folder: claude.work, limits: LIMITS, budget: { file } },
       sources: [before, after].map((build) => ({
         ...{ build, folder: join(sources, build.id, "core/homeassistant") },
       })),
     });
-    save(folder, "proposal", proposal);
+    save(claude.proposal, "proposal", proposal);
+  },
+
+  /** After everything that Claude started has ended: takes what it left from its user. */
+  async take(root) {
+    const { takeFrom } = await import("./take.ts");
+    const { marksOf, whatOf } = await import("./budget.ts");
+    const { closeProxy } = await import("./claude.ts");
+    const { claude, proposal, costs } = foldersIn(root);
+    const finding = findingIn(root);
+    takeFrom({
+      ...{ from: claude.proposal, to: { proposal, costs } },
+      spent: await closeProxy(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD")),
+      what: whatOf(finding),
+      marks: marksOf(finding),
+    });
   },
 
   /** With the key, after everything that Claude started has ended: nothing that holds it may leave. */
@@ -199,9 +227,16 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     for (const file of files) {
       const content = readFileSync(file);
       if (hasKey(content, key)) throw new Error("The key is in what would be handed on");
-      // Packed by git, so that nothing can be found in it. No repair needs one.
-      if (file.endsWith(".patch") && /^GIT binary patch$/m.test(content.toString("utf8")))
-        throw new Error("The proposal holds a file that cannot be looked through");
+    }
+    // Packed by git, so that nothing can be found in it. No repair needs one. The costs leave without it:
+    // otherwise the next run would not know them.
+    const isPacked = files.some(
+      (file) =>
+        file.endsWith(".patch") && /^GIT binary patch$/m.test(readFileSync(file).toString("utf8")),
+    );
+    if (isPacked) {
+      rmSync(proposal, { recursive: true });
+      say("The proposal holds a file that cannot be looked through, and is not handed on");
     }
     for (const log of logs) if (existsSync(log)) say(readFileSync(log, "utf8"));
     console.log(`${files.length} files looked through`);
@@ -295,6 +330,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     const repair: Repair = {
       ...{ branch, commit, needsPerson },
       ...{ checkedWith: checked.checkedWith, details: checked.details, flags: checked.flags },
+      files: checked.files,
       ...{ seconds: proposal.seconds, dollars: proposal.dollars },
       ...(proposal.description && { description: proposal.description }),
       ...(needsPerson && { rejected: checked.objections.map(({ text }) => text).join("\n") }),
@@ -331,4 +367,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     say((error as Error).stack ?? String(error));
     process.exitCode = 1;
   }
+  // A search whose time was up has left a Home Assistant running, which ends with this process.
+  process.exit();
 }

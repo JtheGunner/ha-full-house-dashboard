@@ -30,6 +30,14 @@ function reviewOf(from: string, to: string): Review {
   return guard([change(SPEC, TEST, TEST.replace(from, to))]);
 }
 
+describe("what others read", () => {
+  it.each(["docs/project-brief.md", "CHANGELOG.md"])("is to be looked at: %s", (path) => {
+    const { flags, rejections } = guard([change(path, "a\n", "a\nb\n")]);
+    expect(rejections).toEqual([]);
+    expect(flags).toContain(`${path} is to be looked at`);
+  });
+});
+
 describe("a repair is turned down when a test", () => {
   it.each([
     ["is deleted with its file", TEST, undefined],

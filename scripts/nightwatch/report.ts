@@ -51,6 +51,7 @@ export function recordOf(
     reasons: reasons.map((difference) => inside(folder, difference)),
     doubts: doubts.map((difference) => inside(folder, difference)),
     ...(comparison?.unseen?.length && { unseen: comparison.unseen }),
+    ...(comparison?.failsWithBoth?.length && { failsWithBoth: comparison.failsWithBoth }),
     ...(comparison?.announced?.length && { announced: comparison.announced }),
     ...(comparison?.tests && { tests: comparison.tests }),
     pictures: picturesIn(folder),

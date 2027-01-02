@@ -118,6 +118,19 @@ describe("the room of a device that has none", () => {
     expect(areasWith(classes.slice(1))).toEqual({ panel: "hall" });
   });
 
+  it("is only asked about beside a device with several parts, unless that part has an area", () => {
+    const channels = [entity("light.one", "relay", "hall"), entity("light.two", "relay", "hall")];
+    const besideRelay = together("light.lost", "light.one");
+    const hass = home(...channels);
+    const areas = (relations: Relation[]): object =>
+      areasAmong(assumedRooms(hass, relations), CONFIG);
+    expect(assumedRooms(hass, [besideRelay])).toMatchObject([{ areaId: "hall", isQuestion: true }]);
+    expect(areas([besideRelay])).toEqual({});
+    expect(areas([besideRelay, IN_HALL])).toEqual({ lost: "hall" });
+    hass.entities["light.one"]!.area_id = "hall";
+    expect(areas([besideRelay])).toEqual({ lost: "hall" });
+  });
+
   it("is only asked about when it is not sure enough, until something surer says the same", () => {
     const unsure = { ...IN_HALL };
     delete unsure.isSure;

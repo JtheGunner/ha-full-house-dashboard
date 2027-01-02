@@ -1,6 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
+import type { Finding } from "./stages.ts";
 
 export interface Budget {
   /** Every run of Claude, one line each. Kept from run to run. */
@@ -23,11 +24,13 @@ const DOLLARS_PER_MONTH = 30;
 const DOLLARS_PER_BREAK = 15;
 const ATTEMPTS_PER_BREAK = 3;
 /** What breaks again after that is another break. */
-const SAME_BREAK_MS = 60 * 24 * 60 * 60_000;
+export const SAME_BREAK_MS = 60 * 24 * 60 * 60_000;
 
 const monthOf = (at: string): string => at.slice(0, 7);
 
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+/** As `marksOf` makes them. */
+const MARK = /^[0-9a-f]{16}$/;
 const AHEAD_MS = 60 * 60_000;
 
 /** Reads a record and throws when a line is not understood: it might have cost something. */
@@ -44,11 +47,14 @@ export function readRecord(text: string, now = new Date()): Entry[] {
       dollars! >= 0 &&
       Array.isArray(marks) &&
       marks.length > 0 &&
-      marks.every((mark) => typeof mark === "string" && mark);
+      marks.every((mark) => typeof mark === "string" && MARK.test(mark));
     if (!isKnown) throw new Error(`Line ${index + 1} is no record of a run`);
     return { id: id!, at: at!, dollars: dollars!, what: what!, marks: marks! };
   });
 }
+
+/** One line of a record. */
+export const lineOf = (entry: Entry): string => `${JSON.stringify(entry)}\n`;
 
 /** Every run with its last line. One that never ended counts with all that it was allowed. */
 function runsIn({ file }: Budget, now?: Date): Entry[] {
@@ -101,10 +107,7 @@ export async function withinBudget<T extends { dollars: number }>(
   const id = randomUUID();
   const write = (dollars: number): void => {
     mkdirSync(dirname(budget.file), { recursive: true });
-    appendFileSync(
-      budget.file,
-      `${JSON.stringify({ id, at, dollars, what, marks } satisfies Entry)}\n`,
-    );
+    appendFileSync(budget.file, lineOf({ id, at, dollars, what, marks }));
   };
   write(most);
   const result = await work();
@@ -113,3 +116,16 @@ export async function withinBudget<T extends { dollars: number }>(
 }
 
 export class BudgetReached extends Error {}
+
+const MOST_MARKS = 50;
+
+/** What a break is recognized by in the record of the costs: when it began, and each thing it breaks. */
+export const marksOf = ({ verdict, cause }: Finding): string[] =>
+  [
+    `since ${cause.firstBad.id}`,
+    ...verdict.reasons.map(({ kind, where }) => `${kind} ${where}`).slice(0, MOST_MARKS),
+  ].map((text) => createHash("sha256").update(text).digest("hex").slice(0, 16));
+
+/** What a run was about, for a person who reads the record. */
+export const whatOf = ({ verdict }: Finding): string =>
+  `${verdict.comparison.subject} with ${verdict.comparison.after.id}`;

@@ -67,9 +67,11 @@ export interface BuildList {
 
 interface Parts {
   core: { release: string } | { night: string };
-  /** Night of the frontend, when it is not the one that belongs to the core. */
+  /** Night of the frontend, when it is not the one that belongs to the core, or a release as `20261125.5`. */
   frontend?: string;
 }
+
+const isReleased = (frontend: string): boolean => frontend.includes(".");
 
 const nightlyId = (night: string): string => `nightly-${night}`;
 
@@ -123,12 +125,17 @@ export function requireLastNightly({ builds, lastNightly, missing }: BuildList):
   throw new UnavailableError(`There is no build of last night (${lastNightly}): ${reason}`);
 }
 
-/** `2026.12.2`, `2027.1.0b0`, `nightly-20270101`, each also with `+frontend-20261230`. */
+/**
+ * `2026.12.2`, `2027.1.0b0`, `nightly-20270101`, each also with the frontend of a night as in
+ * `+frontend-20261230`, or with a released one as in `+frontend-20261125.5`.
+ */
 export function parseId(id: string): Parts {
   const [, release, night, frontend] =
-    /^(?:(\d{4}\.\d{1,2}\.\d+(?:b\d+)?)|nightly-(\d{8}))(?:\+frontend-(\d{8}))?$/.exec(id) ?? [];
+    /^(?:(\d{4}\.\d{1,2}\.\d+(?:b\d+)?)|nightly-(\d{8}))(?:\+frontend-(\d{8}(?:\.\d+)?))?$/.exec(
+      id,
+    ) ?? [];
   const isNight = (text?: string): boolean =>
-    !text || !Number.isNaN(Date.parse(text.replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3")));
+    !text || !Number.isNaN(Date.parse(text.replace(/^(\d{4})(\d\d)(\d\d)(\.\d+)?$/, "$1-$2-$3")));
   if (!(release || night) || !isNight(night) || !isNight(frontend)) {
     throw new Error(`"${id}" names no build, such as 2026.12.2 or nightly-20270101`);
   }
@@ -384,7 +391,9 @@ async function installFrontend(workshop: Workshop, frontend: NightlyFrontend): P
   setFrontendVersion(packageOf(workshop.environment), version);
 }
 
-async function installReleasedFrontend({ environment }: Workshop): Promise<void> {
+/** The one that the core asks for, or another release. */
+async function installReleasedFrontend({ environment }: Workshop, version?: string): Promise<void> {
+  if (version) setFrontendVersion(packageOf(environment), version);
   const wanted = `home-assistant-frontend==${frontendVersion(packageOf(environment))}`;
   await run("uv", ["pip", "install", "--quiet", ...READY_MADE, "--python", environment, wanted]);
 }
@@ -432,11 +441,13 @@ function requireNight<T extends object>(found: T | MissingNight): T {
 }
 
 async function assemble({ core, frontend }: Parts, workshop: Workshop): Promise<Build["core"]> {
-  const nights = ["night" in core ? core.night : undefined, frontend].filter((night) => !!night);
+  const released = frontend && isReleased(frontend) ? frontend : undefined;
+  const nightOfFrontend = released ? undefined : frontend;
+  const nights = ["night" in core ? core.night : undefined, nightOfFrontend].filter(Boolean);
   const since = nights.sort()[0];
   const runs = since && (await fetchNightlyRuns(dayOf(since, -FRONTEND_SEARCH_DAYS)));
   const night = runs && "night" in core ? requireNight(findNight(runs, core.night)) : undefined;
-  const other = runs && frontend ? frontendOf(runs, frontend) : undefined;
+  const other = runs && nightOfFrontend ? frontendOf(runs, nightOfFrontend) : undefined;
   if (typeof other === "string") {
     throw new UnavailableError(`There is no frontend of ${frontend}: ${other}`);
   }
@@ -444,8 +455,8 @@ async function assemble({ core, frontend }: Parts, workshop: Workshop): Promise<
   if (night) await installNightlyCore(workshop, night);
   else if ("release" in core) await installRelease(workshop, core.release);
   const nightly = other ?? night?.frontend;
-  if (nightly) await installFrontend(workshop, nightly);
-  else await installReleasedFrontend(workshop);
+  if (nightly && !released) await installFrontend(workshop, nightly);
+  else await installReleasedFrontend(workshop, released);
   await installStartPackages(workshop.environment);
 
   const version = coreVersion(packageOf(workshop.environment));

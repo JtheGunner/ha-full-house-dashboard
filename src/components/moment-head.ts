@@ -174,7 +174,7 @@ export function momentHead(hass: HomeAssistant, head: MomentHead): TemplateResul
             aria-hidden=${showAll === "leaving" ? "true" : nothing}
             @click=${head.onShowAll}
           >
-            ${t(hass, "moment_show_all")}
+            ${t(hass, "show_all")}
           </button>`
     }
     ${dots(hass, head)}

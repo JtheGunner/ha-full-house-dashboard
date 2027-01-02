@@ -1,12 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   findCause,
   halve,
   mixedId,
+  findingWithCause,
   nightsBetween,
   type CauseSteps,
 } from "../../scripts/nightwatch/cause";
-import type { Build, Comparison, Verdict } from "../../scripts/nightwatch/types";
+import { parseId } from "../../scripts/nightwatch/builds";
+import { readFinding } from "../../scripts/nightwatch/finding";
+import type { Finding } from "../../scripts/nightwatch/stages";
+import type { Build, Cause, Comparison, Subject, Verdict } from "../../scripts/nightwatch/types";
 import type { Commit } from "../../scripts/nightwatch/upstream";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
 
@@ -161,6 +166,157 @@ describe("the cause of a break", () => {
     expect(cause.commits).toEqual([]);
     expect(cause.diff).toContain("yaml_conf");
     expect(cause.explanation).toContain("no network");
+  });
+});
+
+describe("the search from a release on", () => {
+  const release = { ...buildOf("2026.12.2"), frontend: { version: "20261125.5" } };
+  const night = buildOf("nightly-20270101");
+  const real = { ...night, core: { ...night.core, commit: "a".repeat(40) } };
+  const verdict = verdictOf(comparisonOf(release, real), "broken");
+
+  it.each(["core", "frontend", "both"])(
+    "asks only for builds that there are, when it is the %s",
+    async (part) => {
+      const asked: string[] = [];
+      const isBroken = ({ id }: Build): boolean => {
+        const [core = "", frontend = core.replace("nightly-", "")] = id.split("+frontend-");
+        const isNewCore = core.startsWith("nightly") && core >= "nightly-20261215";
+        const isNewFrontend = frontend >= "20261215";
+        return part === "both"
+          ? isNewCore && isNewFrontend
+          : part === "core"
+            ? isNewCore
+            : isNewFrontend;
+      };
+      const steps = stepsWith((build) => (isBroken(build) ? "broken" : "fine"), {
+        install: async (id) => {
+          asked.push(id);
+          const { core } = parseId(id);
+          const commit = "night" in core ? { commit: "b".repeat(40) } : {};
+          const build = buildOf(id);
+          return { ...build, core: { version: build.core.version, ...commit } };
+        },
+      });
+      const cause = await findCause(verdict, steps);
+      expect(asked.length).toBeGreaterThan(3);
+      for (const id of asked) expect(() => parseId(id), id).not.toThrow();
+      expect(cause.explanation).not.toContain("could not be installed");
+      expect(cause.firstBad.id).toContain("20261215");
+      // The next job takes these ids, too.
+      const text = JSON.stringify({ verdict, cause });
+      expect(readFinding(text, "/pictures").cause.firstBad.id).toBe(cause.firstBad.id);
+    },
+  );
+
+  it("runs no browser test when none has failed, and otherwise only those that did", async () => {
+    const shown: Subject[] = [];
+    const subject = { ...SUBJECT, hasBrowserTests: true };
+    const where = "home.spec.ts › shows the rooms (desktop)";
+    const more = (reasons: Verdict["reasons"]): Partial<CauseSteps> => ({
+      subject,
+      compare: async (one, before, after) => {
+        shown.push(one);
+        return { ...comparisonOf(before, after), differences: reasons };
+      },
+    });
+    await findCause(
+      verdict,
+      stepsWith(() => "broken", more([MISSING_PICKER])),
+    );
+    expect(shown.length).toBeGreaterThan(1);
+    for (const one of shown) expect(one.hasBrowserTests).toBe(false);
+
+    shown.length = 0;
+    const failed = { ...MISSING_PICKER, kind: "test" as const, where };
+    const both = { ...verdict, reasons: [MISSING_PICKER, failed] };
+    await findCause(
+      both,
+      stepsWith(() => "broken", more([failed])),
+    );
+    for (const one of shown)
+      expect(one).toMatchObject({ hasBrowserTests: true, onlyTests: [where] });
+  });
+
+  it("ends when its time is up, also within a build, with the span so far", async () => {
+    let runs = 0;
+    const steps = stepsWith(() => "fine", {
+      seconds: 0.2,
+      compare: async (_, before, after) => {
+        runs += 1;
+        if (runs > 2) return new Promise<Comparison>(() => undefined);
+        return comparisonOf(before, after);
+      },
+      judge: (comparison) => verdictOf(comparison, runs === 1 ? "broken" : "fine"),
+    });
+    const cause = await findCause(verdict, steps);
+    expect(runs).toBe(3);
+    expect(cause.lastGood.id).not.toBe(release.id);
+    expect(cause.firstBad.id).toBe(real.id);
+    expect(cause.explanation).toContain("time was up");
+
+    const late = stepsWith(() => "fine", {
+      seconds: 0.05,
+      compare: () => new Promise(() => undefined),
+    });
+    const unknown = await findCause(verdict, late);
+    expect([unknown.lastGood.id, unknown.firstBad.id]).toEqual([release.id, real.id]);
+    expect(unknown.explanation).not.toContain("together");
+  });
+
+  describe("with a clock", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const never = <T>(): Promise<T> => new Promise<T>(() => undefined);
+    const COMMITS = ["a", "b", "c"].map((name) => ({
+      ...{ repository: "home-assistant/core", sha: name.repeat(40) },
+      ...{ title: `Change ${name}`, files: [`homeassistant/${name}.py`] },
+    }));
+
+    it.each<[string, Partial<CauseSteps>, number]>([
+      ["the nights are looked for", { between: never }, 0],
+      ["the commits are read", { upstream: { commits: never, patch: never } }, 0],
+      ["a change is read", { upstream: { commits: async () => COMMITS, patch: never } }, 3],
+      [
+        "the files are compared",
+        { upstream: { commits: async () => [], patch: never }, difference: never },
+        0,
+      ],
+    ])("ends at the same time when it hangs while %s, with what it has", async (_, more, count) => {
+      const steps = stepsWith(() => "fine", {
+        ...{ seconds: 600, difference: async () => "", ...more },
+      });
+      let cause: Cause | undefined;
+      void findCause(verdict, steps).then((found) => (cause = found));
+      await vi.advanceTimersByTimeAsync(599_000);
+      expect(cause).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(cause).toMatchObject({ firstBad: { id: real.id } });
+      expect(cause!.commits.length % 3).toBe(0);
+      expect(cause!.commits.length > 0).toBe(count > 0);
+      expect(cause!.explanation).toContain("time was up");
+    });
+  });
+
+  it("has written the break down before it begins, and keeps it when it fails", async () => {
+    const written: Finding[] = [];
+    const write = (finding: Finding): void => void written.push(structuredClone(finding));
+    await findingWithCause(
+      verdict,
+      async () => {
+        expect(written).toHaveLength(1);
+        throw new Error("no disk");
+      },
+      write,
+    );
+    expect(written.at(-1)).toMatchObject({
+      verdict: { result: "broken" },
+      cause: { lastGood: { id: release.id }, firstBad: { id: real.id }, commits: [] },
+    });
+    expect(written.at(-1)!.cause.explanation).toContain("no disk");
+    const cause = { lastGood: release, firstBad: real, commits: [], explanation: "It was renamed" };
+    await findingWithCause(verdict, async () => cause, write);
+    expect(written.at(-1)!.cause).toEqual(cause);
   });
 });
 

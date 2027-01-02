@@ -134,3 +134,23 @@ describe("the level of a part with several sensors", () => {
     ],
   ])("is %s", (_what, sensors, says) => expect(saysOf(...sensors)).toEqual([says]));
 });
+
+describe("a supply that says only whether it is fine", () => {
+  const due = (id: string, state: string, attributes: Record<string, unknown>) => {
+    const entity = { id, key: "filter_status", device: "device", state, attributes };
+    const hass = fixtureHass({}, [{ id: "light.device", device: "device" }, entity]);
+    const found = upkeepOf(hass, CONFIG, discover(hass), "light.device")!;
+    return partLevels(hass, found).map(({ isDue }) => isDue);
+  };
+  const PROBLEM = { device_class: "problem" };
+  const WORDS = { device_class: "enum", options: ["good", "replace"] };
+
+  it.each<[string, string, Record<string, unknown>, boolean[]]>([
+    ["binary_sensor.a", "on", PROBLEM, [true]],
+    ["binary_sensor.a", "off", PROBLEM, [false]],
+    ["sensor.a", "replace", WORDS, [true]],
+    ["sensor.a", "good", WORDS, [false]],
+  ])("%s is %s", (id, state, attributes, expected) =>
+    expect(due(id, state, attributes)).toEqual(expected),
+  );
+});

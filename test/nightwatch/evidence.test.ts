@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evidenceOf, mayRepair, NEVER_SHOWN } from "../../scripts/nightwatch/evidence";
+import { evidenceOf, mayRepair, NEVER_SHOWN, REPORTED } from "../../scripts/nightwatch/evidence";
 import { hashOf, type Checked } from "../../scripts/nightwatch/stages";
 import type { Verdict } from "../../scripts/nightwatch/types";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
@@ -25,19 +25,24 @@ const CHECKED: Checked = {
   isComplete: true,
   versions: [BAD.id, ...VERSIONS],
   ownTests: [],
+  files: [],
   details: [],
 };
 /** What is open besides what no check can show. */
 const ask = (checked: object, verdict: object = {}, versions = VERSIONS): string[] =>
   evidenceOf({ ...VERDICT, ...verdict }, { ...CHECKED, ...checked }, versions).notShown.filter(
-    (text) => text !== NEVER_SHOWN,
+    (text) => ![NEVER_SHOWN, REPORTED].includes(text),
   );
 
 describe("what the owner is told about a repair", () => {
   it("is what was shown, and always what no check can show", () => {
     expect(ask({})).toEqual([]);
     const { shown, notShown } = evidenceOf(VERDICT, CHECKED, VERSIONS);
-    expect(notShown).toEqual([NEVER_SHOWN]);
+    expect(notShown).toEqual([NEVER_SHOWN, REPORTED]);
+    // The results come from jobs that ran the repair: they are reports.
+    for (const text of shown.filter((one) => /pass|works|looks/.test(one)))
+      expect(text).toMatch(/was reported|were reported/);
+    expect(REPORTED).toMatch(/finding.*pictures.*results?.*false/);
     for (const id of [BAD.id, ...VERSIONS]) expect(shown.join()).toContain(id);
   });
 
@@ -60,7 +65,7 @@ describe("what the owner is told about a repair", () => {
 
   it("says what is open when anything is missing", () => {
     for (const name of Object.keys(CHECKED).filter(
-      (key) => !["ref", "title", "versions", "ownTests", "details"].includes(key),
+      (key) => !["ref", "title", "versions", "ownTests", "details", "files"].includes(key),
     ))
       expect(ask({ [name]: undefined }), name).not.toEqual([]);
     for (const name of ["comparison", "result", "reasons"])
@@ -69,6 +74,12 @@ describe("what the owner is told about a repair", () => {
     expect(evidenceOf(VERDICT, undefined, VERSIONS)).toMatchObject({ shown: [] });
     expect(ask({}, {}, [])).not.toEqual([]);
     expect(ask({}, {}, [""])).not.toEqual([]);
+  });
+
+  it("names the tests that fail before the repair as well", () => {
+    const failsWithBoth = ["home.spec.ts › shows the `rooms` (desktop)"];
+    const details = [{ build: BAD.id, count: 1, failsWithBoth }];
+    expect(ask({ details }).join()).toContain("1 browser test");
   });
 
   it.each(["unclear", "fine", "other"])(

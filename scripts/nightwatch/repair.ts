@@ -47,6 +47,7 @@ export async function repair(
   };
   let earlier: ProposeOptions["earlier"];
   let proposal: Proposal | undefined;
+  let description: Proposal["description"];
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const place = join(folder, `attempt-${attempt}`);
@@ -54,18 +55,18 @@ export async function repair(
       proposal = await propose(finding, { ...target, base, folder: place, limits, earlier });
     } catch (error) {
       if (!(error instanceof BudgetReached)) throw error;
-      result.rejected = `${error.message} Before that: ${result.rejected}`;
+      if (!result.commit) result.rejected = `${error.message} Before that: ${result.rejected}`;
       break;
     }
     save(place, "proposal", proposal);
     result.attempts = attempt;
     result.seconds += proposal.seconds;
     result.dollars += proposal.dollars;
-    result.description = proposal.description ?? result.description;
+    description = proposal.description ?? description;
 
     const checked = await check(
       finding,
-      { ...proposal, description: result.description },
+      { ...proposal, description },
       {
         ...target,
         base: proposal.base,
@@ -73,17 +74,27 @@ export async function repair(
       },
     );
     save(place, "checked", checked);
-    result.flags = checked.flags;
-    result.checkedWith = checked.checkedWith;
-    result.details = checked.details;
-    result.needsPerson = needsPerson(checked);
+    earlier = { patch: proposal.patch, reasons: checked.objections.map(({ text }) => text) };
+    const isFine = !checked.objections.length;
+    // What the branch holds stays, with all that was said about it: a later attempt that is turned down
+    // is another change.
+    if (result.commit && !isFine && !needsPerson(checked)) continue;
+    Object.assign(result, {
+      ...{
+        description,
+        flags: checked.flags,
+        files: checked.files,
+        needsPerson: needsPerson(checked),
+      },
+      ...{ checkedWith: checked.checkedWith, details: checked.details },
+    });
     // What a person is to look at is kept under the name of the branch, everything else is not.
-    if (!checked.objections.length || result.needsPerson)
+    if (isFine || result.needsPerson)
       result.commit = await publish(checked, {
         ...{ repository, branch, run, folder: place },
         ...{ sha256: checked.sha256, allowed: target.allowed },
       });
-    if (!checked.objections.length) {
+    if (isFine) {
       delete result.rejected;
       break;
     }
@@ -91,7 +102,6 @@ export async function repair(
       reasonOf(checked),
       ...(proposal.problem ? [`The work ended early: ${proposal.problem}`] : []),
     ].join("\n");
-    earlier = { patch: proposal.patch, reasons: checked.objections.map(({ text }) => text) };
   }
 
   if (!result.rejected && proposal)

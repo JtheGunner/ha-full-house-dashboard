@@ -12,9 +12,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Answer, Request } from "../../scripts/nightwatch/claude";
-import { spentIn } from "../../scripts/nightwatch/budget";
+import { marksOf, spentIn } from "../../scripts/nightwatch/budget";
 import { unconfined } from "../../scripts/nightwatch/confined-run";
-import { marksOf, propose } from "../../scripts/nightwatch/propose";
+import { propose } from "../../scripts/nightwatch/propose";
 import { publish } from "../../scripts/nightwatch/publish";
 import { repair, type RepairTarget } from "../../scripts/nightwatch/repair";
 import { hashOf, load, type Checked } from "../../scripts/nightwatch/stages";
@@ -218,8 +218,15 @@ describe("a repair", () => {
       "dist/ha-full-house-dashboard.js",
       "src/card.ts",
     ]);
+    expect(result.files).toEqual(["dist/ha-full-house-dashboard.js", "src/card.ts"]);
     expect(git("status", "--porcelain")).toBe("");
     expect(git("worktree", "list").split("\n")).toHaveLength(1);
+  });
+
+  it("has a title that gives GitHub no order and mentions nobody, in the commit as well", async () => {
+    const description = { title: "Ask @someone [skip ci] #12", explanation: "" };
+    await repairWith([repaired], { answer: { description } });
+    expect(git("log", "-1", "--format=%B", "fix/picker")).toBe("fix: Ask someone skip ci 12");
   });
 
   it("is tried again with the reason, and its time and costs are added up", async () => {
@@ -232,6 +239,21 @@ describe("a repair", () => {
     expect(result.rejected).toBeUndefined();
     expect(requests[1]!.prompt).toContain("Nothing was changed");
     expect(requests[2]!.prompt).toContain("hacs.json is not to be changed");
+  });
+
+  it("is described as the attempt that the branch holds, whatever a later one did", async () => {
+    // A file that the tests take `expect` from needs a person.
+    const forPerson = all(repaired, change(FIXTURES, "base", "base.extend({})"));
+    const { result } = await repairWith([forPerson, change("hacs.json", "11", "12")], {
+      target: { attempts: 2 },
+    });
+    expect(result).toMatchObject({ attempts: 2, needsPerson: true, dollars: 1 });
+    expect(git("rev-parse", "fix/picker")).toBe(result.commit);
+    expect(result.rejected).toContain(FIXTURES);
+    expect(result.rejected).not.toContain("hacs.json");
+    expect(result.files).toContain(FIXTURES);
+    expect(result.files).not.toContain("hacs.json");
+    expect(result.checkedWith.length).toBeGreaterThan(0);
   });
 
   it("is given up after three attempts, and leaves no branch", async () => {
@@ -465,6 +487,31 @@ describe("the tests as they were before decide", () => {
     });
     expect(result.needsPerson).toBe(true);
     expect(result.rejected).toContain("shows the rooms");
+  });
+
+  it("and a changed browser test that fails as well turns it down", async () => {
+    const ran: string[][] = [];
+    const runner: RepairTarget["runner"] = {
+      list: async () => [browserTest("shows the rooms")],
+      run: async (folder, _, { filter }) => {
+        ran.push(filter ?? []);
+        const isPassed = readFileSync(join(folder, "src/card.ts"), "utf8").includes("Rooms");
+        const test = browserTest("shows the rooms");
+        return {
+          ...{ hasStarted: true, isOutside: false, skipped: [] },
+          passed: isPassed ? [test] : [],
+          failures: isPassed ? [] : [{ ...test, message: "no rooms" }],
+        };
+      },
+    };
+    const cheat = change(BROWSER, "expect(source)", "expect(other)");
+    const { result } = await repairWith([all(repaired, loseTitle, cheat)], {
+      target: { attempts: 1, hasUnitTests: false, runner },
+    });
+    expect(ran).toContainEqual([BROWSER]);
+    expect(result.needsPerson).toBe(false);
+    expect(result.rejected).toContain("browser tests of the repair fail");
+    expect(git("branch", "--list", "fix/picker")).toBe("");
   });
 
   it("with the setup of the repair, but never with its own expect", async () => {

@@ -157,6 +157,7 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
     throw new Error("There is no key");
   if (!(dollars > 0 && Number.isFinite(dollars))) throw new Error("There is no limit");
   let settled = 0;
+  let isClosed = false;
   /** The most that each request on its way can cost. */
   const underway = new Map<symbol, number>();
   const setAside = (): number => [...underway.values()].reduce((sum, one) => sum + one, 0);
@@ -170,6 +171,7 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
     if (!/^\d{4}-\d\d-\d\d$/.test(String(version))) throw new Refused("a version of that name");
     const highest = mostFor(asked, price);
     // From here to where it is set aside nothing may wait, or two requests could take the same rest.
+    if (isClosed) return refuse(response, 403, "This run has ended");
     if (underway.size >= MOST_AT_ONCE) return refuse(response, 429, "Too many at once");
     if (settled + setAside() + highest > dollars)
       return refuse(response, 403, "The limit of this run is reached");
@@ -215,7 +217,10 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
     const { method, url, headers } = request;
     if (!timingSafeEqual(hashOf(String(headers["x-api-key"])), hashOf(word)))
       return refuse(response, 401, "Who are you?");
-    if (method === "GET" && url === "/spent") {
+    const isEnd = method === "POST" && url === "/close";
+    // First closed, then read: what is on its way counts with the most that it can cost.
+    if (isEnd) isClosed = true;
+    if (isEnd || (method === "GET" && url === "/spent")) {
       response.writeHead(200, { "content-type": "application/json" });
       response.end(JSON.stringify({ dollars: settled + setAside() }));
       return;

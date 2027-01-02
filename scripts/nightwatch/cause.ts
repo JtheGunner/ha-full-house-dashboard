@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Finding } from "./stages.ts";
 import type { Build, Cause, Comparison, Difference, Subject, Verdict } from "./types.ts";
 import {
   installedDifference,
@@ -23,7 +24,19 @@ export interface CauseSteps {
   between?: (good: Build, bad: Build) => Promise<string[]>;
   /** What differs in the installed files, for builds without commits. */
   difference?: (good: Build, bad: Build) => Promise<string>;
+  /** After this time the whole search ends, and what is known by then is the answer. */
+  seconds?: number;
 }
+
+/** The job `watch` on GitHub, which ends every job after 360. Everything before the search can take 340. */
+export const WATCH_MINUTES = 350;
+/** What the job needs before its stage starts, and to hand over what was found. */
+const MINUTES_AROUND = 15;
+const SEARCH_MINUTES = 60;
+
+/** How long the search may take when the stage has run for so long: an hour, or what is left of the job. */
+export const searchSeconds = (elapsed: number): number =>
+  Math.max(0, Math.min(SEARCH_MINUTES * 60, (WATCH_MINUTES - MINUTES_AROUND) * 60 - elapsed));
 
 /** Characters of the changes of Home Assistant that are handed on. */
 const DIFF_LIMIT = 60_000;
@@ -58,12 +71,13 @@ export function nightsBetween(good: Build, bad: Build): string[] {
   return nights;
 }
 
-type Result = "good" | "bad" | "unclear";
+/** `late`: the time was up. */
+type Result = "good" | "bad" | "unclear" | "late";
 
 /**
  * Halves a list whose first entry works and whose last one does not. One that cannot be judged, such
  * as a night without a build, is skipped for the next one that can. Returns the last good and the first
- * bad place, which are further apart when nothing between them could be judged.
+ * bad place, which are further apart when nothing between them could be judged or the time was up.
  */
 export async function halve(
   length: number,
@@ -79,6 +93,7 @@ export async function halve(
     const [next] = open;
     if (next === undefined) return { good, bad };
     const result = await test(next);
+    if (result === "late") return { good, bad };
     if (result === "good") good = next;
     else if (result === "bad") bad = next;
     else unclear.add(next);
@@ -116,7 +131,7 @@ async function differenceOf(
  * Finds what changed in Home Assistant: first whether the core or the frontend did it, then between
  * which builds, then which commits of these have to do with what is broken.
  */
-export async function findCause(verdict: Verdict, steps: CauseSteps): Promise<Cause> {
+export async function findCause(verdict: Verdict, given: CauseSteps): Promise<Cause> {
   const { before: knownGood, after: knownBad } = verdict.comparison;
   const reasons = new Set(verdict.reasons.map(keyOf));
   const builds = new Map<string, Build>([
@@ -125,8 +140,42 @@ export async function findCause(verdict: Verdict, steps: CauseSteps): Promise<Ca
   ]);
   const notes: string[] = [];
 
+  // Nearly half an hour for each build, unless one of them was the break.
+  const tests = verdict.reasons.filter(({ kind }) => kind === "test").map(({ where }) => where);
+  const subject: Subject = {
+    ...given.subject,
+    hasBrowserTests: tests.length > 0,
+    ...(tests.length > 0 && { onlyTests: tests }),
+  };
+
+  let isLate = false;
+  let clock: NodeJS.Timeout | undefined;
+  const timeIsUp = new Promise<void>((resolve) => {
+    if (given.seconds === undefined) return;
+    clock = setTimeout(() => {
+      isLate = true;
+      resolve();
+    }, given.seconds * 1000);
+  });
+  /** Nobody waits for it any more when the time is up. */
+  const inTime = async <T>(work: () => Promise<T>, late: T): Promise<T> => {
+    if (isLate) return late;
+    const working = work();
+    working.catch(() => undefined);
+    return Promise.race([working, timeIsUp.then(() => late)]);
+  };
+  const { upstream, difference = installedDifference, between: listBetween } = given;
+  const steps = {
+    ...given,
+    upstream: {
+      commits: (...all) => inTime(() => upstream.commits(...all), []),
+      patch: (commit) => inTime(() => upstream.patch(commit), ""),
+    } satisfies Upstream,
+    difference: (good: Build, bad: Build) => inTime(() => difference(good, bad), ""),
+  };
+
   /** Whether the same is broken in this build. Another break does not count: it has another cause. */
-  const test = async (id: string): Promise<Result> => {
+  const look = async (id: string): Promise<Result> => {
     let build: Build;
     try {
       build = await steps.install(id);
@@ -136,13 +185,15 @@ export async function findCause(verdict: Verdict, steps: CauseSteps): Promise<Ca
     }
     builds.set(id, build);
     const folder = join(steps.folder, id);
-    const found = await steps.judge(await steps.compare(steps.subject, knownGood, build, folder));
+    const found = await steps.judge(await steps.compare(subject, knownGood, build, folder));
     if (found.result === "unclear") {
       notes.push(`${id} could not be judged`);
       return "unclear";
     }
     return found.reasons.some((reason) => reasons.has(keyOf(reason))) ? "bad" : "good";
   };
+
+  const test = (id: string): Promise<Result> => inTime(() => look(id), "late");
 
   const isSameFrontend = knownGood.frontend.version === knownBad.frontend.version;
   // Every night of a month has the same version; only its commit tells it from the others.
@@ -165,9 +216,10 @@ export async function findCause(verdict: Verdict, steps: CauseSteps): Promise<Ca
   };
   const half = await findHalf();
 
-  const between = await (steps.between ?? (async (...ends) => nightsBetween(...ends)))(
-    knownGood,
-    knownBad,
+  const isHalfLate = isLate;
+  const between = await inTime(
+    async () => (listBetween ?? nightsBetween)(knownGood, knownBad),
+    [] as string[],
   );
   /** The other half stays the one that works, so that only one thing changes. */
   const idOf = (night: string): string => {
@@ -200,8 +252,11 @@ export async function findCause(verdict: Verdict, steps: CauseSteps): Promise<Ca
     }
   }
   const diff = await differenceOf(commits, { good, bad }, steps);
+  clearTimeout(clock);
+  if (isLate) notes.unshift("the time was up before the search had ended");
 
-  const what = half ? `The ${half}` : "The core and the frontend together";
+  const both = isHalfLate ? "The core or the frontend" : "The core and the frontend together";
+  const what = half ? `The ${half}` : both;
   const span =
     ends.bad - ends.good > 1
       ? `, with ${ends.bad - ends.good - 1} builds between them not judged`
@@ -221,4 +276,25 @@ export async function findCause(verdict: Verdict, steps: CauseSteps): Promise<Ca
       `${what} changed it: ${good.id} works, ${bad.id} does not${span}.${likeliest}` +
       (notes.length ? ` Notes: ${[...new Set(notes)].join("; ")}.` : ""),
   };
+}
+
+/**
+ * Writes a break down before its cause is looked for, and again with the cause. So it is not lost when
+ * the search fails or the job is ended.
+ */
+export async function findingWithCause(
+  verdict: Verdict,
+  search: () => Promise<Cause>,
+  write: (finding: Finding) => void,
+): Promise<void> {
+  const { before: lastGood, after: firstBad } = verdict.comparison;
+  const unknown = (why: string): Cause => ({ lastGood, firstBad, commits: [], explanation: why });
+  write({ verdict, cause: unknown("The cause was not looked for yet") });
+  let cause: Cause;
+  try {
+    cause = await search();
+  } catch (error) {
+    cause = unknown(`The search for the cause failed: ${(error as Error).message}`);
+  }
+  write({ verdict, cause });
 }

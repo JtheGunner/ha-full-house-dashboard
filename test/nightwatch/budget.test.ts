@@ -1,10 +1,14 @@
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { spentIn, withinBudget, type Budget } from "../../scripts/nightwatch/budget";
+import { spentIn, withinBudget, type Budget, readRecord } from "../../scripts/nightwatch/budget";
 
 const now = new Date("2027-01-31T23:00:00Z");
+
+/** As `marksOf` makes them. */
+const mark = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 16);
 
 describe("the limit of a month", () => {
   let folder: string;
@@ -18,7 +22,7 @@ describe("the limit of a month", () => {
   const spend = (dollars: number, most = 5, at = now): Promise<{ dollars: number }> =>
     withinBudget(
       budget,
-      { most, what: "a repair", marks: [`${most} ${at.getTime()} ${dollars}`], now: at },
+      { most, what: "a repair", marks: [mark(`${most} ${at.getTime()} ${dollars}`)], now: at },
       async () => ({ dollars }),
     );
 
@@ -33,7 +37,7 @@ describe("the limit of a month", () => {
     await spend(1);
     const work = vi.fn(async () => ({ dollars: 0 }));
     await expect(
-      withinBudget(budget, { most: 5, what: "x", marks: ["x"], now }, work),
+      withinBudget(budget, { most: 5, what: "x", marks: [mark("x")], now }, work),
     ).rejects.toThrow("6.00");
     expect(work).not.toHaveBeenCalled();
     await spend(4, 4);
@@ -49,7 +53,7 @@ describe("the limit of a month", () => {
   it("counts a run that broke off with all that it was allowed", async () => {
     const work = async (): Promise<never> => Promise.reject(new Error("gone"));
     await expect(
-      withinBudget(budget, { most: 4, what: "x", marks: ["x"], now }, work),
+      withinBudget(budget, { most: 4, what: "x", marks: [mark("x")], now }, work),
     ).rejects.toThrow("gone");
     expect(spentIn(budget, "2027-01", now)).toBe(4);
   });
@@ -71,7 +75,7 @@ describe("the limit of a break", () => {
   const repair = (marks: string[], dollars: number, day = "2027-01-05"): Promise<unknown> =>
     withinBudget(
       budget,
-      { most: 5, what: "a repair", marks, now: new Date(`${day}T04:00:00Z`) },
+      { most: 5, what: "a repair", marks: marks.map(mark), now: new Date(`${day}T04:00:00Z`) },
       async () => ({ dollars }),
     );
 
@@ -105,4 +109,14 @@ describe("the limit of a break", () => {
     writeFileSync(budget.file, `${JSON.stringify(line)}\n`);
     await expect(repair(["a"], 1)).rejects.toThrow("no record");
   });
+
+  it.each([["a", "b"].map(mark).join(), "x", mark("a").toUpperCase(), `${mark("a")}\n`, ""])(
+    "has marks of one form only, which %j has not",
+    (wrong) => {
+      const line = { id: "a", at: "2027-01-01T00:00:00.000Z", dollars: 1, what: "x" };
+      const text = (marks: string[]): string => JSON.stringify({ ...line, marks });
+      expect(readRecord(text([mark("a")]), now)).toHaveLength(1);
+      expect(() => readRecord(text([mark("a"), wrong]), now)).toThrow("no record");
+    },
+  );
 });

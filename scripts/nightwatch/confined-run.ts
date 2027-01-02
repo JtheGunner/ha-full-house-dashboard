@@ -54,8 +54,11 @@ export type RunJob = <T>(job: Job, use: (finished: Finished) => T | Promise<T>) 
 
 const LARGEST_FILE = 50 * 1024 * 1024;
 
-/** Content of a plain file inside a folder; links, and files behind one, are no such thing. */
-function contentOf(folder: string, path: string): Buffer | undefined {
+/**
+ * Content of a plain file inside a folder, which has to be named as it really is. Nothing when there is
+ * none; links, and files behind one, are no such thing.
+ */
+export function plainFileIn(folder: string, path: string): Buffer | undefined {
   const file = resolve(folder, path);
   if (!file.startsWith(folder + sep)) return undefined;
   try {
@@ -132,9 +135,9 @@ export function jobsWith(
       return await use({
         ...result,
         place,
-        read: (path) => contentOf(place.output, path)?.toString("utf8"),
+        read: (path) => plainFileIn(place.output, path)?.toString("utf8"),
         take: (path, to) => {
-          const content = contentOf(folder, path);
+          const content = plainFileIn(folder, path);
           if (!content) return false;
           mkdirSync(dirname(to), { recursive: true });
           writeFileSync(to, content);

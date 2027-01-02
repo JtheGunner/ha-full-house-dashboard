@@ -16,6 +16,7 @@ describe("the topics of a page", () => {
     ["projects", ["development"]],
     ["technology", ["technology"]],
     ["projects_technology", ["development", "technology"]],
+    ["good_to_know", ["energy", "environment", "media"]],
     ["activity", ["activity"]],
   ] as const)("of %s are %j", (topic, topics) => {
     expect(topicsOfPage(topic)).toEqual(topics);
@@ -32,6 +33,7 @@ describe("the names of pages", () => {
       "projects",
       "technology",
       "projects_technology",
+      "good_to_know",
       "activity",
     ] as const;
     expect(pages.map((page) => nameOfPage(hass, { type }, page))).toEqual([
@@ -42,6 +44,7 @@ describe("the names of pages", () => {
       "Projekte",
       "Technik",
       "Projekte und Technik",
+      "Gut zu wissen",
       "Aktivität",
     ]);
   });
@@ -54,6 +57,13 @@ describe("the names of pages", () => {
     );
     expect(nameOfTopic(hass, named({ security: "Wache" }), "security")).toBe("Wache");
     expect(nameOfPage(hass, named({ activity: "Bewegung" }), "activity")).toBe("Bewegung");
+  });
+
+  it("leave the list of what is good to know its own, and name its parts", () => {
+    const config = named({ energy: "Strom" });
+    expect(nameOfPage(hass, config, "good_to_know")).toBe("Gut zu wissen");
+    expect(nameOfTopic(hass, config, "energy")).toBe("Strom");
+    expect(nameOfTopic(hass, config, "media")).toBe("Medien");
   });
 
   it("take a blank name as none, and drop spaces at the ends", () => {

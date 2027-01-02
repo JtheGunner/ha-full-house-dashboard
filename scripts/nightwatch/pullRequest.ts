@@ -1,4 +1,5 @@
 import { outputOf, run as runCommand, type Run } from "./command.ts";
+import { titleFor } from "./title.ts";
 import type { Evidence } from "./evidence.ts";
 import { showHidden } from "./finding.ts";
 import { MINOR } from "./guard.ts";
@@ -21,7 +22,8 @@ const REASONS_SHOWN = 10;
 const FLAGS_LIMIT = 36_000;
 const CODE_LIMIT = 300;
 const BLOCK_LIMIT = 4_000;
-const TITLE_LIMIT = 72;
+/** Tests that are named one by one. */
+const TESTS_SHOWN = 20;
 
 const cut = (text: string, limit: number): string =>
   text.length > limit ? `${text.slice(0, limit)} ...` : text;
@@ -80,6 +82,15 @@ function listFlags(flags: string[]): string[] {
   ];
 }
 
+/** Whether every version was looked at, and every test passed as it was before or as it is now. */
+const isReportedToWork = ({ details = [] }: Repair): boolean =>
+  details.length > 0 &&
+  details.every(
+    ({ looks, browserTests, ownTestsPassed }) =>
+      looks === "fine" &&
+      (browserTests === "fine" || (browserTests === "broken" && ownTestsPassed === true)),
+  );
+
 const durationOf = (seconds: number): string =>
   seconds < 90 ? `${Math.round(seconds)} seconds` : `${Math.round(seconds / 60)} minutes`;
 
@@ -100,14 +111,22 @@ function resultsOf({ details, checkedWith }: Repair): string[] {
       looks: result,
       browserTests: result,
       count: 0,
+      failsWithBoth: [],
     }));
   return [
     "| Home Assistant | Looks and reactions | Browser tests |",
     "| --- | --- | --- |",
-    ...rows.map(({ build, looks = "not run", browserTests = "not run", count }) => {
-      const tests = count ? `${browserTests} (${count} tests)` : browserTests;
-      return `| ${asCode(build)} | ${looks} | ${tests} |`;
-    }),
+    ...rows.map(
+      ({ build, looks = "not run", browserTests = "not run", count, failsWithBoth = [] }) => {
+        const some = count ? `${browserTests} (${count} tests)` : browserTests;
+        const { length } = failsWithBoth;
+        const both = length
+          ? `, ${length} ${length === 1 ? "fails" : "fail"} before the repair as well`
+          : "";
+        const tests = some + both;
+        return `| ${asCode(build)} | ${looks} | ${tests} |`;
+      },
+    ),
   ];
 }
 
@@ -121,16 +140,29 @@ export function describePullRequest(
   repair: Repair,
   { evidence, pictureUrl = () => undefined }: Details,
 ): PullRequestText {
-  const { rejected, needsPerson = false, attempts = 1, flags = [], description } = repair;
+  const {
+    rejected,
+    needsPerson = false,
+    attempts = 1,
+    flags = [],
+    files = [],
+    description,
+  } = repair;
   if (rejected && !needsPerson) throw new Error(`The repair was turned down: ${rejected}`);
   const { before, after } = verdict.comparison;
   const summary = description?.title ?? `Work with Home Assistant ${after.core.version}`;
-  const title = `fix: ${showHidden(summary.replace(/[`@#\s]+/g, " ")).trim()}`;
+  const title = titleFor(summary);
 
   const commits = cause.commits.slice(0, COMMITS_SHOWN).map(({ repository, sha, title: text }) => {
     const url = `https://github.com/${repository}/commit/${sha}`;
     return `- [${sha.slice(0, 10)}](${url}) ${asCode(text)}`;
   });
+  const silent = [
+    ...new Set([
+      ...(verdict.comparison.failsWithBoth ?? []),
+      ...(repair.details ?? []).flatMap(({ failsWithBoth = [] }) => failsWithBoth),
+    ]),
+  ];
   const pictures = verdict.reasons.flatMap(({ where, pictures: both }) => {
     const [was, now] = both ? [pictureUrl(both.before), pictureUrl(both.after)] : [];
     return was && now ? [`| ${asCode(where)} | ![Before](${was}) | ![After](${now}) |`] : [];
@@ -138,7 +170,13 @@ export function describePullRequest(
   const pictureTable = ["| Where | Before | After, without the repair |", "| --- | --- | --- |"];
   const toLookAt = [
     ...(needsPerson
-      ? ["The repair works, but not with every check as it was before. Decide whether this may be:"]
+      ? [
+          `${
+            isReportedToWork(repair)
+              ? "With the tests as they are now, the repair was reported to work with every version, but not with every check as it was before."
+              : "**It is not known whether the repair works**: not every check was run, or passed."
+          } Decide whether this may be:`,
+        ]
       : []),
     ...(needsPerson ? ["", asBlock(rejected ?? ""), ""] : []),
     ...listFlags(flags),
@@ -148,8 +186,8 @@ export function describePullRequest(
     : ["Claude did not describe it. See the change itself."];
 
   const body = [
-    `Home Assistant ${asCode(after.id)} breaks something that works with ${asCode(before.id)}. The night watch found it and made this repair.`,
-    "**It waits for your approval.** Nothing is merged or released without you. The checks cannot show what else the new code does. Read the whole change in `src/`, the lines below first.",
+    `It was reported that Home Assistant ${asCode(after.id)} breaks something that works with ${asCode(before.id)}. The night watch made this repair.`,
+    "**It waits for your approval.** Nothing is merged or released without you. The checks cannot show what else the new code does. Read the whole change, the lines below first.",
     ...section(
       "Look at this first",
       toLookAt.length ? toLookAt : ["No line was flagged, which says nothing about the change."],
@@ -167,22 +205,27 @@ export function describePullRequest(
     ),
     ...section("Pictures", pictures.length ? [...pictureTable, ...pictures] : []),
     ...section("What was changed", changed),
-    ...section("Results", resultsOf(repair)),
     ...section(
-      "Shown by the checks",
+      "Files",
+      files.map((path) => `- ${asCode(path)}`),
+    ),
+    ...section("Results", ["As the checks reported them:", "", ...resultsOf(repair)]),
+    ...section(
+      "Reported by the checks",
       evidence.shown.map((text) => `- ${text}`),
     ),
-    ...section(
-      "Not shown",
-      evidence.notShown.map((text) => `- ${text}`),
-    ),
+    ...section("Not shown", [
+      ...evidence.notShown.map((text) => `- ${text}`),
+      ...shorten(
+        silent.map((name) => `- What ${asCode(name)} tests: it fails before the repair as well.`),
+        TESTS_SHOWN,
+        "They are in the files of the run.",
+      ),
+    ]),
     ...section("Why it broke", [asBlock(cause.explanation), "", ...commits]),
     `The repair took ${attempts} ${attempts === 1 ? "attempt" : "attempts"}, ${durationOf(repair.seconds)} and ${repair.dollars.toFixed(2)} dollars.`,
   ].join("\n\n");
-  return {
-    title: title.length > TITLE_LIMIT ? `${title.slice(0, TITLE_LIMIT - 3)}...` : title,
-    body,
-  };
+  return { title, body };
 }
 
 /** Pushes the branch and opens the pull request, always as a draft. Only the nightly run calls this. */

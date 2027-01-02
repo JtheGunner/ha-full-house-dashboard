@@ -1,7 +1,6 @@
 import type { StyleBackground } from "./background";
 import {
   entityIdOf,
-  isRecord,
   viewPath,
   type EntityItem,
   type BarConfig,
@@ -12,10 +11,11 @@ import {
   type ViewConfig,
 } from "./config";
 import { buildHome } from "./home-model";
+import { isSame } from "./list-merge";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
 import type { EditScope } from "./popup-edit";
 import { relationsOf } from "./relations/store";
-import { STYLE_NAMES, type StyleName } from "./tokens";
+import type { StyleName } from "./tokens";
 import type { HomeAssistant } from "./types";
 
 /** A room as the settings list it, also when it is hidden. */
@@ -27,8 +27,6 @@ export interface RoomEntry {
   color: string;
   isHidden: boolean;
 }
-
-type Values = Record<string, unknown>;
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined ||
@@ -303,45 +301,4 @@ export function withoutEmptyPopups(config: FullHouseConfig): FullHouseConfig {
     else popups[scope] = filled;
   }
   return changeSettings(config, { popups });
-}
-
-const isSame = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
-
-function mergeValue(saved: unknown, opened: unknown, edited: unknown): unknown {
-  if (isSame(opened, edited)) return saved;
-  const isRemoved = edited === undefined && isRecord(opened);
-  if (!isRecord(edited) && !isRemoved) return edited;
-  const [from, before, after] = [saved, opened, edited].map((value) =>
-    isRecord(value) ? value : {},
-  ) as [Values, Values, Values];
-  const merged = Object.fromEntries(
-    Object.keys({ ...from, ...after })
-      .map((key) => [key, mergeValue(from[key], before[key], after[key])] as const)
-      .filter(([, value]) => value !== undefined),
-  );
-  return isRemoved && isEmpty(merged) ? undefined : merged;
-}
-
-/** One per style as a whole: parts of two versions can make one that cannot be shown. */
-function mergeBackgrounds(
-  { backgrounds: saved = {} }: FullHouseConfig,
-  { backgrounds: opened = {} }: FullHouseConfig,
-  { backgrounds: edited = {} }: FullHouseConfig,
-): FullHouseConfig["backgrounds"] {
-  const changed = STYLE_NAMES.filter((style) => !isSame(opened[style], edited[style]));
-  return { ...saved, ...Object.fromEntries(changed.map((style) => [style, edited[style]])) };
-}
-
-/**
- * Applies to `saved` what was changed between `opened` and `edited`. Whatever else has been saved
- * in the meantime stays.
- */
-export function mergeSettings(
-  saved: FullHouseConfig,
-  opened: FullHouseConfig,
-  edited: FullHouseConfig,
-): FullHouseConfig {
-  const merged = mergeValue(saved, opened, edited) as FullHouseConfig;
-  if (isSame(opened.backgrounds, edited.backgrounds)) return merged;
-  return changeSettings(merged, { backgrounds: compact(mergeBackgrounds(saved, opened, edited)!) });
 }

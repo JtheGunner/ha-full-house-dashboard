@@ -34,6 +34,10 @@ export interface Evidence {
 export const NEVER_SHOWN =
   "What else the new code does. It runs in the same program as the tests and could deceive them. Only reading the change shows that.";
 
+/** Nor can a job that runs code of others prove what it says. */
+export const REPORTED =
+  "That the finding, the pictures and the results are true. They come from jobs that ran Home Assistant and the repair, which could have made them false.";
+
 /**
  * What the checks have shown and what not. `versions` are the builds besides the new one that it must
  * work with, read from the base and not from the repair.
@@ -44,11 +48,14 @@ export function evidenceOf(
   versions: string[],
 ): Evidence {
   const shown: string[] = [];
-  const notShown = [NEVER_SHOWN, ...mayRepair(verdict)];
+  const notShown = [NEVER_SHOWN, REPORTED, ...mayRepair(verdict)];
   if (!checked) return { shown, notShown: [...notShown, "The repair was not checked"] };
-  const { objections, flags, isComplete, checkedWith, patch, sha256, base, tree } = checked;
+  const { objections, flags, isComplete, checkedWith, details, patch, sha256, base, tree } =
+    checked;
   if (isEmptyList(objections))
-    shown.push("Format, lint, types and all unit tests pass, the original tests unchanged.");
+    shown.push(
+      "Format, lint, types and all unit tests were reported to pass, the original tests unchanged.",
+    );
   else notShown.push("That it passes every check: see what has to be decided.");
   if (!isEmptyList(flags)) notShown.push("Whether the places to look at are right.");
   if (isComplete !== true) notShown.push("The result of every test: some were not run.");
@@ -65,8 +72,17 @@ export function evidenceOf(
     const own = results.filter(({ build }) => build === id);
     const isFine = own.length > 0 && own.every(({ result }) => result === "fine");
     if (isFine)
-      shown.push(`With Home Assistant ${id} it looks and reacts the same, and browser tests pass.`);
+      shown.push(
+        `With Home Assistant ${id} it was reported to look and react the same, and browser tests to pass.`,
+      );
     else notShown.push(`That it works with Home Assistant ${id}.`);
   }
+  for (const { build, failsWithBoth = [] } of Array.isArray(details)
+    ? (details as Checked["details"])
+    : [])
+    if (failsWithBoth.length) {
+      const tests = `${failsWithBoth.length} browser ${failsWithBoth.length === 1 ? "test" : "tests"}`;
+      notShown.push(`Anything by ${tests} with ${build}: they fail before the repair as well.`);
+    }
   return { shown, notShown };
 }

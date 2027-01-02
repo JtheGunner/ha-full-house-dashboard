@@ -80,7 +80,7 @@ describe("the icon of an entity", () => {
       { attributes: { device_class: "odd" } },
       "mdi:eye",
     ],
-    ["is a general one when nobody has one", { id: "event.v" }, "mdi:eye-outline"],
+    ["is a general one when nobody has one", { id: "fancy.v" }, "mdi:eye-outline"],
   ])("%s", async (_, value, expected) => {
     expect((await iconsOf(homeWith(value)))[1]).toBe(expected);
   });
@@ -115,7 +115,7 @@ describe("the icon of an entity", () => {
     const hass = homeWith({ key: "open" });
     const ask = vi.fn(answer);
     hass.callWS = ask as unknown as HomeAssistant["callWS"];
-    expect(await iconsOf(hass)).toEqual(["mdi:eye-outline", "mdi:eye-outline"]);
+    expect(await iconsOf(hass)).toEqual(["mdi:gauge", "mdi:gauge"]);
     const asked = ask.mock.calls.length;
     await iconsOf(hass);
     expect(ask).toHaveBeenCalledTimes(asked);
@@ -124,9 +124,7 @@ describe("the icon of an entity", () => {
   it("is a general one without a connection or a state", () => {
     const hass = homeWith({ key: "open" });
     delete hass.callWS;
-    expect(iconOfEntity(hass, hass.states["sensor.value"], () => undefined)).toBe(
-      "mdi:eye-outline",
-    );
+    expect(iconOfEntity(hass, hass.states["sensor.value"], () => undefined)).toBe("mdi:gauge");
     expect(iconOfEntity(hass, undefined, () => undefined)).toBe("mdi:eye-outline");
   });
 });

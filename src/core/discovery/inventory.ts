@@ -109,8 +109,9 @@ export function factOf(
   deviceArea: string | undefined,
   position: number,
 ): Fact {
-  const { device_class, unit_of_measurement, state_class, options, supported_features } =
+  const { device_class, unit_of_measurement, state_class, supported_features, event_types } =
     hass.states[id]!.attributes;
+  const options = hass.states[id]!.attributes.options ?? event_types;
   return {
     id,
     domain: domainOf(id),

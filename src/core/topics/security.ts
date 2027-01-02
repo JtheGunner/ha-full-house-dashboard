@@ -9,7 +9,7 @@ import { domainOf, lookOf, openIcon, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
 import { lastReport } from "./last-report";
-import { whereaboutsText, type Whereabouts } from "./presence";
+import { peopleLines, type Whereabouts } from "./presence";
 
 export interface SecurityView {
   /** There whenever something could tell a danger, so that an alarm moves nothing. */
@@ -91,15 +91,7 @@ export function securityOf(
       isWarning: alarm.isWrong,
     },
     groups: groupsOf(hass, config, openings),
-    people: people.map((whereabouts) => {
-      const { id } = whereabouts.person;
-      return {
-        entity: id,
-        name: friendlyName(hass.states[id], id),
-        text: whereaboutsText(hass, whereabouts),
-        icon: lookOf(hass.states[id]).icon,
-      };
-    }),
+    people: peopleLines(hass, people),
     open: openings.filter(({ isWrong }) => isWrong).map(({ entity }) => entity),
     watched: openings.length,
     unreachable: new Set(unreachableIn(findings).map(({ thing }) => thing)).size,

@@ -111,13 +111,22 @@ describe("names and versions", () => {
       frontend: "20261230",
     });
     expect(parseId("nightly-20270101+frontend-20270101")).toEqual({ core: { night: "20270101" } });
+    expect(parseId("nightly-20270101+frontend-20261125.5")).toEqual({
+      core: { night: "20270101" },
+      frontend: "20261125.5",
+    });
     expect(parseId("2027.1.0b0")).toEqual({ core: { release: "2027.1.0b0" } });
   });
 
-  it.each(["", "latest", "../2026.12.2", "nightly-20271399", "2026.12.2+frontend-x"])(
-    "turns down %j",
-    (id) => expect(() => parseId(id)).toThrow("names no build"),
-  );
+  it.each([
+    "",
+    "latest",
+    "../2026.12.2",
+    "nightly-20271399",
+    "2026.12.2+frontend-x",
+    "2026.12.2+frontend-20261125.5.1",
+    "2026.12.2+frontend-20261399.0",
+  ])("turns down %j", (id) => expect(() => parseId(id)).toThrow("names no build"));
 
   it("asks for the Python the build is made with", () => {
     expect(pythonRequest(">=3.14.2")).toBe(">=3.14.2,<3.15");
@@ -133,6 +142,13 @@ describe("names and versions", () => {
 });
 
 describe("installBuild", () => {
+  it("installs a night with the frontend of a release, which is on PyPI", async () => {
+    const id = "nightly-20261223+frontend-20261125.5";
+    const build = await installBuild(id);
+    expect(build).toMatchObject({ id, frontend: { version: "20261125.5" } });
+    expect(build.core.version).toContain("dev20261223");
+  });
+
   it("installs a nightly with its version, frontend, translations and start packages", async () => {
     const build = await installBuild("nightly-20261223");
     expect(build).toMatchObject({

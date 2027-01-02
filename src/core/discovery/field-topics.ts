@@ -7,9 +7,13 @@ import { entityIdSet, type PageField, type TopicsConfig } from "../config";
 import type { Fields, Source } from "./fields";
 import type { Fact, Inventory, Thing } from "./inventory";
 import { isAboutMedia, isDataRate } from "./meanings";
+import { technicalOf, type TechnicalKind } from "./technical";
 import { isHiddenAlone, isOfFieldOnly } from "./value-kinds";
 
-export type FieldTopic = "projects" | "technology" | "projects_technology";
+import { notesOf, type Note } from "./notes";
+
+/** `good_to_know`: what energy, environment and media tell, until they have pages of their own. */
+export type FieldTopic = "projects" | "technology" | "projects_technology" | "good_to_know";
 
 /** What a counter counts over. */
 export type Period = "month" | "week";
@@ -107,6 +111,19 @@ export interface Connection {
   unclear: string[];
 }
 
+/** What only keeps other technology going, such as a router, a watched address or the backup. */
+export interface Keeper {
+  thing: Thing;
+  kind: TechnicalKind;
+  /** What its line says. */
+  headline: string[];
+  /** What it says and what one operates of it, the most important first. */
+  entities: string[];
+}
+
+/** So many values are on the line of a router; the backup only says when it was made. */
+const MAX_HEADLINE = 3;
+
 export interface Fault {
   id: string;
   fault: "on" | "off";
@@ -120,6 +137,7 @@ export interface Technology {
   services: string[];
   storages: Storage[];
   lines: Connection[];
+  keepers: Keeper[];
   /** Entities that tell a problem, with the state that means one. */
   faults: Fault[];
   others: string[];
@@ -131,9 +149,11 @@ export interface FieldTile {
   topic: FieldTopic;
   development?: Development;
   technology?: Technology;
+  notes?: Note[];
 }
 
 export interface FieldItems {
+  notes: Note[];
   development: Development;
   technology: Technology;
 }
@@ -172,12 +192,23 @@ export function fieldItemsOf(
       : [];
   };
   return {
+    notes: notesOf(fields, topics, isForAll),
     development: developmentOf(groupsOf("development")),
     technology: technologyOf(groupsOf("technology")),
   };
 }
 
-export function fieldTilesOf({ development, technology }: FieldItems): FieldTile[] {
+/** Whether a tile has enough for a page; a few notes fit into the tile and its popup. */
+export const hasPage = ({ topic, notes = [] }: FieldTile): boolean =>
+  topic !== "good_to_know" || notes.length >= ENOUGH;
+
+/** What concerns everybody comes first; a single note is enough, because it is nowhere else. */
+export const fieldTilesOf = (items: FieldItems): FieldTile[] => [
+  ...(items.notes.length > 0 ? [{ topic: "good_to_know" as const, notes: items.notes }] : []),
+  ...machineTilesOf(items),
+];
+
+function machineTilesOf({ development, technology }: FieldItems): FieldTile[] {
   const [projects, machines] = [countOf(development), weightOf(technology)];
   const isProjectsLarge =
     projects >= ENOUGH || new Set(development.projects.map(({ platform }) => platform)).size > 1;
@@ -206,29 +237,42 @@ export function fieldTileFor(
   const tile = layout.fieldTiles.find((item) => item.topic === topic);
   const known = tile ?? madeTiles.get(fieldItems)?.get(topic);
   if (known) return known;
-  const { development, technology } = fieldItems;
+  const made = tileOf(fieldItems, topic);
+  if (made) madeTiles.set(fieldItems, new Map(madeTiles.get(fieldItems)).set(topic, made));
+  return made;
+}
+
+function tileOf(
+  { development, technology, notes }: FieldItems,
+  topic: FieldTopic,
+): FieldTile | undefined {
+  if (topic === "good_to_know") return notes.length > 0 ? { topic, notes } : undefined;
   const hasProjects = topic !== "technology" && countOf(development) > 0;
   const hasTechnology = topic !== "projects" && weightOf(technology) > 0;
   if (!hasProjects && !hasTechnology) return undefined;
-  const made = {
+  return {
     topic,
     ...(hasProjects && { development }),
     ...(hasTechnology && { technology }),
   };
-  madeTiles.set(fieldItems, new Map(madeTiles.get(fieldItems)).set(topic, made));
-  return made;
 }
 
 const countOf = ({ projects, others }: Development): number => projects.length + others.length;
 
-/** How many lines it would be; what runs on servers is a single one. */
-function weightOf({ servers, services, storages, lines, others }: Technology): number {
+/**
+ * How many lines it would be; what runs on servers is a single one, and so is the network. The
+ * backup is in every home and no reason for a page.
+ */
+function weightOf({ servers, services, storages, lines, keepers, others }: Technology): number {
   const things = new Set(
     [...servers, ...storages.filter(({ isListed }) => isListed), ...lines].map(
       ({ thing }) => thing,
     ),
   );
-  return things.size + Math.min(services.length, 1) + others.length;
+  const network = keepers.some(({ kind, thing }) => kind !== "backup" && !things.has(thing))
+    ? 1
+    : 0;
+  return things.size + Math.min(services.length, 1) + network + others.length;
 }
 
 /** One storage server has enough to say alone, also when its volumes are devices of their own. */
@@ -466,6 +510,8 @@ const NOT_LEVEL = [
   // or how well it is used.
   ...["fragmentation", "fragmented", "frag", "ratio", "dedup", "deduplication"],
   ...["compression", "compressed", "savings", "efficiency"],
+  // Of what a machine uses up, such as the disk of detergent in a dishwasher.
+  "level",
 ];
 const USED = ["used", "use", "usage", "allocated"];
 const FREE = ["free", "available", "remaining"];
@@ -597,6 +643,7 @@ function technologyOf(groups: Group[]): Technology {
     services: [],
     storages: [],
     lines: [],
+    keepers: [],
     faults: [],
     others: [],
     origins: [],
@@ -667,12 +714,38 @@ function addTechnology(result: Technology, group: Group): void {
   const lines = connectionsOf(
     machines.filter((machine) => !servers.includes(machine) && machine.running.length === 0),
   );
-  const isEmpty = servers.length + running.length + storages.length + lines.length === 0;
+  const stored = new Set(storages.flatMap((storage) => [...tellersOf(storage), storage.total]));
+  const told = new Set(
+    [
+      ...servers,
+      // A service says more than how much room is left where it puts its files.
+      ...storages.filter(
+        ({ isListed, isOneOfMany, thing }) => isListed && (isOneOfMany || !thing.isService),
+      ),
+      ...lines,
+      ...services.filter((machine) => machine.running.length > 0),
+    ].map(({ thing }) => thing),
+  );
+  const leftOver = all.flatMap(({ thing, facts: own }): Keeper[] => {
+    const found = told.has(thing)
+      ? undefined
+      : technicalOf({ facts: own.map(({ fact }) => fact), isService: thing.isService });
+    const entities = found?.entities.filter((id) => !stored.has(id)) ?? [];
+    if (!found || entities.length === 0) return [];
+    const headline = entities.slice(0, found.kind === "backup" ? 1 : MAX_HEADLINE);
+    return [{ thing, kind: found.kind, entities, headline }];
+  });
+  // The ports and the networks of a router are parts of it.
+  const ids = new Set([...leftOver, ...servers].map(({ thing }) => thing.id));
+  const keepers = leftOver.filter(({ thing }) => !thing.via || !ids.has(thing.via));
+  const isEmpty =
+    servers.length + running.length + storages.length + lines.length + keepers.length === 0;
   const others = isByHand && isEmpty ? values : [];
   result.servers.push(...servers.map(serverOf));
   result.services.push(...running);
   result.storages.push(...storages);
   result.lines.push(...lines);
+  result.keepers.push(...keepers);
   result.others.push(...others);
   result.faults.push(...all.flatMap((machine) => faultsIn(machine.facts, ownRunningOf(machine))));
   addOrigin(result.origins, platform, isDevice, facts, [
@@ -688,6 +761,8 @@ function addTechnology(result: Technology, group: Group): void {
     ...lines.flatMap(({ down, up, latency, others: own, unclear }) =>
       [down, up, ...own, latency, ...unclear].flatMap((id) => id ?? []),
     ),
+    // A backup that was never made says nothing, which is no silence.
+    ...keepers.flatMap(({ kind, entities }) => (kind === "backup" ? [] : entities)),
     ...others,
   ]);
 }
@@ -702,10 +777,15 @@ export function formsTechnology(platform: string, things: Thing[]): boolean {
     things.map((thing) => [thing, thing.facts.filter((fact) => fact.platform === platform)]),
   );
   const isConnection = ({ deviceClass }: Fact): boolean => deviceClass === "connectivity";
-  if (things.some(isOtherDevice) || [...facts.values()].flat().some(isConnection)) return false;
-  const { servers, storages } = technologyOf([
+  if (things.some(isOtherDevice)) return false;
+  const { servers, services, storages } = technologyOf([
     { platform, isByHand: false, isDevice: false, values: [], facts },
   ]);
+  // A service is no pump: what runs there is software, whatever it is connected to.
+  const running = new Set(services);
+  if (things.some((thing) => thing.isService && thing.facts.some(({ id }) => running.has(id))))
+    return true;
+  if ([...facts.values()].flat().some(isConnection)) return false;
   return (
     storages.some(saysHowFull) ||
     servers.some(({ thing }) => worded(facts.get(thing)!).some(tellsServer))
