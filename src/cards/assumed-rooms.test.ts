@@ -256,6 +256,28 @@ describe("a room that is assumed", () => {
     expect(text()).toBe("No room is assumed");
   });
 
+  it("keeps its lines to copy when the dashboard is a file and the answer is lost", async () => {
+    const { element, server, press, problem, text } = await open();
+    server.failure["lovelace/config/save"] = { message: "Not supported" };
+    server.failure["config/device_registry/update"] = { error: { code: 3 } };
+    await press("Enter in Home Assistant");
+    expect(problem()).toContain("Not saved: ");
+    const lines = toYaml({ assumed_rooms: { lost: "hall" } }, "  ");
+    expect(find(element, "pre").textContent).toBe(lines);
+    delete server.failure["config/device_registry/update"];
+    await press("Enter in Home Assistant");
+    expect(text()).toContain("Entered in Home Assistant: Hall");
+    expect(find(element, "pre").textContent).toBe(lines);
+  });
+
+  it("offers nothing to copy when the dashboard is a file and Home Assistant refuses", async () => {
+    const { element, server, press } = await open();
+    server.failure["lovelace/config/save"] = { message: "Not supported" };
+    server.failure["config/device_registry/update"] = { code: "unauthorized", message: "No" };
+    await press("Enter in Home Assistant");
+    expect(findAll(element, "pre")).toEqual([]);
+  });
+
   it("is not entered when that could not be remembered, and can be tried again", async () => {
     const { server, press, text, pressed, problem } = await open();
     server.failure["lovelace/config/save"] = { message: "Connection lost" };

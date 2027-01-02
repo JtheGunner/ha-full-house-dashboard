@@ -23,6 +23,8 @@ interface Made {
   isSaved: boolean;
   /** Whether it is done without being saved, see `undo` of `Choice`. */
   isDoneByApply: boolean;
+  /** Nobody knows whether it is done, so its lines for the file stay. */
+  isUncertain?: true;
   /** Its place in the order of all choices. */
   at: number;
 }
@@ -218,7 +220,7 @@ export class FoundSession {
       return;
     }
     try {
-      if (apply && undo) await this.saveAndApply(hass, change, apply, undo);
+      if (apply && undo) await this.saveAndApply(hass, made, apply, undo);
       else {
         await apply?.(hass);
         if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
@@ -231,11 +233,9 @@ export class FoundSession {
       this.replaceEarlier(made);
     } catch (error) {
       if (error instanceof SaveError && error.reason === "yaml") {
-        this.isFile = true;
-        this.isBlock = error.block !== undefined;
-        this.replaceEarlier(made);
+        this.waitForFile(error, made);
       } else {
-        this.drop(made);
+        if (!made.isUncertain) this.drop(made);
         const message = error instanceof Error ? error.message : String(error);
         const later = this.made.filter(
           ({ at, setting: other }) => at > made.at && other === setting,
@@ -247,16 +247,22 @@ export class FoundSession {
     this.changed();
   }
 
+  private waitForFile({ block }: SaveError, made: Made): void {
+    this.isFile = true;
+    this.isBlock = block !== undefined;
+    this.replaceEarlier(made);
+  }
+
   /** A dashboard in a file is no reason not to apply it; the user copies what it remembers. */
   private async saveAndApply(
     hass: HomeAssistant,
-    change: Change,
+    made: Made,
     apply: (hass: HomeAssistant) => Promise<void>,
     undo: Change,
   ): Promise<void> {
     let file: SaveError | undefined;
     try {
-      await saveSettings(hass, this.urlPath, change);
+      await saveSettings(hass, this.urlPath, made.change);
     } catch (error) {
       if (!(error instanceof SaveError) || error.reason !== "yaml") throw error;
       file = error;
@@ -270,6 +276,10 @@ export class FoundSession {
           // What is left in the settings means nothing as long as it was not applied.
           console.warn("Full House: an answer could not be taken back", reason),
         );
+      if (file && !(error instanceof Refusal)) {
+        this.waitForFile(file, made);
+        made.isUncertain = true;
+      }
       throw error;
     }
     if (file) throw file;

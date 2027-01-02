@@ -852,9 +852,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const lines = session.linesToCopy(this.dashboard);
     if (messages.length === 0 && lines === undefined) return nothing;
     return html`<div class="problem">
-      <p role="alert">
-        ${lines === undefined ? `${t(hass, "save_failed")}: ${messages.join(" ")}` : t(hass, session.fileNote)}
-      </p>
+      ${
+        messages.length === 0
+          ? nothing
+          : html`<p role="alert">${t(hass, "save_failed")}: ${messages.join(" ")}</p>`
+      }
+      ${lines === undefined ? nothing : html`<p role="alert">${t(hass, session.fileNote)}</p>`}
       ${lines === undefined ? nothing : html`<pre tabindex="0">${lines}</pre>`}
     </div>`;
   }

@@ -5,18 +5,9 @@ import { meaningOf, speaksOfHealth } from "../discovery/meanings";
 import { groupMembers } from "../groups";
 import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
+import { senseOf } from "./senses";
 import type { Change, Kind, Recorded } from "./types";
 
-/** Presence is the class that some radars have instead of occupancy. */
-const SENSES: Record<string, Kind> = {
-  motion: "motion",
-  occupancy: "occupancy",
-  presence: "occupancy",
-  door: "contact",
-  window: "contact",
-  opening: "contact",
-  garage_door: "contact",
-};
 const MEASURES: Record<string, Kind> = {
   illuminance: "illuminance",
   power: "power",
@@ -38,9 +29,11 @@ function kindOf(hass: HomeAssistant, id: string): Kind | undefined {
   const domain = domainOf(id);
   // A group is in no room and has no power of its own; its members are asked about themselves.
   if (domain === "light" || domain === "switch") return groupMembers(hass, id) ? undefined : domain;
-  const kinds = { binary_sensor: SENSES, sensor: MEASURES }[domain];
   const deviceClass = String(hass.states[id]?.attributes.device_class);
-  return kinds && Object.hasOwn(kinds, deviceClass) ? kinds[deviceClass] : undefined;
+  if (domain === "binary_sensor") return senseOf(deviceClass);
+  return domain === "sensor" && Object.hasOwn(MEASURES, deviceClass)
+    ? MEASURES[deviceClass]
+    : undefined;
 }
 
 /** What is on a device that tells something about somebody's body or steps. */

@@ -86,13 +86,16 @@ describe("the room of a device that has none", () => {
       device: "panel",
       attributes: { device_class },
     });
-    const areasWith = (second: string): object => {
-      const hass = home(detector("one", "motion"), detector("two", second));
+    const areasWith = (second: string, first = "motion"): object => {
+      const hass = home(detector("one", first), detector("two", second));
       const relation = together("binary_sensor.one", "binary_sensor.hall");
       return areasAmong(assumedRooms(hass, [relation]), CONFIG);
     };
     expect(areasWith("motion")).toEqual({});
+    expect(areasWith("presence", "presence")).toEqual({});
+    expect(areasWith("presence", "occupancy")).toEqual({});
     expect(areasWith("occupancy")).toEqual({ panel: "hall" });
+    expect(areasWith("door")).toEqual({ panel: "hall" });
   });
 
   it("is only asked about when it is not sure enough, until something surer says the same", () => {

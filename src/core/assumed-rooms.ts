@@ -5,6 +5,7 @@
 import { answerOf, isRefusal, messageOf, Refusal } from "./answer";
 import { entityIdSet, type EntityItem, type FullHouseConfig } from "./config";
 import { t } from "./i18n";
+import { senseOf } from "./relations/senses";
 import type { Relation } from "./relations/types";
 import { changeSettings } from "./settings-edit";
 import { domainOf } from "./state";
@@ -85,10 +86,9 @@ export function assumedRooms(
 function partOf(hass: HomeAssistant, entityId: string): string | undefined {
   const domain = domainOf(entityId);
   if (domain === "light" || domain === "switch") return "switched";
-  const kind = hass.states[entityId]?.attributes.device_class;
-  return domain === "binary_sensor" && (kind === "motion" || kind === "occupancy")
-    ? kind
-    : undefined;
+  if (domain !== "binary_sensor") return undefined;
+  const kind = senseOf(hass.states[entityId]?.attributes.device_class);
+  return kind === "contact" ? undefined : kind;
 }
 
 /**
