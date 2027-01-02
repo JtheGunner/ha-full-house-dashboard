@@ -587,11 +587,14 @@ export const nb: Locale = {
   is_no_machine: "Nei",
   found_rooms: "Rom antatt",
   found_rooms_note:
-    "Disse enhetene har ikke noe rom i Home Assistant, men historikken avslører hvor de er. Foreløpig viser bare dette dashbordet dem der.",
+    "Historikken avslører hvor disse enhetene er, selv om de ikke hadde noe rom i Home Assistant. Det du ikke lagrer der, vet bare dette dashbordet.",
   found_room_reason: "{room}, fordi det passer med {device}",
+  found_room_part: "Kanskje {room}: en del av den passer med {device}",
   store_room: "Lagre i Home Assistant",
   wrong_room: "Ikke der",
   found_room_stored: "Lagret i Home Assistant: {room}",
+  found_room_stored_file:
+    "Lagret i Home Assistant: {room}. Kopier først linjene nedenfor til filen, så du kan angre det her senere.",
   found_room_refused: "Ingen rom antas",
   found_room_assumed: "Antatt: {room}",
   ask_again: "Spør igjen",
@@ -604,6 +607,10 @@ export const nb: Locale = {
   found_unsure: "Usikkert",
   found_unsure_note:
     "Dashbordet kjente disse bare delvis igjen, og bruker dem derfor ikke i emnene. Trykk på et navn for å se på enheten.",
+  found_feeds: "Lamper bak en bryter",
+  found_feeds_note:
+    "Historikken avslører at disse lampene bare har strøm mens bryteren er på. Dette er bare til informasjon.",
+  found_fed_by: "Får strøm fra {device}",
   found_sockets: "Stikkontakter til maskiner",
   found_sockets_note:
     "Disse stikkontaktene og bryterne måler strømforbruk, eller styrer andre som gjør det. De slår selv en maskin av og på, eller forsyner kanskje en, fordi begge er i samme rom eller en av dem ikke har noe rom. Hvis du ikke velger noe, har kortene deres ingen bryter, fordi ett trykk kan stoppe et program. Med en bryter på kortet slår ett trykk av eller på uten å spørre.",

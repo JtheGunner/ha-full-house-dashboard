@@ -594,11 +594,14 @@ export const pt: Locale = {
   is_no_machine: "Não",
   found_rooms: "Divisão presumida",
   found_rooms_note:
-    "Estes dispositivos não têm divisão no Home Assistant, mas o seu histórico revela onde estão. Por agora, só este painel os mostra aí.",
+    "O histórico revela onde estão estes dispositivos, embora não tivessem divisão no Home Assistant. O que não guardar lá, só este painel sabe.",
   found_room_reason: "{room}, porque corresponde a {device}",
+  found_room_part: "Talvez {room}: uma parte corresponde a {device}",
   store_room: "Guardar no Home Assistant",
   wrong_room: "Não é aí",
   found_room_stored: "Guardado no Home Assistant: {room}",
+  found_room_stored_file:
+    "Guardado no Home Assistant: {room}. Para poder anular aqui mais tarde, copie primeiro as linhas abaixo para o ficheiro.",
   found_room_refused: "Nenhuma divisão é presumida",
   found_room_assumed: "Presumida: {room}",
   ask_again: "Voltar a perguntar",
@@ -611,6 +614,10 @@ export const pt: Locale = {
   found_unsure: "Por confirmar",
   found_unsure_note:
     "O painel só reconheceu estes elementos em parte, por isso não os utiliza nas categorias. Toque num nome para ver o dispositivo.",
+  found_feeds: "Lâmpadas atrás de um interruptor",
+  found_feeds_note:
+    "O histórico revela que estas lâmpadas só têm corrente enquanto o interruptor está ligado. É apenas informativo.",
+  found_fed_by: "Recebe corrente de {device}",
   found_sockets: "Tomadas de máquinas",
   found_sockets_note:
     "Estas tomadas e interruptores medem o consumo ou controlam outros que o fazem. Ligam e desligam eles próprios uma máquina ou talvez alimentem uma, porque ambos estão na mesma divisão ou um deles não tem divisão. Se não escolher nada, os respetivos cartões não têm interruptor, porque um toque poderia parar um programa. Com um interruptor no cartão, basta um toque, sem confirmação.",

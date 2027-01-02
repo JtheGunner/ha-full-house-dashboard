@@ -393,6 +393,7 @@ You need not write it yourself. While the switch is off and the lamp is unavaila
 - **Popup:** the history and the Home Assistant details are those of the switch. Changes to the popup are stored under the id of the switch; those of the lamp stay and count again once the pair is released.
 - **Cards and lists of your own** can name either of the two; both show the pair. A list that names both shows it once. An own value or second line of a room tile says what the light does, and an action `toggle` goes by what is shown, also with a confirmation.
 - **The room:** a pair is in one room. A part without an area takes that of the other one.
+- **Found out from the past:** where the last seven days show that a lamp only has power while a switch is on, "What was found" asks about the two at once, also with several lights in the room. A switch of the kind `switch`, one that feeds several lamps, and a lamp or switch without a room cannot be asked about as a pair; administrators see them under **Lamps behind a switch**, only for information.
 - **Limits:** both must be entities of the kind `light`, not in two different areas, and each can be in one pair only. While one of them is hidden or missing, for example after you renamed it, the pair has no effect and the other one is a light as usual.
 
 ## Room assumed
@@ -402,6 +403,8 @@ A device without a room in Home Assistant can still show where it is: a sensor t
 - **Enter in Home Assistant** writes the area into the device registry of Home Assistant, so that it counts everywhere, also outside this dashboard. The dashboard remembers the area under `assumed_rooms`.
 - **Not there** makes the dashboard assume no room for the device, and stores `false`.
 
+A device with several lights or several switches, such as a relay with two channels, is not shown in a room by itself, because each of them can be somewhere else: it is only asked about. Other devices count as one, with all their entities; an alarm panel whose detectors are entities of one single device can therefore seem to be where one of them is. Press **Not there** then.
+
 To take an accepted room back, press **Not there** on its line. It stays under **Room assumed** while Home Assistant has exactly that area for the device, and this removes the area from the registry again. An area that somebody has set to another one is never touched. A refused room is under **Left out**, where you can enter it after all. Once the dashboard no longer has a reason for the room, the line offers **Ask again**, which forgets the refusal. A refused machine behind a plug is brought back in the same way.
 
 ```yaml
@@ -409,6 +412,8 @@ assumed_rooms:
   0123456789abcdef: false # no room is assumed for this device
   fedcba9876543210: hallway # accepted, and entered in Home Assistant
 ```
+
+Where the dashboard is a file, copy the lines that the page shows: without them it does not know later that it entered the room.
 
 The key is the id of the device, the last part of the address of its page in Home Assistant's settings. An area id alone does not move a device: it only records what the button did. It means nothing once Home Assistant has another area for the device, or none.
 

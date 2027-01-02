@@ -13,6 +13,8 @@ import type { HomeAssistant } from "./types";
 export type AssumedAreas = Readonly<Record<string, string>>;
 
 export interface AssumedRoom {
+  /** Only asked about: the device has several lights or switches, which can be in several rooms. */
+  isPart?: true;
   deviceId: string;
   areaId: string;
   /** The entity of the device that told it, and the one in that room that it goes with. */
@@ -43,9 +45,15 @@ export function assumedRooms(
   hide: EntityItem[] = [],
 ): AssumedRoom[] {
   const hidden = entityIdSet(hide);
+  const together = relations.filter(
+    ({ relation, a, b, shown }) =>
+      relation === "same_room" && shown && !hidden.has(a) && !hidden.has(b),
+  );
+  if (together.length === 0) return [];
   const placed = new Set<string>();
   for (const { device_id, area_id } of Object.values(hass.entities))
     if (device_id && area_id) placed.add(device_id);
+  const several = devicesWithSeveral(hass);
   const rooms = new Map<string, AssumedRoom | undefined>();
   const assume = (entityId: string, besideId: string): void => {
     const deviceId = hass.entities[entityId]?.device_id;
@@ -54,22 +62,38 @@ export function assumedRooms(
     if (!deviceId || !device || device.area_id || placed.has(deviceId)) return;
     if (!areaId || !hass.areas[areaId]) return;
     const known = rooms.get(deviceId);
-    if (!rooms.has(deviceId)) rooms.set(deviceId, { deviceId, areaId, entityId, besideId });
-    else if (known?.areaId !== areaId) rooms.set(deviceId, undefined);
+    if (!rooms.has(deviceId)) {
+      const room = { deviceId, areaId, entityId, besideId };
+      rooms.set(deviceId, several.has(deviceId) ? { ...room, isPart: true } : room);
+    } else if (known?.areaId !== areaId) rooms.set(deviceId, undefined);
   };
-  for (const { relation, a, b, shown } of relations) {
-    if (relation !== "same_room" || !shown || hidden.has(a) || hidden.has(b)) continue;
+  for (const { a, b } of together) {
     assume(a, b);
     assume(b, a);
   }
   return [...rooms.values()].filter((room) => room !== undefined);
 }
 
-/** The assumed areas that count: all but those the user has refused. */
+/** Devices such as a relay with two channels. What is a setting does not count. */
+function devicesWithSeveral(hass: HomeAssistant): Set<string> {
+  const seen = new Set<string>();
+  const several = new Set<string>();
+  for (const { entity_id, device_id, entity_category, hidden } of Object.values(hass.entities)) {
+    const [domain] = entity_id.split(".");
+    if (!device_id || entity_category || hidden || (domain !== "light" && domain !== "switch"))
+      continue;
+    const key = `${domain} ${device_id}`;
+    if (seen.has(key)) several.add(device_id);
+    seen.add(key);
+  }
+  return several;
+}
+
+/** The assumed areas that count: neither those the user has refused nor those in question. */
 export const areasAmong = (rooms: AssumedRoom[], config: FullHouseConfig): AssumedAreas =>
   Object.fromEntries(
     rooms
-      .filter(({ deviceId }) => !isRefused(config, deviceId))
+      .filter(({ deviceId, isPart }) => !isPart && !isRefused(config, deviceId))
       .map(({ deviceId, areaId }) => [deviceId, areaId]),
   );
 

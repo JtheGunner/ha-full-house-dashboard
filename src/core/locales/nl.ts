@@ -598,11 +598,14 @@ export const nl: Locale = {
   is_no_machine: "Nee",
   found_rooms: "Kamer aangenomen",
   found_rooms_note:
-    "Deze apparaten hebben geen kamer in Home Assistant, maar hun geschiedenis verraadt waar ze zijn. Voorlopig toont alleen dit dashboard ze daar.",
+    "De geschiedenis verraadt waar deze apparaten zijn, hoewel ze geen kamer hadden in Home Assistant. Wat je daar niet opslaat, weet alleen dit dashboard.",
   found_room_reason: "{room}, omdat het bij {device} past",
+  found_room_part: "Misschien {room}: één deel ervan past bij {device}",
   store_room: "Opslaan in Home Assistant",
   wrong_room: "Niet daar",
   found_room_stored: "Opgeslagen in Home Assistant: {room}",
+  found_room_stored_file:
+    "Opgeslagen in Home Assistant: {room}. Kopieer eerst de regels hieronder naar het bestand om het hier later terug te kunnen nemen.",
   found_room_refused: "Er wordt geen kamer aangenomen",
   found_room_assumed: "Aangenomen: {room}",
   ask_again: "Opnieuw vragen",
@@ -615,6 +618,10 @@ export const nl: Locale = {
   found_unsure: "Onzeker",
   found_unsure_note:
     "Het dashboard herkende deze maar gedeeltelijk en gebruikt ze daarom niet in de onderwerpen. Tik op een naam om het apparaat te bekijken.",
+  found_feeds: "Lampen achter een schakelaar",
+  found_feeds_note:
+    "De geschiedenis verraadt dat deze lampen alleen stroom hebben zolang de schakelaar aan is. Dit is alleen ter informatie.",
+  found_fed_by: "Krijgt stroom van {device}",
   found_sockets: "Stopcontacten van machines",
   found_sockets_note:
     "Deze stopcontacten en schakelaars meten stroomverbruik, of schakelen andere die dat doen. Ze schakelen zelf een machine, of voeden er misschien een, omdat beide in dezelfde kamer zijn of een van de twee geen kamer heeft. Zonder jouw keuze hebben hun kaarten geen schakelaar, omdat één tik een programma zou kunnen afbreken. Met een schakelaar op de kaart schakelt één tik zonder te vragen.",

@@ -20,7 +20,7 @@ interface Made {
   sets: ReadonlySet<string>;
   change: Change;
   isSaved: boolean;
-  /** Whether it is done without being saved, see `Choice`. */
+  /** Whether it is done without being saved, see `undo` of `Choice`. */
   isDoneByApply: boolean;
   /** Its place in the order of all choices. */
   at: number;
@@ -137,6 +137,14 @@ export class FoundSession {
     return this.hasFailed(key) || (this.isFile && this.made.some(isWaiting));
   }
 
+  /** Whether a choice about these is done, but the file of the dashboard does not know of it. */
+  isOnlyApplied(sets: string[]): boolean {
+    return (
+      this.isFile &&
+      this.made.some((made) => made.isDoneByApply && sets.some((it) => made.sets.has(it)))
+    );
+  }
+
   hasFailed(key: string): boolean {
     return this.errors.has(key);
   }
@@ -178,12 +186,12 @@ export class FoundSession {
       setting,
       sets = [key],
       apply,
-      isDoneByApply = false,
+      undo,
     }: {
       setting?: string | undefined;
       sets?: string[];
       apply?: ((hass: HomeAssistant) => Promise<void>) | undefined;
-      isDoneByApply?: boolean | undefined;
+      undo?: Change | undefined;
     } = {},
   ): Promise<void> {
     const made: Made = {
@@ -192,7 +200,7 @@ export class FoundSession {
       sets: new Set(sets),
       change,
       isSaved: false,
-      isDoneByApply,
+      isDoneByApply: undo !== undefined,
       at: this.count++,
     };
     // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
@@ -209,8 +217,11 @@ export class FoundSession {
       return;
     }
     try {
-      await apply?.(hass);
-      if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
+      if (apply && undo) await this.saveAndApply(hass, change, apply, undo);
+      else {
+        await apply?.(hass);
+        if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
+      }
       made.isSaved = true;
       // After "Take control" the cards have the new settings already, not only once Home Assistant
       // has drawn the dashboard anew.
@@ -233,6 +244,33 @@ export class FoundSession {
       }
     }
     this.changed();
+  }
+
+  /** A dashboard in a file is no reason not to apply it; the user copies what it remembers. */
+  private async saveAndApply(
+    hass: HomeAssistant,
+    change: Change,
+    apply: (hass: HomeAssistant) => Promise<void>,
+    undo: Change,
+  ): Promise<void> {
+    let file: SaveError | undefined;
+    try {
+      await saveSettings(hass, this.urlPath, change);
+    } catch (error) {
+      if (!(error instanceof SaveError) || error.reason !== "yaml") throw error;
+      file = error;
+    }
+    try {
+      await apply(hass);
+    } catch (error) {
+      if (!file)
+        await saveSettings(hass, this.urlPath, undo).catch((reason: unknown) =>
+          // What is left in the settings means nothing as long as it was not applied.
+          console.warn("Full House: an answer could not be taken back", reason),
+        );
+      throw error;
+    }
+    if (file) throw file;
   }
 
   /** Compared with what was chosen before it. */

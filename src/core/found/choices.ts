@@ -117,8 +117,11 @@ export interface Choice {
   asks?: Choice[];
   /** What it changes in Home Assistant itself, before the settings. */
   apply?: (hass: HomeAssistant) => Promise<void>;
-  /** The settings only remember what `apply` did: without them it is done all the same. */
-  isDoneByApply?: boolean;
+  /**
+   * Takes `change` back where `apply` fails. With it, the settings only remember what `apply` does.
+   * They are saved first, because without them it could not be taken back later.
+   */
+  undo?: (config: FullHouseConfig) => FullHouseConfig;
   change: (config: FullHouseConfig) => FullHouseConfig;
 }
 

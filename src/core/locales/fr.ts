@@ -600,11 +600,14 @@ export const fr: Locale = {
   is_no_machine: "Non",
   found_rooms: "Pièce supposée",
   found_rooms_note:
-    "Ces appareils n'ont pas de pièce dans Home Assistant, mais leur historique révèle où ils se trouvent. Pour l'instant, seul ce tableau de bord les y affiche.",
+    "L'historique révèle où se trouvent ces appareils, même s'ils n'avaient pas de pièce dans Home Assistant. Ce que vous n'y enregistrez pas n'est connu que de ce tableau de bord.",
   found_room_reason: "{room}, car cela correspond à {device}",
+  found_room_part: "Peut-être {room} : une partie correspond à {device}",
   store_room: "Enregistrer dans Home Assistant",
   wrong_room: "Pas là",
   found_room_stored: "Enregistré dans Home Assistant : {room}",
+  found_room_stored_file:
+    "Enregistré dans Home Assistant : {room}. Pour pouvoir l'annuler ici plus tard, copiez d'abord les lignes ci-dessous dans le fichier.",
   found_room_refused: "Aucune pièce n'est supposée",
   found_room_assumed: "Supposé : {room}",
   ask_again: "Redemander",
@@ -617,6 +620,10 @@ export const fr: Locale = {
   found_unsure: "À vérifier",
   found_unsure_note:
     "Le tableau de bord n'a reconnu ces éléments qu'en partie et ne les utilise donc pas dans les rubriques. Appuyez sur un nom pour voir l'appareil.",
+  found_feeds: "Lampes derrière un interrupteur",
+  found_feeds_note:
+    "L'historique révèle que ces lampes ne sont alimentées que lorsque l'interrupteur est allumé. C'est seulement à titre d'information.",
+  found_fed_by: "Alimentée par {device}",
   found_sockets: "Prises de machines",
   found_sockets_note:
     "Ces prises et interrupteurs mesurent la consommation ou en commandent d'autres qui le font. Ils commandent eux-mêmes une machine ou en alimentent peut-être une, car les deux sont dans la même pièce ou l'un d'eux n'a pas de pièce. Sans choix de votre part, leurs cartes n'ont pas d'interrupteur, car un simple appui pourrait arrêter un programme. Avec un interrupteur sur la carte, un appui suffit, sans confirmation.",

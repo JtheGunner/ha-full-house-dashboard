@@ -591,11 +591,14 @@ export const ptBR: Locale = {
   is_no_machine: "Não",
   found_rooms: "Cômodo presumido",
   found_rooms_note:
-    "Estes dispositivos não têm cômodo no Home Assistant, mas o histórico revela onde estão. Por enquanto, só este painel os mostra lá.",
+    "O histórico revela onde estes dispositivos estão, embora não tivessem cômodo no Home Assistant. O que você não salvar lá, só este painel sabe.",
   found_room_reason: "{room}, porque combina com {device}",
+  found_room_part: "Talvez {room}: uma parte combina com {device}",
   store_room: "Salvar no Home Assistant",
   wrong_room: "Não é lá",
   found_room_stored: "Salvo no Home Assistant: {room}",
+  found_room_stored_file:
+    "Salvo no Home Assistant: {room}. Para poder desfazer aqui depois, copie primeiro as linhas abaixo para o arquivo.",
   found_room_refused: "Nenhum cômodo é presumido",
   found_room_assumed: "Presumido: {room}",
   ask_again: "Perguntar novamente",
@@ -608,6 +611,10 @@ export const ptBR: Locale = {
   found_unsure: "A confirmar",
   found_unsure_note:
     "A dashboard só reconheceu estes itens em parte, por isso não os usa nas categorias. Toque em um nome para ver o dispositivo.",
+  found_feeds: "Lâmpadas atrás de um interruptor",
+  found_feeds_note:
+    "O histórico revela que estas lâmpadas só têm energia enquanto o interruptor está ligado. É apenas informativo.",
+  found_fed_by: "Recebe energia de {device}",
   found_sockets: "Tomadas de máquinas",
   found_sockets_note:
     "Estas tomadas e interruptores medem o consumo ou controlam outros que medem. Eles mesmos ligam e desligam uma máquina, ou talvez alimentem uma, porque os dois estão no mesmo cômodo ou um deles não tem cômodo. Se você não escolher nada, os cartões deles ficam sem interruptor, porque um toque poderia parar um programa. Com um interruptor no cartão, basta um toque, sem confirmação.",

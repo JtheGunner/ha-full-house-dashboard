@@ -44,7 +44,7 @@ export function roomLines(context: RoomContext): FoundLine[] {
 
 function assumedLine({ hass, config }: RoomContext, room: AssumedRoom): FoundLine {
   const isLeft = isRefused(config, room.deviceId);
-  const reason = t(hass, "found_room_reason", {
+  const reason = t(hass, room.isPart ? "found_room_part" : "found_room_reason", {
     room: roomName(hass, config, room.areaId) ?? "",
     device: nameOfDevice(hass, room.besideId),
   });
@@ -129,7 +129,8 @@ export function roomChoicesOf({ deviceId, areaId }: RoomSubject, state: LineStat
       isPressed: isStored,
       isDisabled,
       apply: (hass) => storeRoom(hass, deviceId, areaId),
-      isDoneByApply: true,
+      undo: (config) =>
+        is === "left_out" ? refuseRoom(config, deviceId) : allowRoom(config, deviceId),
       change: (config) => acceptRoom(config, deviceId, areaId),
     },
     {
@@ -150,10 +151,12 @@ export function roomText(
   config: FullHouseConfig,
   { areaId }: RoomSubject,
   { is }: LineState,
+  isFile = false,
 ): string {
   if (is === "settled") return t(hass, "found_settled");
   if (is === "left_out") return t(hass, "found_room_refused");
   if (!areaId) return t(hass, "found_asks_again");
   const room = roomName(hass, config, areaId) ?? "";
-  return t(hass, is === "accepted" ? "found_room_stored" : "found_room_assumed", { room });
+  if (is !== "accepted") return t(hass, "found_room_assumed", { room });
+  return t(hass, isFile ? "found_room_stored_file" : "found_room_stored", { room });
 }

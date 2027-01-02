@@ -12,6 +12,7 @@ import {
   type Choice,
   type LineState,
 } from "../core/found/choices";
+import { roomText } from "../core/found/room-lines";
 import { leaveAllOut, nameOfField, placesFor, sourceSubject } from "../core/found/field-choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
@@ -435,11 +436,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass } = context;
     const of = (group: FoundGroup): FoundLine[] =>
       view.lines.filter((line) => line.group === group);
-    const [suggested, rooms, shown, unsure, sockets, leftOut] = [
+    const [suggested, rooms, shown, unsure, feeds, sockets, leftOut] = [
       of("suggested"),
       of("rooms"),
       of("shown"),
       of("unsure"),
+      of("feeds"),
       of("sockets"),
       of("left_out"),
     ];
@@ -488,6 +490,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         )}
       </div>
       ${group("found_unsure", "found_unsure_note", unsure)}
+      ${group("found_feeds", "found_feeds_note", feeds)}
       ${group("found_sockets", "found_sockets_note", sockets)}
       ${
         leftOut.length === 0
@@ -574,6 +577,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     }
     if (state.is === before.is && state.isUsed === before.isUsed && state.option === before.option)
       return undefined;
+    if (subject.room && state.is === "accepted" && this.session!.isOnlyApplied(setKeys(line)))
+      return roomText(hass, context.config, subject.room, state, true);
     return changedText(hass, context.config, discovery, subject, state, before);
   }
 
@@ -687,7 +692,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
           setting: choice.setting,
           sets: setKeys(target),
           apply: choice.apply,
-          isDoneByApply: choice.isDoneByApply,
+          undo: choice.undo,
         });
       }}
     >

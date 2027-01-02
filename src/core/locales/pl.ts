@@ -793,11 +793,14 @@ export const pl: Locale = {
   is_no_machine: "Nie",
   found_rooms: "Przyjęte pomieszczenie",
   found_rooms_note:
-    "Te urządzenia nie mają pomieszczenia w Home Assistant, ale ich historia zdradza, gdzie są. Na razie tylko ten pulpit je tam pokazuje.",
+    "Historia zdradza, gdzie są te urządzenia, choć nie miały pomieszczenia w Home Assistant. O tym, czego tam nie zapiszesz, wie tylko ten pulpit.",
   found_room_reason: "{room}, bo pasuje do: {device}",
+  found_room_part: "Może {room}: jedna część pasuje do: {device}",
   store_room: "Zapisz w Home Assistant",
   wrong_room: "Nie tam",
   found_room_stored: "Zapisano w Home Assistant: {room}",
+  found_room_stored_file:
+    "Zapisano w Home Assistant: {room}. Aby móc to tutaj później cofnąć, najpierw skopiuj poniższe wiersze do pliku.",
   found_room_refused: "Nie przyjęto pomieszczenia",
   found_room_assumed: "Przyjęto: {room}",
   ask_again: "Pytaj ponownie",
@@ -810,6 +813,10 @@ export const pl: Locale = {
   found_unsure: "Niepewne",
   found_unsure_note:
     "Panel rozpoznał to tylko częściowo, więc nie używa tego w tematach. Dotknij nazwy, aby zobaczyć urządzenie.",
+  found_feeds: "Lampy za włącznikiem",
+  found_feeds_note:
+    "Historia zdradza, że te lampy mają prąd tylko wtedy, gdy włącznik jest włączony. To tylko informacja.",
+  found_fed_by: "Zasilanie z: {device}",
   found_sockets: "Gniazdka urządzeń z programem",
   found_sockets_note:
     "Te gniazdka i przełączniki mierzą pobór mocy lub przełączają inne, które go mierzą. Same włączają i wyłączają urządzenie z programem albo być może je zasilają, bo oba są w tym samym pokoju lub jedno z nich nie ma pokoju. Dopóki nie zdecydujesz inaczej, ich karty nie mają przełącznika, bo jedno dotknięcie mogłoby przerwać program. Gdy karta ma przełącznik, jedno dotknięcie przełącza bez pytania.",

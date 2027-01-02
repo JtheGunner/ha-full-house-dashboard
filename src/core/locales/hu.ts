@@ -602,11 +602,14 @@ export const hu: Locale = {
   is_no_machine: "Nem",
   found_rooms: "Feltételezett helyiség",
   found_rooms_note:
-    "Ezeknek az eszközöknek nincs helyiségük a Home Assistantban, de az előzményeik elárulják, hol vannak. Egyelőre csak ez az irányítópult mutatja őket ott.",
+    "Az előzmények elárulják, hol vannak ezek az eszközök, bár nem volt helyiségük a Home Assistantban. Amit ott nem ment el, azt csak ez az irányítópult tudja.",
   found_room_reason: "{room}, mert összetartozik ezzel: {device}",
+  found_room_part: "Talán {room}: az egyik része összetartozik ezzel: {device}",
   store_room: "Mentés a Home Assistantba",
   wrong_room: "Nem ott",
   found_room_stored: "Mentve a Home Assistantba: {room}",
+  found_room_stored_file:
+    "Mentve a Home Assistantba: {room}. Hogy később itt visszavonhassa, előbb másolja az alábbi sorokat a fájlba.",
   found_room_refused: "Nincs feltételezett helyiség",
   found_room_assumed: "Feltételezett: {room}",
   ask_again: "Kérdezze újra",
@@ -619,6 +622,10 @@ export const hu: Locale = {
   found_unsure: "Bizonytalan",
   found_unsure_note:
     "Ezeket az irányítópult csak részben ismerte fel, ezért nem használja őket a témakörökben. Az eszköz megtekintéséhez koppintson a nevére.",
+  found_feeds: "Lámpák kapcsoló mögött",
+  found_feeds_note:
+    "Az előzmények elárulják, hogy ezek a lámpák csak akkor kapnak áramot, amikor a kapcsoló be van kapcsolva. Ez csak tájékoztatás.",
+  found_fed_by: "Innen kap áramot: {device}",
   found_sockets: "Gépek aljzatai",
   found_sockets_note:
     "Ezek az aljzatok és kapcsolók fogyasztást mérnek, vagy olyanokat kapcsolnak, amelyek mérnek. Maguk kapcsolnak egy gépet, vagy esetleg árammal látják el, mert mindkettő ugyanabban a szobában van, vagy valamelyiküknek nincs szobája. Amíg Ön másként nem dönt, a kártyájukon nincs kapcsoló, mert egyetlen koppintás leállíthatna egy programot. Ha van kapcsoló a kártyán, egy koppintás kérdés nélkül kapcsol.",

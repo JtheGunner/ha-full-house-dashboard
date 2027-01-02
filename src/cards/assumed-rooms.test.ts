@@ -137,7 +137,9 @@ describe("a room that is assumed", () => {
   it("is entered in Home Assistant when it is accepted, and remembered", async () => {
     const { server, press, text, pressed } = await open();
     await press("Enter in Home Assistant");
-    expect(server.sent[0]).toEqual({
+    // First what makes it possible to take it back.
+    expect(server.sent[0]!.type).toBe("lovelace/config/save");
+    expect(server.sent[1]).toEqual({
       type: "config/device_registry/update",
       device_id: "lost",
       area_id: "hall",
@@ -171,7 +173,7 @@ describe("a room that is assumed", () => {
     await element.updateComplete;
     expect(pressed()).toEqual(["false", "true"]);
     await press("Enter in Home Assistant");
-    expect(server.sent[0]).toMatchObject({ device_id: "lost", area_id: "hall" });
+    expect(server.sent[1]).toMatchObject({ device_id: "lost", area_id: "hall" });
     expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
   });
 
@@ -208,6 +210,28 @@ describe("a room that is assumed", () => {
     expect(problem()).toContain("Not saved: Unauthorized");
     expect(line()!.classList.contains("warning")).toBe(true);
     expect(pressed()).toEqual(["false", "false"]);
+    expect(server.saved.assumed_rooms).toBeUndefined();
+  });
+
+  it("stays refused when Home Assistant does not take it after all", async () => {
+    const { server, press, showLeftOut } = await open({ assumed_rooms: { lost: false } });
+    server.failure["config/device_registry/update"] = { message: "Unauthorized" };
+    await showLeftOut();
+    await press("Enter in Home Assistant");
+    expect(server.saved.assumed_rooms).toEqual({ lost: false });
+  });
+
+  it("is not entered when that could not be remembered, and can be tried again", async () => {
+    const { server, press, text, pressed, problem } = await open();
+    server.failure["lovelace/config/save"] = { message: "Connection lost" };
+    await press("Enter in Home Assistant");
+    expect(problem()).toContain("Not saved: Connection lost");
+    expect(server.sent.filter((call) => "area_id" in call)).toEqual([]);
+    expect(pressed()).toEqual(["false", "false"]);
+    server.failure = {};
+    await press("Enter in Home Assistant");
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
   });
 
   it("is no business of others than administrators", async () => {
@@ -227,7 +251,10 @@ describe("a room that is assumed", () => {
     const { element, server, press, text, line } = await open();
     server.failure["lovelace/config/save"] = { message: "Not supported" };
     await press("Enter in Home Assistant");
-    expect(text()).toBe("Entered in Home Assistant: Hall");
+    expect(server.sent.at(-1)).toMatchObject({ device_id: "lost", area_id: "hall" });
+    expect(text()).toBe(
+      "Entered in Home Assistant: Hall. To take it back here later, copy the lines below into the file first.",
+    );
     expect(line()!.classList.contains("warning")).toBe(false);
     const lines = toYaml({ assumed_rooms: { lost: "hall" } }, "  ");
     expect(find(element, "pre").textContent).toBe(lines);

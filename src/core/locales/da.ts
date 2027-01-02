@@ -586,11 +586,14 @@ export const da: Locale = {
   is_no_machine: "Nej",
   found_rooms: "Rum antaget",
   found_rooms_note:
-    "Disse enheder har intet rum i Home Assistant, men deres historik afslører, hvor de er. Indtil videre viser kun dette dashboard dem der.",
+    "Historikken afslører, hvor disse enheder er, selv om de ikke havde noget rum i Home Assistant. Det, du ikke gemmer dér, ved kun dette dashboard.",
   found_room_reason: "{room}, fordi det passer med {device}",
+  found_room_part: "Måske {room}: en del af den passer med {device}",
   store_room: "Gem i Home Assistant",
   wrong_room: "Ikke der",
   found_room_stored: "Gemt i Home Assistant: {room}",
+  found_room_stored_file:
+    "Gemt i Home Assistant: {room}. Kopiér først linjerne nedenfor til filen, så du kan fortryde det her senere.",
   found_room_refused: "Intet rum antages",
   found_room_assumed: "Antaget: {room}",
   ask_again: "Spørg igen",
@@ -603,6 +606,10 @@ export const da: Locale = {
   found_unsure: "Usikkert",
   found_unsure_note:
     "Betjeningspanelet har kun delvist genkendt disse og bruger dem derfor ikke i emnerne. Tryk på et navn for at se nærmere på enheden.",
+  found_feeds: "Lamper bag en kontakt",
+  found_feeds_note:
+    "Historikken afslører, at disse lamper kun har strøm, mens kontakten er tændt. Det er kun til orientering.",
+  found_fed_by: "Får strøm fra {device}",
   found_sockets: "Stikkontakter til maskiner",
   found_sockets_note:
     "Disse stikkontakter og afbrydere måler strømforbrug eller styrer andre, der gør det. De tænder og slukker selv en maskine, eller forsyner måske en, fordi begge er i samme rum, eller en af dem ikke har noget rum. Hvis du ikke vælger noget, har deres kort ingen afbryder, fordi et enkelt tryk kunne afbryde et program. Med en afbryder på kortet tænder eller slukker et tryk uden at spørge.",

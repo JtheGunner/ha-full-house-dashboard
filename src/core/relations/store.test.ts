@@ -208,6 +208,26 @@ describe("the relations", () => {
     expect(store.relationsOf(hass)).toHaveLength(before.length);
   });
 
+  it("are asked for less and less often while much cannot be read", async () => {
+    const entities = roomsWithSensors(2);
+    for (const entity of entities.slice(0, entities.length / 2)) entity.state = "unavailable";
+    const { hass, asked } = server(entities);
+    const store = await open();
+    const isAskedAfter = async (hours: number): Promise<boolean> => {
+      const count = asked.length;
+      vi.setSystemTime(Date.now() + hours * HOUR);
+      store.askForRelations(hass);
+      await settle();
+      return asked.length > count;
+    };
+    expect(await isAskedAfter(0)).toBe(true);
+    expect(await isAskedAfter(1)).toBe(true);
+    expect(await isAskedAfter(1)).toBe(false);
+    expect(await isAskedAfter(1)).toBe(true);
+    for (const hours of [4, 8, 16, 24]) expect(await isAskedAfter(hours)).toBe(true);
+    expect(await isAskedAfter(23)).toBe(false);
+  });
+
   it("are forgotten at once for what became private, without a change in Home Assistant", async () => {
     const { hass } = server();
     const store = await open();

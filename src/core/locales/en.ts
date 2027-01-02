@@ -739,11 +739,16 @@ export const en = {
   // Devices without a room, and the one in which they seem to be. {device} is in that room already.
   found_rooms: "Room assumed",
   found_rooms_note:
-    "These devices have no room in Home Assistant, but their past tells where they are. For now only this dashboard shows them there.",
+    "The past tells where these devices are, although they had no room in Home Assistant. What you do not enter there is known to this dashboard alone.",
   found_room_reason: "{room}, because it goes with {device}",
+  // Of a device with several lights or switches, of which the past places only one.
+  found_room_part: "Perhaps {room}: one part of it goes with {device}",
   store_room: "Enter in Home Assistant",
   wrong_room: "Not there",
   found_room_stored: "Entered in Home Assistant: {room}",
+  // The dashboard is a file, which only the user can change.
+  found_room_stored_file:
+    "Entered in Home Assistant: {room}. To take it back here later, copy the lines below into the file first.",
   found_room_refused: "No room is assumed",
   found_room_assumed: "Assumed in {room}",
   // Forgets that the user has said no to a room or a machine.
@@ -758,6 +763,11 @@ export const en = {
   found_unsure: "Unsure",
   found_unsure_note:
     "The dashboard recognised these only in part, so it does not use them in the topics. Tap a name to look at the device.",
+  found_feeds: "Lamps behind a switch",
+  found_feeds_note:
+    "The past tells that these lamps only have power while this switch is on. This is only for your information.",
+  // {device} is the switch.
+  found_fed_by: "Gets its power from {device}",
   found_sockets: "Sockets of machines",
   found_sockets_note:
     "These sockets and switches measure power, or switch others that do. They switch a machine themselves, or may supply one, because both are in the same room or one of them has no room. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",

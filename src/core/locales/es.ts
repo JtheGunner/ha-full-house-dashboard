@@ -597,11 +597,14 @@ export const es: Locale = {
   is_no_machine: "No",
   found_rooms: "Habitación supuesta",
   found_rooms_note:
-    "Estos dispositivos no tienen habitación en Home Assistant, pero su historial revela dónde están. Por ahora solo este panel los muestra allí.",
+    "El historial revela dónde están estos dispositivos, aunque no tenían habitación en Home Assistant. Lo que no guardes allí solo lo sabe este panel.",
   found_room_reason: "{room}, porque coincide con {device}",
+  found_room_part: "Quizá {room}: una parte coincide con {device}",
   store_room: "Guardar en Home Assistant",
   wrong_room: "No está ahí",
   found_room_stored: "Guardado en Home Assistant: {room}",
+  found_room_stored_file:
+    "Guardado en Home Assistant: {room}. Para poder deshacerlo aquí más tarde, copia primero en el archivo las líneas de abajo.",
   found_room_refused: "No se supone ninguna habitación",
   found_room_assumed: "Se supone: {room}",
   ask_again: "Volver a preguntar",
@@ -614,6 +617,10 @@ export const es: Locale = {
   found_unsure: "Por confirmar",
   found_unsure_note:
     "El panel de control solo ha reconocido estos elementos en parte, así que no los usa en las categorías. Toca un nombre para ver el dispositivo.",
+  found_feeds: "Lámparas tras un interruptor",
+  found_feeds_note:
+    "El historial revela que estas lámparas solo tienen corriente mientras el interruptor está encendido. Es solo informativo.",
+  found_fed_by: "Recibe corriente de {device}",
   found_sockets: "Enchufes de electrodomésticos",
   found_sockets_note:
     "Estos enchufes e interruptores miden el consumo o controlan otros que lo hacen. Encienden y apagan un electrodoméstico o quizá alimentan alguno, porque ambos están en la misma habitación o uno de ellos no tiene habitación. Si no eliges nada, sus tarjetas no tienen interruptor, porque un toque podría detener un programa. Con un interruptor en la tarjeta, basta un toque, sin confirmación.",

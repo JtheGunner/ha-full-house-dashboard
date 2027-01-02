@@ -112,7 +112,7 @@ export function askForRelations(
 
 function isDue(): boolean {
   if (!found || areOthers) return true;
-  return Date.now() >= found.calculatedAt + (found.isPartial ? AFTER_FAILURE_MS : DAY);
+  return Date.now() >= found.calculatedAt + (found.retryAfter ?? DAY);
 }
 
 /** What is gone, hidden or private by now is forgotten at once, not only with the next result. */
@@ -160,7 +160,10 @@ async function find(
       relations: [...relations, ...relationsWithout(readable, relevant)],
       entities: signatureOf(relevant),
       calculatedAt: Date.now(),
-      ...(unread > MOST_UNREAD * relevant.length && { isPartial: true }),
+      // Twice as long each time: what is gone for good must not be asked for every hour.
+      ...(unread > MOST_UNREAD * relevant.length && {
+        retryAfter: Math.min(2 * (found?.retryAfter ?? AFTER_FAILURE_MS / 2), DAY),
+      }),
     };
     keepFound(found);
     areOthers = false;

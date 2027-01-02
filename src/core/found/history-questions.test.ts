@@ -24,6 +24,11 @@ const homeWith = (entities: FixtureEntity[]): HomeAssistant =>
 const asked = (hass: HomeAssistant, config?: FullHouseConfig): string[] =>
   written(pageOf(hass, config)).filter((line) => line.startsWith("suggested"));
 
+const told = (hass: HomeAssistant, config?: FullHouseConfig): string[][] =>
+  pageOf(hass, config)
+    .lines.filter(({ group }) => group === "feeds")
+    .map(({ name, text }) => [name, text]);
+
 beforeEach(() => {
   store.relations = [];
 });
@@ -163,6 +168,34 @@ describe("a lamp and its switch, told by their past", () => {
       found("feeds", switchId, "light.second_lamp"),
     ];
     expect(asked(hall)).toEqual([]);
+    expect(told(hall)).toEqual([
+      ["Arc lamp", "Gets its power from Wall switch"],
+      ["Second lamp", "Gets its power from Wall switch"],
+    ]);
+  });
+
+  it("is only said where the switch is no light, and to administrators alone", () => {
+    const relay: FixtureEntity = {
+      id: "switch.relay",
+      device: "relay",
+      area: "hall",
+      attributes: { friendly_name: "Relay" },
+    };
+    const home = homeWith([...lampWithSwitch("hall", { on: true }), relay]);
+    store.relations = [found("feeds", relay.id, lampId)];
+    expect(asked(home)).toEqual([]);
+    expect(told(home)).toEqual([["Arc lamp", "Gets its power from Relay"]]);
+    expect(told({ ...home, user: { is_admin: false } })).toEqual([]);
+    expect(told(home, { ...configOf(), hide: [relay.id] })).toEqual([]);
+    store.relations = [found("feeds", relay.id, lampId, false)];
+    expect(told(home)).toEqual([]);
+  });
+
+  it("is not said again where it is asked about or answered", () => {
+    store.relations = [found("feeds", switchId, lampId)];
+    expect(told(hall)).toEqual([]);
+    for (const answer of [lampId, false as const])
+      expect(told(hall, { ...configOf(), light_pairs: { [switchId]: answer } })).toEqual([]);
   });
 
   it("wins over a guess that contradicts it", () => {

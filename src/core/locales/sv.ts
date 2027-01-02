@@ -591,11 +591,14 @@ export const sv: Locale = {
   is_no_machine: "Nej",
   found_rooms: "Rum antaget",
   found_rooms_note:
-    "De här enheterna har inget rum i Home Assistant, men historiken avslöjar var de är. Än så länge visar bara den här panelen dem där.",
+    "Historiken avslöjar var de här enheterna är, fast de inte hade något rum i Home Assistant. Det du inte sparar där vet bara den här panelen.",
   found_room_reason: "{room}, eftersom det hör ihop med {device}",
+  found_room_part: "Kanske {room}: en del av den hör ihop med {device}",
   store_room: "Spara i Home Assistant",
   wrong_room: "Inte där",
   found_room_stored: "Sparat i Home Assistant: {room}",
+  found_room_stored_file:
+    "Sparat i Home Assistant: {room}. Kopiera först raderna nedan till filen för att kunna ångra det här senare.",
   found_room_refused: "Inget rum antas",
   found_room_assumed: "Antaget: {room}",
   ask_again: "Fråga igen",
@@ -608,6 +611,10 @@ export const sv: Locale = {
   found_unsure: "Osäkert",
   found_unsure_note:
     "Kontrollpanelen kände bara delvis igen de här och använder dem därför inte i ämnena. Tryck på ett namn för att titta på enheten.",
+  found_feeds: "Lampor bakom en strömbrytare",
+  found_feeds_note:
+    "Historiken avslöjar att de här lamporna bara har ström medan strömbrytaren är på. Det är bara för din information.",
+  found_fed_by: "Får ström från {device}",
   found_sockets: "Maskinernas eluttag",
   found_sockets_note:
     "De här uttagen och brytarna mäter effekt, eller styr andra som gör det. De slår själva på och av en maskin, eller försörjer kanske en, eftersom båda finns i samma rum eller en av dem saknar rum. Om du inte väljer något har deras kort ingen brytare, eftersom ett enda tryck skulle kunna avbryta ett program. Med en brytare på kortet slår ett tryck av eller på utan att fråga.",

@@ -588,11 +588,14 @@ export const de: Locale = {
   is_no_machine: "Nein",
   found_rooms: "Raum angenommen",
   found_rooms_note:
-    "Diese Geräte haben in Home Assistant keinen Raum, aber ihr Verlauf verrät, wo sie sind. Bisher zeigt nur dieses Dashboard sie dort.",
+    "Der Verlauf verrät, wo diese Geräte sind, obwohl sie in Home Assistant keinen Raum hatten. Was du dort nicht einträgst, weiss nur dieses Dashboard.",
   found_room_reason: "{room}, weil es zu {device} passt",
+  found_room_part: "Vielleicht {room}: Ein Teil davon passt zu {device}",
   store_room: "In Home Assistant eintragen",
   wrong_room: "Nicht dort",
   found_room_stored: "In Home Assistant eingetragen: {room}",
+  found_room_stored_file:
+    "In Home Assistant eingetragen: {room}. Damit du es hier später zurücknehmen kannst, kopiere zuerst die Zeilen unten in die Datei.",
   found_room_refused: "Kein Raum wird angenommen",
   found_room_assumed: "Angenommen: {room}",
   ask_again: "Wieder fragen",
@@ -605,6 +608,10 @@ export const de: Locale = {
   found_unsure: "Unsicher",
   found_unsure_note:
     "Das hat das Dashboard nur zum Teil erkannt und verwendet es deshalb nicht in den Themen. Tippe auf einen Namen, um das Gerät anzusehen.",
+  found_feeds: "Lampen hinter einem Schalter",
+  found_feeds_note:
+    "Der Verlauf verrät, dass diese Lampen nur Strom haben, solange dieser Schalter an ist. Das ist nur zu deiner Information.",
+  found_fed_by: "Bekommt Strom von {device}",
   found_sockets: "Steckdosen von Geräten",
   found_sockets_note:
     "Diese Steckdosen und Schalter messen Strom oder schalten andere, die das tun. Sie schalten ein Gerät mit Programm selbst oder versorgen vielleicht eines, weil beide im selben Raum sind oder eines davon keinem Raum zugeordnet ist. Ohne deine Wahl haben ihre Karten keinen Schalter, weil ein Tippen ein Programm abbrechen könnte. Mit einem Schalter auf der Karte schaltet ein Tippen ohne Rückfrage.",

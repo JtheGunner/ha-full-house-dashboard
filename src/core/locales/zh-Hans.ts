@@ -564,11 +564,14 @@ export const zhHans: Locale = {
   is_no_machine: "否",
   found_rooms: "推测的房间",
   found_rooms_note:
-    "这些设备在 Home Assistant 中没有房间，但历史记录显示了它们的位置。目前只有此仪表板将它们显示在那里。",
+    "历史记录显示了这些设备的位置，尽管它们在 Home Assistant 中没有房间。未保存到那里的内容只有此仪表板知道。",
   found_room_reason: "{room}，因为它与 {device} 相关",
+  found_room_part: "可能是{room}：它的一部分与 {device} 相关",
   store_room: "保存到 Home Assistant",
   wrong_room: "不在那里",
   found_room_stored: "已保存到 Home Assistant：{room}",
+  found_room_stored_file:
+    "已保存到 Home Assistant：{room}。若要以后能在此处撤销，请先将下面的行复制到文件中。",
   found_room_refused: "不推测房间",
   found_room_assumed: "推测：{room}",
   ask_again: "再次询问",
@@ -581,6 +584,9 @@ export const zhHans: Locale = {
   found_unsure: "不确定",
   found_unsure_note:
     "仪表盘只识别出这些设备的一部分信息，因此未将它们用于各类别。点按名称即可查看设备。",
+  found_feeds: "开关控制供电的灯",
+  found_feeds_note: "历史记录显示，只有开关打开时这些灯才有电。此信息仅供参考。",
+  found_fed_by: "由 {device} 供电",
   found_sockets: "电器的插座",
   found_sockets_note:
     "这些插座和开关会测量功率，或控制其他测量功率的插座和开关。它们直接控制某台电器，或者可能为其供电，因为两者在同一房间，或其中之一没有房间。在您做出选择之前，它们的卡片上没有开关，因为点一下就可能中断程序。如果在卡片上添加开关，点一下就会直接切换，不再询问。",

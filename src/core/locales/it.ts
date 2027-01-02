@@ -596,11 +596,14 @@ export const it: Locale = {
   is_no_machine: "No",
   found_rooms: "Stanza presunta",
   found_rooms_note:
-    "Questi dispositivi non hanno una stanza in Home Assistant, ma la loro cronologia rivela dove si trovano. Per ora solo questa dashboard li mostra lì.",
+    "La cronologia rivela dove si trovano questi dispositivi, anche se non avevano una stanza in Home Assistant. Ciò che non inserisci lì è noto solo a questa dashboard.",
   found_room_reason: "{room}, perché corrisponde a {device}",
+  found_room_part: "Forse {room}: una parte corrisponde a {device}",
   store_room: "Inserisci in Home Assistant",
   wrong_room: "Non è lì",
   found_room_stored: "Inserito in Home Assistant: {room}",
+  found_room_stored_file:
+    "Inserito in Home Assistant: {room}. Per poterlo annullare qui in seguito, copia prima le righe qui sotto nel file.",
   found_room_refused: "Nessuna stanza presunta",
   found_room_assumed: "Presunta: {room}",
   ask_again: "Chiedi di nuovo",
@@ -613,6 +616,10 @@ export const it: Locale = {
   found_unsure: "Da verificare",
   found_unsure_note:
     "La plancia ha riconosciuto questi elementi solo in parte, quindi non li usa nelle categorie. Tocca un nome per vedere il dispositivo.",
+  found_feeds: "Lampade dietro un interruttore",
+  found_feeds_note:
+    "La cronologia rivela che queste lampade hanno corrente solo mentre l'interruttore è acceso. È solo un'informazione.",
+  found_fed_by: "Riceve corrente da {device}",
   found_sockets: "Prese di elettrodomestici",
   found_sockets_note:
     "Queste prese e questi interruttori misurano il consumo o ne comandano altri che lo fanno. Comandano direttamente un elettrodomestico o forse ne alimentano uno, perché entrambi sono nella stessa stanza o uno dei due non ha una stanza. Se non scegli nulla, le loro schede non hanno un interruttore, perché un tocco potrebbe fermare un programma. Con un interruttore sulla scheda basta un tocco, senza conferma.",

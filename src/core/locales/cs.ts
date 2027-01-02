@@ -791,11 +791,14 @@ export const cs: Locale = {
   is_no_machine: "Ne",
   found_rooms: "Předpokládaná místnost",
   found_rooms_note:
-    "Tato zařízení nemají v Home Assistant místnost, ale jejich historie prozrazuje, kde jsou. Zatím je tam zobrazuje jen tento panel.",
+    "Historie prozrazuje, kde tato zařízení jsou, i když v Home Assistant neměla místnost. Co tam nezapíšete, ví jen tento panel.",
   found_room_reason: "{room}, protože patří k: {device}",
+  found_room_part: "Možná {room}: jedna část patří k: {device}",
   store_room: "Uložit do Home Assistant",
   wrong_room: "Tam ne",
   found_room_stored: "Uloženo v Home Assistant: {room}",
+  found_room_stored_file:
+    "Uloženo v Home Assistant: {room}. Abyste to zde mohli později vzít zpět, nejprve zkopírujte řádky níže do souboru.",
   found_room_refused: "Žádná místnost se nepředpokládá",
   found_room_assumed: "Předpokládá se: {room}",
   ask_again: "Ptát se znovu",
@@ -808,6 +811,10 @@ export const cs: Locale = {
   found_unsure: "Nejisté",
   found_unsure_note:
     "Toto ovládací panel rozpoznal jen zčásti, a proto to v tématech nepoužívá. Klepnutím na název si zařízení prohlédnete.",
+  found_feeds: "Světla za vypínačem",
+  found_feeds_note:
+    "Historie prozrazuje, že tato světla mají proud, jen když je vypínač zapnutý. Slouží jen pro informaci.",
+  found_fed_by: "Napájí: {device}",
   found_sockets: "Zásuvky spotřebičů",
   found_sockets_note:
     "Tyto zásuvky a spínače měří spotřebu, nebo spínají jiné, které ji měří. Samy spínají spotřebič s programem, nebo ho možná napájejí, protože jsou oba ve stejné místnosti nebo jeden z nich žádnou nemá. Dokud nezvolíte jinak, nemají jejich karty spínač, protože by jediné klepnutí mohlo přerušit program. Se spínačem na kartě se klepnutím spíná bez dotazu.",

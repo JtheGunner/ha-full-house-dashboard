@@ -20,6 +20,7 @@ import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
 import { nameOfTopic } from "../page-names";
+import { feedLines } from "./feed-lines";
 import { fieldLines } from "./field-lines";
 import { MACHINE_ICONS, MACHINE_NAMES, refusedMachineLines } from "./machine-lines";
 import { presenceLines } from "./people";
@@ -47,7 +48,8 @@ import {
   type LeftReason,
 } from "./words";
 
-export type FoundGroup = "suggested" | "rooms" | "shown" | "unsure" | "sockets" | "left_out";
+export type FoundGroup =
+  "suggested" | "rooms" | "shown" | "unsure" | "feeds" | "sockets" | "left_out";
 
 /** A line of the page "What was found". */
 export interface FoundLine {
@@ -130,6 +132,7 @@ export function foundIn(
     ...withoutTopic(context),
     ...fieldLines(context),
     ...roomLines(context),
+    ...feedLines(context),
     ...refusedMachineLines(context),
   ];
   const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
@@ -140,7 +143,15 @@ export function foundIn(
       (subject?.thing && isUnnamed(hass, discovery, subject.thing.id)) ||
       subject?.ids.some((id) => isOnUnnamed(hass, discovery, id))
     );
-  const groups: FoundGroup[] = ["suggested", "rooms", "shown", "unsure", "sockets", "left_out"];
+  const groups: FoundGroup[] = [
+    "suggested",
+    "rooms",
+    "shown",
+    "unsure",
+    "feeds",
+    "sockets",
+    "left_out",
+  ];
   const rank = ({ group, topic, place }: FoundLine): number =>
     groups.indexOf(group) * 100 +
     (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);

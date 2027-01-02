@@ -62,6 +62,22 @@ describe("the room of a device that has none", () => {
     expect(assumedRooms(home(), [{ ...IN_HALL, relation: "feeds" }])).toEqual([]);
   });
 
+  it("is only asked about for a device with several lights or switches", () => {
+    const channel = (id: string, more: object = {}) => ({ id, device: "relay", ...more });
+    const rooms = (second: object): unknown[] => {
+      const hall = { id: "binary_sensor.hall", device: "hall", area: "hall" };
+      const hass = fixtureHass({ hall: "Hall" }, [
+        hall,
+        channel("switch.one"),
+        channel("switch.two", second),
+      ]);
+      const found = assumedRooms(hass, [together("switch.one", hall.id)]);
+      return [found.map(({ isPart }) => isPart), areasAmong(found, { type: "" })];
+    };
+    expect(rooms({})).toEqual([[true], {}]);
+    expect(rooms({ category: "config" })).toEqual([[undefined], { relay: "hall" }]);
+  });
+
   it("is not assumed when two rooms are possible", () => {
     const both = [IN_HALL, together("light.lost", "binary_sensor.bath"), IN_HALL];
     expect(assumedRooms(home(), both)).toEqual([]);

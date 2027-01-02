@@ -20,8 +20,8 @@ export interface Found {
   /** What they were calculated for, see `signatureOf`. */
   entities: string[];
   calculatedAt: number;
-  /** Much could not be read at that time, so it is no answer for a whole day. */
-  isPartial?: true;
+  /** Much could not be read at that time, so it is asked for again after this time already. */
+  retryAfter?: number;
 }
 
 /** What makes a calculation outdated when it changes: the entities, their kinds and devices. */
@@ -56,7 +56,7 @@ export function readFound(): Found | undefined {
       relations,
       entities,
       calculatedAt,
-      ...(kept.isPartial === true && { isPartial: true }),
+      ...(typeof kept.retryAfter === "number" && { retryAfter: kept.retryAfter }),
     };
   } catch {
     return undefined;
