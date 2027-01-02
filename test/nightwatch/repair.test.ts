@@ -19,7 +19,13 @@ import { publish } from "../../scripts/nightwatch/publish";
 import { repair, type RepairTarget } from "../../scripts/nightwatch/repair";
 import { hashOf, load, type Checked } from "../../scripts/nightwatch/stages";
 import type { BrowserTest, BrowserTestRun } from "../../scripts/nightwatch/playwright-tests";
-import type { Cause, Comparison, Repair, Verdict } from "../../scripts/nightwatch/types";
+import type {
+  Cause,
+  Comparison,
+  Difference,
+  Repair,
+  Verdict,
+} from "../../scripts/nightwatch/types";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
 
 const [GOOD, BAD] = [buildOf("nightly-20261230"), buildOf("nightly-20270101")];
@@ -39,6 +45,7 @@ const CAUSE: Cause = { lastGood: GOOD, firstBad: BAD, commits: [], explanation: 
 
 const UNIT = "src/card.test.ts";
 const BROWSER = "test/e2e/home.spec.ts";
+const ADDED = "test/e2e/added.spec.ts";
 const SUPPORT = "test/e2e/support/server.ts";
 const FIXTURES = "test/e2e/support/fixtures.ts";
 /** A stand-in for the runners: a test passes when the source, or the setup, contains its text. */
@@ -117,6 +124,7 @@ async function repairWith(
   more: {
     target?: Partial<RepairTarget>;
     answer?: Partial<Answer>;
+    verdict?: Verdict;
   } = {},
 ): Promise<Trial> {
   const requests: Request[] = [];
@@ -184,7 +192,7 @@ async function repairWith(
     browser: async () => ({ url: "ws://127.0.0.1:1", stop: () => undefined }),
     ...more.target,
   };
-  return { result: await repair(BREAK, CAUSE, target), requests, compared };
+  return { result: await repair(more.verdict ?? BREAK, CAUSE, target), requests, compared };
 }
 
 const change = (path: string, from: string, to: string) => (folder: string) =>
@@ -311,6 +319,58 @@ describe("a repair", () => {
   });
 });
 
+describe("a doubt", () => {
+  const DOUBT: Difference = {
+    ...{ kind: "reaction", aspect: "field", where: "desktop: editor: form field entity" },
+    ...{ before: "changes the configuration", after: "does nothing" },
+  };
+  const OTHER = { ...DOUBT, where: "desktop: editor: form field name" };
+  /** One build leaves these doubts with the repair: the new one, unless said otherwise. */
+  const repairWithDoubts = async (known: Difference[], found: Difference[], on = BAD.id) => {
+    let runs = 0;
+    const { result } = await repairWith([repaired], {
+      verdict: { ...BREAK, doubts: known },
+      target: {
+        attempts: 1,
+        judge: (comparison) => {
+          runs += 1;
+          const doubts = comparison.after.id === on ? found : [];
+          const isOpen = doubts.length > 0;
+          return {
+            ...{ comparison, result: isOpen ? "unclear" : "fine", reasons: [], explanation: "" },
+            ...(isOpen && { doubts }),
+          };
+        },
+      },
+    });
+    return { result, runs };
+  };
+
+  it("that was there before the repair does not count against it", async () => {
+    const { result, runs } = await repairWithDoubts([DOUBT], [DOUBT]);
+    expect(result.rejected).toBeUndefined();
+    expect(result.checkedWith[0]).toEqual({ build: BAD.id, result: "fine" });
+    // Nothing failed, so nothing is repeated.
+    expect(runs).toBe(3);
+  });
+
+  it("that was there with the new version is a new one with an older version", async () => {
+    const { result } = await repairWithDoubts([DOUBT], [DOUBT], "2026.12.2");
+    expect(result.needsPerson).toBe(true);
+    expect(result.rejected).toContain(DOUBT.where);
+    expect(result.checkedWith).toContainEqual({ build: "2026.12.2", result: "unclear" });
+  });
+
+  it("that is new leaves the repair to a person, with its name", async () => {
+    const { result } = await repairWithDoubts([DOUBT], [DOUBT, OTHER]);
+    expect(result.needsPerson).toBe(true);
+    expect(result.rejected).toContain(OTHER.where);
+    expect(result.rejected).not.toContain(DOUBT.where);
+    expect(result.details).toHaveLength(3);
+    expect(git("rev-parse", "fix/picker")).toBe(result.commit);
+  });
+});
+
 describe("a verdict that is unclear", () => {
   it("never leads to a repair", async () => {
     const ask = vi.fn();
@@ -393,28 +453,13 @@ describe("the stages", () => {
     expect(existsSync(join(root, "hooked"))).toBe(false);
   });
 
-  it("check the same repair on the last release, too", async () => {
-    git("tag", "v0.1.0");
-    write(repository, { "src/new.ts": "export const isNew = true;" });
-    git("add", "--all");
-    git("commit", "--quiet", "--message", "Something that is not released");
-    const { result } = await repairWith([repaired], { target: { alsoOn: ["v0.1.0"] } });
-    const [release] = result.alsoOn!;
-    expect(release).toMatchObject({ ref: "v0.1.0", branch: "fix/picker-on-v0.1.0" });
-    expect(release!.checkedWith).toHaveLength(3);
-    expect(git("rev-parse", `${release!.commit}^`)).toBe(git("rev-parse", "v0.1.0"));
-    expect(git("show", `${release!.commit}:src/card.ts`)).toContain("ha-new");
-    expect(git("rev-parse", "fix/picker^")).toBe(git("rev-parse", "main"));
-  });
-
-  it("say so when the repair does not fit the last release", async () => {
-    git("tag", "v0.1.0");
-    write(repository, { "src/card.ts": FILES["src/card.ts"]!.replace("ha-old", "ha-old ha-more") });
-    git("commit", "--quiet", "--all", "--message", "Change the same line");
-    const { result } = await repairWith([repaired], { target: { alsoOn: ["v0.1.0"] } });
-    expect(result.rejected).toBeUndefined();
-    expect(result.alsoOn![0]!.rejected).toContain("does not fit v0.1.0");
-    expect(git("branch", "--list", "fix/picker-on*")).toBe("");
+  it.each([
+    [true, 0],
+    [undefined, 1],
+  ])("lets Claude see the other branches unless it is sealed (%s)", async (isSealed, count) => {
+    const { requests } = await repairWith([repaired], { target: { isSealed } });
+    const seen = requests[0]!.needed!.filter((path) => path.endsWith("repository/.git"));
+    expect(seen).toHaveLength(count);
   });
 
   it("do not begin when the month could cost too much", async () => {
@@ -489,6 +534,33 @@ describe("the tests as they were before decide", () => {
     expect(result.rejected).toContain("shows the rooms");
   });
 
+  it.each([true, false])(
+    "but not for one that is skipped on purpose, unless only the repair skips it: %s",
+    async (isSkippedBefore) => {
+      const [rooms, narrow] = [browserTest("shows the rooms"), browserTest("on a phone")];
+      const runner: RepairTarget["runner"] = {
+        list: async () => [rooms, narrow],
+        run: async (folder) => {
+          const source = readFileSync(join(folder, "src/card.ts"), "utf8");
+          const isSkipped = isSkippedBefore || source.includes("ha-new");
+          return {
+            ...{ hasStarted: true, isOutside: false, failures: [] },
+            passed: isSkipped ? [rooms] : [rooms, narrow],
+            skipped: isSkipped ? [{ ...narrow, isOnPurpose: true }] : [],
+          };
+        },
+      };
+      const { result } = await repairWith([repaired], {
+        target: { attempts: 1, hasUnitTests: false, runner },
+      });
+      if (isSkippedBefore) {
+        expect(result.rejected).toBeUndefined();
+        expect(result.details!.map(({ count }) => count)).toEqual([1, 1, 1]);
+        for (const one of result.details!) expect(one).not.toHaveProperty("failsWithBoth");
+      } else expect(result.rejected).toContain("on a phone");
+    },
+  );
+
   it("and a changed browser test that fails as well turns it down", async () => {
     const ran: string[][] = [];
     const runner: RepairTarget["runner"] = {
@@ -512,6 +584,103 @@ describe("the tests as they were before decide", () => {
     expect(result.needsPerson).toBe(false);
     expect(result.rejected).toContain("browser tests of the repair fail");
     expect(git("branch", "--list", "fix/picker")).toBe("");
+  });
+
+  describe("and what the repair adds to them is run as it is", () => {
+    const TITLES = { old: "shows the rooms", added: "shows the cellar" };
+    const added = (folder: string): void => write(folder, { [ADDED]: "// more tests" });
+    interface Ran {
+      hasRepair: boolean;
+      build: string;
+      filter: string[];
+    }
+    /** `say` tells how the added test ends; how often it was run as it is now comes first. */
+    const runnerWith = (
+      say: (run: number, ran: Ran) => "passed" | "failed" | "skipped" | "gone" | "late",
+    ) => {
+      const ran: Ran[] = [];
+      let own = 0;
+      const runner: RepairTarget["runner"] = {
+        list: async () => [browserTest(TITLES.old)],
+        run: async (folder, { id: build }, { filter = [] }) => {
+          const nothing = { passed: [], failures: [], skipped: [] };
+          const result = { ...nothing, hasStarted: true, isOutside: false };
+          if (!filter.includes(ADDED)) return { ...result, passed: [browserTest(TITLES.old)] };
+          const hasRepair = readFileSync(join(folder, "src/card.ts"), "utf8").includes("ha-new");
+          const one = { hasRepair, build, filter };
+          ran.push(one);
+          const test = { ...browserTest(TITLES.added), file: "added.spec.ts" };
+          const end = say(hasRepair ? (own += 1) : 0, one);
+          if (end === "late") return { ...result, hasStarted: false, isOutside: true };
+          // Another one of the same file, which always passes when all of it is run.
+          const passed = filter.includes("-g") ? [] : [{ ...test, title: "shows the attic" }];
+          return {
+            ...{ ...result, passed: end === "passed" ? [...passed, test] : passed },
+            skipped: end === "skipped" ? [test] : [],
+            failures: end === "failed" ? [{ ...test, message: "no cellar" }] : [],
+          };
+        },
+      };
+      return { runner, ran };
+    };
+    const NAME = `added.spec.ts › ${TITLES.added} (desktop)`;
+    const repairWithAdded = async (say: Parameters<typeof runnerWith>[0]) => {
+      const { runner, ran } = runnerWith(say);
+      const { result } = await repairWith([all(repaired, added)], {
+        target: { attempts: 1, hasUnitTests: false, runner },
+      });
+      return { result, ran };
+    };
+
+    it("again when one fails once, and only that one", async () => {
+      const { result, ran } = await repairWithAdded((run) => (run === 1 ? "failed" : "passed"));
+      expect(result.rejected).toBeUndefined();
+      expect(ran[0]!.filter).toEqual([ADDED]);
+      expect(ran[1]!.filter).toEqual([ADDED, "--project=desktop", "-g", TITLES.added]);
+      expect(ran.every(({ hasRepair }) => hasRepair)).toBe(true);
+      expect(ran).toHaveLength(4);
+    });
+
+    it("again when they could not begin", async () => {
+      const { result } = await repairWithAdded((run) => (run === 1 ? "late" : "passed"));
+      expect(result.rejected).toBeUndefined();
+    });
+
+    it.each(["failed", "skipped", "gone", "late"] as const)(
+      "and not passed when one fails and then is %s",
+      async (then) => {
+        const { result } = await repairWithAdded((run, { hasRepair }) => {
+          if (!hasRepair) return "gone";
+          return run % 2 ? "failed" : then;
+        });
+        expect(result.needsPerson).toBe(false);
+        expect(result.rejected).toContain("browser tests of the repair fail");
+        expect(result.rejected).toContain("no cellar");
+      },
+    );
+
+    it("but one that fails before the repair with both builds is left out and named", async () => {
+      const { result, ran } = await repairWithAdded(() => "failed");
+      expect(result.rejected).toBeUndefined();
+      expect(result.details!.map(({ failsWithBoth }) => failsWithBoth)).toEqual([
+        ...[[NAME], [NAME], [NAME]],
+      ]);
+      const before = ran.filter(({ hasRepair }) => !hasRepair).map(({ build }) => build);
+      expect(before.slice(0, 2)).toEqual([GOOD.id, BAD.id]);
+    });
+
+    it("and one that fails before the repair with one build alone is not", async () => {
+      const { result } = await repairWithAdded((_, { hasRepair, build }) =>
+        hasRepair || build === BAD.id ? "failed" : "passed",
+      );
+      expect(result.rejected).toContain("browser tests of the repair fail");
+    });
+
+    it("and one that was skipped is named", async () => {
+      const { result } = await repairWithAdded(() => "skipped");
+      expect(result.rejected).toBeUndefined();
+      expect(result.details![0]!.ownTestsSkipped).toEqual([NAME]);
+    });
   });
 
   it("with the setup of the repair, but never with its own expect", async () => {

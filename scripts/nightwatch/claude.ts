@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { plainEnvironment, run as runCommand, type CommandResult, type Run } from "./command.ts";
 import { hiddenFolders } from "./sandbox.ts";
+import type { Closing } from "./take.ts";
 
 export interface Request {
   prompt: string;
@@ -149,9 +150,15 @@ async function dollarsIn(answer: Response): Promise<number> {
 }
 
 /** Ends what the proxy lets through, and says what was spent at most. Nothing can be added after that. */
-export async function closeProxy(proxy: string, word: string): Promise<number> {
+export async function closeProxy(proxy: string, word: string): Promise<Closing> {
   const answer = await fetch(`${proxy}/close`, { method: "POST", headers: { "x-api-key": word } });
-  return dollarsIn(answer);
+  const { dollars, answered, refusal } = (await answer.json()) as Record<keyof Closing, unknown>;
+  if (typeof dollars !== "number" || !Number.isSafeInteger(answered))
+    throw new Error("The proxy does not say what was spent and answered");
+  return {
+    ...{ dollars, answered: answered as number },
+    ...(typeof refusal === "string" && { refusal }),
+  };
 }
 
 async function spentAt(proxy: string, word: string): Promise<number> {
@@ -160,9 +167,15 @@ async function spentAt(proxy: string, word: string): Promise<number> {
 }
 
 /** Lets Claude Code work on its own. Its answer says what it cost; what it did is checked elsewhere. */
-export async function askClaude(request: Request, run: Run = runCommand): Promise<Answer> {
+export async function askClaude(
+  request: Request,
+  run: Run = runCommand,
+  { proxy, word = "" }: { proxy?: string; word?: string } = {
+    proxy: process.env.NIGHT_WATCH_PROXY,
+    word: process.env.NIGHT_WATCH_PROXY_WORD,
+  },
+): Promise<Answer> {
   const start = Date.now();
-  const { NIGHT_WATCH_PROXY: proxy, NIGHT_WATCH_PROXY_WORD: word = "" } = process.env;
   // Claude reads what others wrote. A key that it cannot reach is one that nobody can talk it out of.
   if (SECRETS.some((name) => process.env[name]))
     throw new Error("The key must not be here: run key-proxy.ts and set NIGHT_WATCH_PROXY");

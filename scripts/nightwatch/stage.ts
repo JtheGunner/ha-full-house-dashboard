@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { ATTEMPT_LIMITS } from "./budget.ts";
 import { run } from "./command.ts";
 import { cleanTexts, readFinding } from "./finding.ts";
 import { requireSeal, sealOf } from "./handover.ts";
@@ -21,7 +22,7 @@ import {
   type Project,
   type Proposal,
 } from "./stages.ts";
-import type { Build, Cause, Repair } from "./types.ts";
+import type { Build, NightRecord, RecordedNight, Repair } from "./types.ts";
 import { gitIn, supportedVersions } from "./worktrees.ts";
 
 /**
@@ -30,8 +31,9 @@ import { gitIn, supportedVersions } from "./worktrees.ts";
  */
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const WATCH = fileURLToPath(new URL("./watch.ts", import.meta.url));
-const LIMITS = { seconds: 40 * 60, dollars: 5 };
 const BRANCH = "fix/night-watch";
+/** In one line on the page of the run. The log names all. */
+const OTHERS_SHOWN = 10;
 
 const project = async (): Promise<Project> => {
   const { DASHBOARD } = await import("./watch.ts");
@@ -53,6 +55,10 @@ function tell(name: string, value: string): void {
   if (file) appendFileSync(file, `${name}=${value}\n`);
 }
 
+/** Stands on the page of the run, in one plain line, whatever the text holds. */
+const announce = (kind: "error" | "warning" | "notice", text: string): void =>
+  console.log(`::${kind}::${text.replace(/[^\x20-\x7e]+|%/g, " ")}`);
+
 /**
  * What each job leaves has a folder of its own, so that none can replace what another one left, and each
  * is read from nowhere else.
@@ -66,12 +72,14 @@ const foldersIn = (root: string) => ({
   costs: join(root, "costs"),
   /** What the user that Claude works as may write to. Nothing in it is trusted, see `take.ts`. */
   claude: {
+    root: join(root, "claude"),
     proposal: join(root, "claude/proposal"),
     costs: join(root, "claude/costs"),
     work: join(root, "claude/work"),
   },
   logs: [join(root, "propose.log"), join(root, "proxy.log")],
   /** These stay in the job. */
+  past: join(root, "past"),
   sources: join(root, "sources"),
   work: join(root, "work"),
 });
@@ -115,43 +123,54 @@ async function installedFor(
 }
 
 const STAGES: Record<string, (root: string) => Promise<void>> = {
-  /** Looks at the last night. Only a break that was seen becomes a finding. */
+  /** Reads what earlier runs recorded, before any Home Assistant runs here. */
+  async past(root) {
+    const { earlierNights } = await import("./past.ts");
+    const { past } = foldersIn(root);
+    const found = earlierNights({
+      repository: needed("GITHUB_REPOSITORY"),
+      runId: Number(needed("GITHUB_RUN_ID")),
+    });
+    mkdirSync(past, { recursive: true });
+    writeFileSync(join(past, "past.json"), JSON.stringify(found, null, 2));
+    say(`${found.nights.length} nights before this one are known`);
+    for (const note of found.notes) say(note);
+  },
+
+  /** Runs the night, see `night.ts`. Only a break that was seen leaves a finding. */
   async watch(root) {
-    const { installBuild, listBuilds, requireLastNightly } = await import("./builds.ts");
-    const { compare, DASHBOARD } = await import("./watch.ts");
-    const { judge } = await import("./judge.ts");
-    const { mayRepair } = await import("./evidence.ts");
-    const { findCause, findingWithCause, searchSeconds } = await import("./cause.ts");
-    const { upstreamIn } = await import("./upstream.ts");
-    const { watch: folder, work } = foldersIn(root);
-    mkdirSync(folder, { recursive: true });
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60_000);
-    const [pinned] = await supportedVersions(git, "HEAD");
-    const before = await installBuild(pinned!);
-    const after = await installBuild(requireLastNightly(await listBuilds(since)));
-    const verdict = judge(await compare(DASHBOARD, before, after, join(folder, "pictures")));
-    writeFileSync(join(folder, "verdict.json"), JSON.stringify(verdict, null, 2));
-    say(verdict.explanation);
-    const isBroken = mayRepair(verdict).length === 0;
-    if (isBroken) {
-      const search = (): Promise<Cause> =>
-        findCause(verdict, {
-          ...{ install: installBuild, compare, judge, subject: DASHBOARD },
-          ...{ folder: join(work, "cause"), upstream: upstreamIn(join(work, "upstream")) },
-          seconds: searchSeconds(process.uptime()),
-        });
-      await findingWithCause(verdict, search, (found) => {
-        const finding = JSON.stringify(cleanTexts(found), null, 2);
-        // Better now than in the job that reads it.
-        readFinding(finding, join(folder, "pictures"));
-        writeFileSync(join(folder, "finding.json"), finding);
-      });
-    }
-    tell("result", verdict.result);
+    const { ownTools, runNight } = await import("./night.ts");
+    const { searchSeconds } = await import("./cause.ts");
+    const { watch, work, past } = foldersIn(root);
+    const { nights: earlier, notes } = JSON.parse(
+      readFileSync(join(past, "past.json"), "utf8"),
+    ) as { nights: RecordedNight[]; notes: string[] };
+    const tools = await ownTools(work, () => searchSeconds(process.uptime()));
+    const { record } = await runNight(root, tools, { earlier, notes });
+    const isBroken = existsSync(join(watch, "finding.json"));
+    say(record.explanation ?? "There is no verdict");
+    for (const gap of record.gaps ?? []) say(gap);
+    if (record.doubts.length)
+      announce("warning", "Something may be broken. A person has to look: see the summary.");
+    if (record.isAlarm && !isBroken)
+      announce("warning", "Something is broken, but it cannot be repaired here: see the summary.");
     tell("broken", String(isBroken));
-    tell("seal", sealOf(folder));
-    // Nobody may take a night that failed for a good one.
-    if (verdict.result === "unclear") process.exitCode = 2;
+    tell("seal", sealOf(watch));
+    // Nobody may take a night that failed for a good one. A break goes on to its repair.
+    if (!record.counts && !isBroken) process.exitCode = 2;
+  },
+
+  /** Shows the night on the page of the run, whatever became of it. */
+  async summary(root) {
+    const { describeNight, RECORD } = await import("./report.ts");
+    const file = join(root, RECORD);
+    const record = existsSync(file)
+      ? (JSON.parse(readFileSync(file, "utf8")) as NightRecord)
+      : undefined;
+    const text = describeNight(record);
+    const { GITHUB_STEP_SUMMARY: page } = process.env;
+    if (page) appendFileSync(page, text);
+    else console.log(text);
   },
 
   /** Fetches the source of both builds for Claude to read. Nothing of it is installed or started. */
@@ -162,18 +181,78 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
       await fetchSource(id, join(foldersIn(root).sources, id));
   },
 
-  /** Fetches what was spent until now. Ends the job when that is not certain. */
+  /** Whether a repair of this break waits for the owner already. Another one would cost the same again. */
+  async known(root) {
+    const { markOf, marksOf, MOST_MARKS } = await import("./budget.ts");
+    const { openRepairs } = await import("./open-repair.ts");
+    const finding = findingIn(root);
+    const marks = marksOf(finding);
+    const all = openRepairs({ repository: needed("GITHUB_REPOSITORY") });
+    const waiting = all.filter((repair) => repair.marks.some((mark) => marks.includes(mark)));
+    if (waiting.length) {
+      const addresses = waiting.map(({ url }) => url).join(" ");
+      announce("notice", `A repair of this break waits for you, so none is made: ${addresses}`);
+      // One shared mark is enough to wait, but the same night can break more than that.
+      const known = new Set(waiting.flatMap((repair) => repair.marks));
+      const others = finding.verdict.reasons.filter((reason) => !known.has(markOf(reason)));
+      // One mark says since when. With all the others used, the list may have been cut.
+      const isCut = waiting.some((repair) => repair.marks.length > MOST_MARKS);
+      const how = isCut ? "Not known whether it is meant there" : "Not named there";
+      for (const { where } of others) say(`${how}: ${where}`);
+      const shown = others.slice(0, OTHERS_SHOWN).map(({ where }) => where);
+      if (others.length)
+        announce(
+          "warning",
+          (isCut
+            ? `The waiting repair names only the first ${MOST_MARKS} things that are broken. It is not known ` +
+              `whether it repairs these ${others.length} as well. The next night shows it once that one is merged: `
+            : `${others.length} more things are broken that the waiting repair does not name. They are ` +
+              "repaired only after it is merged or closed: ") +
+            `${shown.join("; ")}${others.length > shown.length ? "; and more, see the log" : ""}`,
+        );
+    }
+    tell("repaired", waiting.length ? "yes" : "no");
+  },
+
+  /** Fetches what was spent until now. Ends the job when that is not certain, or not enough is left. */
   async costs(root) {
+    const { BudgetReached, marksOf, requireEnough } = await import("./budget.ts");
     const { COSTS, costsSoFar } = await import("./costs.ts");
     const { costs: folder } = foldersIn(root);
-    const record = costsSoFar({
-      repository: needed("GITHUB_REPOSITORY"),
-      runId: Number(needed("GITHUB_RUN_ID")),
-      attempt: Number(needed("GITHUB_RUN_ATTEMPT")),
-      isFirst: process.env.FIRST_RUN === "true",
-    });
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, COSTS.file), record);
+    const marks = marksOf(findingIn(root));
+    const file = join(folder, COSTS.file);
+    try {
+      const record = costsSoFar({
+        repository: needed("GITHUB_REPOSITORY"),
+        runId: Number(needed("GITHUB_RUN_ID")),
+        runNumber: Number(needed("GITHUB_RUN_NUMBER")),
+        attempt: Number(needed("GITHUB_RUN_ATTEMPT")),
+        isFirst: process.env.FIRST_RUN === "true",
+      });
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(file, record);
+      requireEnough({ file }, { most: ATTEMPT_LIMITS.dollars, marks });
+    } catch (error) {
+      if (!(error instanceof BudgetReached)) throw error;
+      announce("error", `${error.message} Nothing was spent in this run.`);
+      process.exitCode = 1;
+    }
+  },
+
+  /** As the user of Claude, before the key is there: whether its commands can run at all on this system. */
+  async sandbox(root) {
+    const { whySandboxFails } = await import("./sandbox-check.ts");
+    const why = await whySandboxFails(foldersIn(root).claude.root);
+    if (!why) {
+      console.log("Claude can run commands in its sandbox.");
+      return;
+    }
+    say(why);
+    announce(
+      "error",
+      `Claude cannot run commands here, so it was asked nothing and nothing was spent: ${why}`,
+    );
+    process.exitCode = 1;
   },
 
   async propose(root) {
@@ -189,7 +268,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     const { before, after } = finding.verdict.comparison;
     const proposal = await propose(finding, {
       ...(await project()),
-      ...{ folder: claude.work, limits: LIMITS, budget: { file } },
+      ...{ folder: claude.work, limits: ATTEMPT_LIMITS, budget: { file } },
       sources: [before, after].map((build) => ({
         ...{ build, folder: join(sources, build.id, "core/homeassistant") },
       })),
@@ -199,17 +278,22 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
 
   /** After everything that Claude started has ended: takes what it left from its user. */
   async take(root) {
-    const { takeFrom } = await import("./take.ts");
+    const { takeFrom, whyUnanswered } = await import("./take.ts");
     const { marksOf, whatOf } = await import("./budget.ts");
     const { closeProxy } = await import("./claude.ts");
     const { claude, proposal, costs } = foldersIn(root);
     const finding = findingIn(root);
+    const closing = await closeProxy(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD"));
     takeFrom({
       ...{ from: claude.proposal, to: { proposal, costs } },
-      spent: await closeProxy(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD")),
+      spent: closing.dollars,
       what: whatOf(finding),
       marks: marksOf(finding),
     });
+    // The step does not fail for it: the costs have to be handed over first. The last one does.
+    const why = whyUnanswered(closing);
+    if (why) announce("error", why);
+    tell("answered", why ? "no" : "yes");
   },
 
   /** With the key, after everything that Claude started has ended: nothing that holds it may leave. */

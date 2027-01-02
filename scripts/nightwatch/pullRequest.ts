@@ -1,3 +1,5 @@
+import { marksOf } from "./budget.ts";
+import { lineFor } from "./open-repair.ts";
 import { outputOf, run as runCommand, type Run } from "./command.ts";
 import { titleFor } from "./title.ts";
 import type { Evidence } from "./evidence.ts";
@@ -31,9 +33,9 @@ const cut = (text: string, limit: number): string =>
  * Text of others in a pull request: as code, so that it mentions nobody, links no issue of another
  * project and brings no formatting along.
  */
-const asCode = (text: string, limit = CODE_LIMIT): string =>
+export const asCode = (text: string, limit = CODE_LIMIT): string =>
   `\`${cut(showHidden(text.replace(/[`|\s]+/g, " ").trim()), limit) || "nothing"}\``;
-const asBlock = (text: string): string =>
+export const asBlock = (text: string): string =>
   `~~~text\n${cut(showHidden(text), BLOCK_LIMIT).replaceAll("~~~", "~ ~ ~")}\n~~~`;
 
 const PLACE = /^(\S+):(\d+) /;
@@ -163,6 +165,10 @@ export function describePullRequest(
       ...(repair.details ?? []).flatMap(({ failsWithBoth = [] }) => failsWithBoth),
     ]),
   ];
+  const skippedWith = new Map<string, string[]>();
+  for (const { build, ownTestsSkipped = [] } of repair.details ?? [])
+    for (const name of ownTestsSkipped)
+      skippedWith.set(name, [...(skippedWith.get(name) ?? []), asCode(build)]);
   const pictures = verdict.reasons.flatMap(({ where, pictures: both }) => {
     const [was, now] = both ? [pictureUrl(both.before), pictureUrl(both.after)] : [];
     return was && now ? [`| ${asCode(where)} | ![Before](${was}) | ![After](${now}) |`] : [];
@@ -221,9 +227,26 @@ export function describePullRequest(
         TESTS_SHOWN,
         "They are in the files of the run.",
       ),
+      ...shorten(
+        [...skippedWith].map(
+          ([name, builds]) =>
+            `- What ${asCode(name)} tests: the repair adds or changes it, and it was skipped with ${builds.join(", ")}.`,
+        ),
+        TESTS_SHOWN,
+        "They are in the files of the run.",
+      ),
+      ...shorten(
+        (verdict.doubts ?? []).map(
+          ({ where }) =>
+            `- Whether ${asCode(where)} still works: it was in doubt before the repair as well.`,
+        ),
+        TESTS_SHOWN,
+        "They are in the files of the run.",
+      ),
     ]),
     ...section("Why it broke", [asBlock(cause.explanation), "", ...commits]),
     `The repair took ${attempts} ${attempts === 1 ? "attempt" : "attempts"}, ${durationOf(repair.seconds)} and ${repair.dollars.toFixed(2)} dollars.`,
+    lineFor(marksOf({ verdict, cause })),
   ].join("\n\n");
   return { title, body };
 }

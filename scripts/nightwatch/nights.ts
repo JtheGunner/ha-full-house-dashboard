@@ -4,7 +4,7 @@ import type { Artifact, NightlyRuns, Run } from "./sources.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
 /** GitHub starts the builds late at times. Before this hour a missing one is not missed yet. */
-const EXPECTED_BY_HOUR = 5;
+export const EXPECTED_BY_HOUR = 5;
 /** When the core usually starts to build; stands in for the start on a night without a core. */
 const CORE_START = "T02:00:00Z";
 

@@ -259,6 +259,72 @@ describe("the proxy that has the key", () => {
     expect(await spentAt(proxy)).toBe(0);
   });
 
+  describe("says at the end", () => {
+    const close = async (proxy: string): Promise<unknown> =>
+      (await fetch(`${proxy}/close`, { method: "POST", headers: { "x-api-key": WORD } })).json();
+
+    it("how many requests the API has answered", async () => {
+      reply = replyWith(inEvents(EVENTS));
+      const proxy = await startProxy();
+      await (await send(proxy)).text();
+      await send(proxy, { ...REQUEST, mcp_servers: [] });
+      expect(await close(proxy)).toMatchObject({
+        answered: 1,
+        refusal: "400: Not let through: request.mcp_servers",
+      });
+    });
+
+    it("why none was, when the API refuses the key", async () => {
+      const error = { type: "authentication_error", message: "invalid x-api-key" };
+      reply = replyWith(JSON.stringify({ type: "error", error }), 401);
+      const proxy = await startProxy();
+      const answer = await send(proxy);
+      expect(answer.status).toBe(401);
+      // Claude Code still reads all of it.
+      expect(await answer.json()).toEqual({ type: "error", error });
+      const refusal = "401: The API refused: authentication_error";
+      expect(await close(proxy)).toEqual({ dollars: 0, answered: 0, refusal });
+      const shown = vi.mocked(console.log).mock.calls.flat().join("\n");
+      expect(shown).toContain(`${refusal}: invalid x-api-key`);
+    });
+
+    it.each([
+      "no JSON",
+      '{"error":"x"}',
+      '{"error":{"type":"a\\n::error::b"}}',
+      "x".repeat(99_999),
+    ])("only the status when the API gives no reason that is understood", async (text) => {
+      reply = replyWith(text, 500);
+      const proxy = await startProxy();
+      expect(await (await send(proxy)).text()).toBe(text);
+      expect(await close(proxy)).toMatchObject({ answered: 0, refusal: "500: The API refused" });
+    });
+
+    it("that it was answered while the answer is still coming", async () => {
+      let end = (): void => undefined;
+      reply = (response) => {
+        response.writeHead(200);
+        response.write("event: x\n");
+        end = () => response.end();
+      };
+      const proxy = await startProxy();
+      const answer = await send(proxy);
+      expect(await close(proxy)).toMatchObject({ answered: 1 });
+      end();
+      await answer.text();
+    });
+
+    it("nothing about a refusal when there was none", async () => {
+      expect(await close(await startProxy())).toEqual({ dollars: 0, answered: 0 });
+    });
+
+    it("not that somebody else asked without the word", async () => {
+      const proxy = await startProxy();
+      await send(proxy, REQUEST, { headers: { "x-api-key": "none" } });
+      expect(await close(proxy)).toEqual({ dollars: 0, answered: 0 });
+    });
+  });
+
   it.each([
     ["a model without a known price", { model: "claude-new" }],
     ["a request without an end", { max_tokens: undefined }],

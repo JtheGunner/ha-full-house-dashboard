@@ -267,6 +267,19 @@ describe("the search from a release on", () => {
   describe("with a clock", () => {
     beforeEach(() => void vi.useFakeTimers());
     afterEach(() => void vi.useRealTimers());
+    const fail = async (): Promise<never> => {
+      throw new Error("out of reach");
+    };
+
+    it.each<[string, Partial<CauseSteps>]>([
+      ["a comparison", { compare: fail }],
+      ["the difference", { upstream: { commits: async () => [], patch: fail }, difference: fail }],
+    ])("leaves none behind when %s fails", async (_, more) => {
+      const steps = stepsWith(() => "fine", { seconds: 600, ...more });
+      await expect(findCause(verdict, steps)).rejects.toThrow("out of reach");
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
     const never = <T>(): Promise<T> => new Promise<T>(() => undefined);
     const COMMITS = ["a", "b", "c"].map((name) => ({
       ...{ repository: "home-assistant/core", sha: name.repeat(40) },

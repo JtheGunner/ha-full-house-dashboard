@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
+import { ATTEMPT_LIMITS } from "../../scripts/nightwatch/budget";
 import { searchSeconds, WATCH_MINUTES } from "../../scripts/nightwatch/cause";
+import { BUILDS_MINUTES } from "../../scripts/nightwatch/night";
+import { EXPECTED_BY_HOUR } from "../../scripts/nightwatch/nights";
 
 const text = readFileSync(
   join(import.meta.dirname, "../../.github/workflows/night-watch.yaml"),
@@ -11,7 +14,7 @@ const text = readFileSync(
 )
   // What it says about itself does not count.
   .replace(/^ *#.*\n/gm, "");
-const JOBS = ["watch", "propose", "assemble", "test", "conclude", "publish"];
+const JOBS = ["watch", "reported", "known", "propose", "assemble", "test", "conclude", "publish"];
 const [head = "", body = ""] = text.split("\njobs:\n");
 const parts = body.split(/^ {2}([a-z]+):\n/m).slice(1);
 const jobs = Object.fromEntries(
@@ -19,10 +22,61 @@ const jobs = Object.fromEntries(
 );
 
 describe("the jobs of the night watch on GitHub", () => {
-  it("are one for each stage, started by hand, without rights of their own", () => {
+  it("are one for each stage, started once a day or by hand, without rights of their own", () => {
     expect(Object.keys(jobs)).toEqual(JOBS);
-    expect(/\non:\n((?: .*\n)+)/.exec(head)?.[1]).toMatch(/^ {2}workflow_dispatch:\n( {4}.*\n)+$/);
+    expect(/\non:\n((?: .*\n)+)/.exec(head)?.[1]).toMatch(
+      /^ {2}schedule:\n {4}- cron: .*\n {2}workflow_dispatch:\n( {4}.*\n)+$/,
+    );
     expect(head).toContain("\npermissions: {}\n");
+  });
+
+  it("start when the build of the night has to be there, on the main branch alone", () => {
+    const [, minute, hour] = /cron: "(\d+) (\d+) \* \* \*"/.exec(head)!.map(Number);
+    expect(minute).toBeGreaterThan(0);
+    expect(hour).toBeGreaterThanOrEqual(EXPECTED_BY_HOUR);
+    // A run by schedule may not know the name of the main branch: then it would be left out each night.
+    expect(jobs.watch).toMatch(/^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
+    expect(text).not.toContain("github.event.");
+  });
+
+  it("read the nights before while nothing of others has run, and leave this one in any case", () => {
+    const own = jobs.watch!.split(/^ {6}- /m);
+    const at = (part: string): number => own.findIndex((step) => step.includes(part));
+    const watching = at("stage.ts watch");
+    expect(at("stage.ts past")).toBeGreaterThan(0);
+    expect(at("stage.ts past")).toBeLessThan(watching);
+    for (const part of ["name: watch\n", "name: night\n", "stage.ts summary"]) {
+      expect(at(part)).toBeGreaterThan(watching);
+      expect(own[at(part)]).toMatch(/if: always\(\)/);
+    }
+    // The job has to outlive the step, or nothing of all that would run.
+    const [, limit] = /timeout-minutes: (\d+)/.exec(own[watching]!) ?? [];
+    expect(Number(limit)).toBeLessThanOrEqual(WATCH_MINUTES - 15);
+    expect(searchSeconds(0) / 60).toBeLessThan(Number(limit));
+    expect(330 + searchSeconds(330 * 60) / 60).toBeLessThan(Number(limit));
+  });
+
+  it("bring a break to its repair though it could not be reported, and then say so", () => {
+    const steps = jobs.watch!.split(/^ {6}- /m);
+    for (const id of ["record", "named", "shown"]) {
+      const step = steps.find((text) => text.includes(`id: ${id}\n`));
+      expect(step).toContain("continue-on-error: true");
+      expect(jobs.watch).toContain(`steps.${id}.outcome == 'success'`);
+    }
+    // Without the finding there is nothing to repair, so that one may end the job.
+    expect(jobs.watch!.match(/continue-on-error/g)).toHaveLength(3);
+    expect(jobs.reported).toContain("needs.watch.outputs.reported != 'true'");
+    expect(jobs.reported).toContain("exit 1");
+    expect(jobs.known).not.toContain("reported");
+  });
+
+  it("ask for no repair when one of the same break waits, and nobody else may read that", () => {
+    expect(Object.keys(jobs).filter((name) => /pull-requests: read/.test(jobs[name]!))).toEqual([
+      "known",
+    ]);
+    expect(jobs.known).toMatch(/^ {4}if: needs\.watch\.outputs\.broken == 'true'$/m);
+    expect(jobs.propose).toMatch(/^ {4}needs: \[watch, known\]$/m);
+    expect(jobs.propose).toMatch(/^ {4}if: needs\.known\.outputs\.repaired == 'no'$/m);
   });
 
   it("use the actions of others by commit only", () => {
@@ -108,6 +162,7 @@ describe("the jobs of the night watch on GitHub", () => {
 
   it.each([
     ["propose", "costs", "night-watch-costs", "night-watch-costs"],
+    ["watch", "record", "night", "night-watch-record"],
     ["test", "result", "result-${{ matrix.part }}", "night-watch-result"],
   ])("say in the log of %s what they left as the %s", (job, id, name, word) => {
     const steps = jobs[job]!.split(/^ {6}- /m);
@@ -159,7 +214,26 @@ describe("the jobs of the night watch on GitHub", () => {
     // A system user gets no numbers of other users, under which its programs could run as well.
     const setup = stepWith("useradd --system --create-home");
     expect(setup).toContain('chmod 700 "$HOME"');
-    expect(setup).toMatch(/find \/ -xdev .*-perm -0002 .*chmod o-w/);
+    expect(setup).toMatch(/find \/ -xdev [^]*-perm -0002 .*chmod o-w/);
+  });
+
+  it("try a command of Claude as it runs later, before there is a key", () => {
+    const check = stepWith("stage.ts sandbox");
+    const limits = (step: string): string[] =>
+      step.match(/--(property|uid|gid|working-directory|setenv)=\S+/g)!;
+    const later = limits(stepWith("stage.ts propose"));
+    expect(limits(check).filter((one) => !later.includes(one))).toEqual([]);
+    expect(later.filter((one) => !limits(check).includes(one))).toEqual([
+      expect.stringContaining("NIGHT_WATCH_PROXY="),
+      expect.stringContaining("WATCH_SEAL="),
+    ]);
+    const at = (part: string): number => steps.findIndex((step) => step.includes(part));
+    expect(at("useradd --system --create-home")).toBeLessThan(at("stage.ts sandbox"));
+    expect(at("stage.ts sandbox")).toBeLessThan(at("Start the proxy that has the key"));
+  });
+
+  it("all run on one system, which does not change by itself", () => {
+    expect(new Set(text.match(/runs-on: .*/g))).toEqual(new Set(["runs-on: ubuntu-24.04"]));
   });
 
   it("run only programs of root once Claude has worked", () => {
@@ -189,11 +263,26 @@ describe("the jobs of the night watch on GitHub", () => {
     expect(WATCH_MINUTES).toBeLessThan(360);
     const minutes = (elapsed: number): number => searchSeconds(elapsed * 60) / 60;
     expect(minutes(75)).toBe(60);
-    // Three rounds, and three passes of the tests of 90 minutes each.
-    expect(minutes(10 + 3 * 16 + 3 * 90)).toBeGreaterThan(5);
+    // Setup, both builds, three rounds, and three passes of the tests of 90 minutes each. Nothing may be
+    // left for the search then, but the job has to come to its end.
+    expect(10 + BUILDS_MINUTES + 3 * 16 + 3 * 90).toBeLessThan(WATCH_MINUTES);
     expect(minutes(400)).toBe(0);
     for (const elapsed of [0, 200, 300, 330])
       expect(elapsed + minutes(elapsed)).toBeLessThanOrEqual(WATCH_MINUTES - 15);
+  });
+
+  it("give the proxy the limit that an attempt has everywhere else", () => {
+    const [, dollars] = /key-proxy\.ts (\S+) > /.exec(stepWith("key-proxy.ts")) ?? [];
+    expect(Number(dollars)).toBe(ATTEMPT_LIMITS.dollars);
+  });
+
+  it("end red when Claude was never answered, after the costs and before the proposal", () => {
+    const at = (part: string): number => steps.findIndex((step) => step.includes(part));
+    const end = at("steps.take.outputs.answered == 'no'");
+    expect(steps[end]).toContain("always() &&");
+    expect(steps[end]).toContain("exit 1");
+    expect(end).toBeGreaterThan(at("name: Name the costs"));
+    expect(end).toBeLessThan(at("name: proposal\n"));
   });
 
   it("show texts with the font of a phone, whatever the home folder is", () => {
@@ -229,7 +318,7 @@ describe("the jobs of the night watch on GitHub", () => {
     expect(paths.length).toBeGreaterThan(8);
     for (const [, path] of paths)
       expect(path).toMatch(
-        /FOLDER \}\}\/(watch|proposal|assembled|results?|checked|costs)(\/.+\.(json|jsonl|patch|png))?$/,
+        /FOLDER \}\}\/(night\.json|(watch|proposal|assembled|results?|checked|costs)(\/.+\.(json|jsonl|patch|png))?)$/,
       );
   });
 });

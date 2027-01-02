@@ -18,6 +18,10 @@ const CONTROL = "watched-control";
 /** A card of Home Assistant itself: where not even this works, the subject is not to blame. */
 const CONTROL_CARD = { type: "tile", entity: "light.living_ceiling" };
 
+/** The integrations of the invented home begin with this. */
+const HOME = "full_house_demo";
+const RELOAD = { domain: "homeassistant", service: "reload_config_entry" };
+
 const SCREENS = {
   // Taller than real ones, so that more can be seen and pressed without scrolling.
   desktop: { viewport: { width: 1280, height: 1400 } },
@@ -34,6 +38,8 @@ const LIMITS = {
   editors: 2,
   opened: 6,
 };
+/** How often a page is loaded directly: what comes first then is luck, see `enter`. */
+const LOADS = 3;
 const SHOW_TIMEOUT_MS = 40_000;
 const LONG_PRESS_MS = 800;
 
@@ -57,6 +63,8 @@ interface Session {
   url: string;
   token: string;
   folder: string;
+  /** What goes wrong now belongs to this. */
+  during: Pick<Problem, "load">;
 }
 
 const look = (page: Page): Promise<Look> => page.evaluate(() => window.nightWatch.look());
@@ -181,6 +189,19 @@ async function rememberOpened(
   looks[moment] = { ...others, items: items.filter(isOpened) };
 }
 
+/**
+ * Puts the invented home back to how it was at the start. Otherwise a press is judged by what the ones
+ * before it left: another lamp is first in a list, and a break shows in places it has nothing to do with.
+ */
+async function resetHome(session: Session): Promise<void> {
+  const { client, page } = session;
+  const entries = await client.call<{ domain: string; entry_id: string }[]>("config_entries/get");
+  for (const { domain, entry_id } of entries)
+    if (domain.startsWith(HOME))
+      await client.call("call_service", { ...RELOAD, service_data: { entry_id } });
+  await settle(page, 400, 3_000);
+}
+
 /** Closes what was opened and comes back to the subject. */
 async function restore(session: Session, moment: Look): Promise<void> {
   const { page } = session;
@@ -284,12 +305,21 @@ async function explore(session: Session, rest: Look, unsteady: ReadonlySet<strin
     isPlain = false,
   ): Promise<void> => {
     const point = await page.evaluate((path) => window.nightWatch.pointOf(path), item.path);
-    if (!point) return;
+    if (!point) {
+      recording.unseen.push(`${place}: ${name} on ${item.path}, which was no longer there`);
+      return;
+    }
     const before = await look(page);
     const { effects, after } = await effectsAfter(session, before, () => act(point), unsteady);
     recording.reactions[`${place}: ${name} on ${item.path}`] = effects;
     if (isPlain) await rememberOpened(session, `${name} on ${item.path}`, rest, after);
     await restore(session, rest);
+    if (!session.calls.length) return;
+    await resetHome(session);
+    // The dashboard is drawn anew, as its entities were gone for a moment.
+    const isBack = async (): Promise<boolean> =>
+      (await look(page)).roots.length >= rest.roots.length;
+    for (let attempt = 0; attempt < 10 && !(await isBack()); attempt++) await sleep(300);
   };
   for (const { item, isFirst } of controlsOf(rest, session.dashboard === HAND_MADE)) {
     const gestures = Object.entries(GESTURES[screen]);
@@ -504,10 +534,12 @@ const clean = (text: string): string =>
 
 const DEPRECATED = /deprecat|will be removed|will stop working|no longer (?:be )?supported/i;
 
+type Listened = Pick<Session, "page" | "recording" | "during">;
+
 /** Collects what goes wrong on a page, and tells the subject from Home Assistant. */
-function listen(page: Page, source: string, bundle: string, recording: Recording): void {
+function listen({ page, recording, during }: Listened, source: string, bundle: string): void {
   const add = (aspect: Problem["aspect"], text: string, isOwn: boolean): void => {
-    recording.problems.push({ aspect, text: clean(text), isOwn });
+    recording.problems.push({ aspect, text: clean(text), isOwn, ...during });
   };
   page.on("pageerror", (error) =>
     add("exception", String(error.message), (error.stack ?? "").includes(bundle)),
@@ -600,10 +632,32 @@ async function checkAvailable(
   };
 }
 
+/** What is there after a load of the page itself, as often as it takes to tell luck from a break. */
+async function loadDirectly(session: Session): Promise<void> {
+  const { page, recording, name, dashboard } = session;
+  const loads: Look[] = [];
+  const moment = `${name} loaded directly`;
+  let isEverShown = false;
+  for (let load = 0; load < LOADS; load++) {
+    session.during.load = { dashboard: name, number: load };
+    const isShown = await open(session, dashboard);
+    isEverShown ||= isShown;
+    await sleep(1_000);
+    loads.push(await look(page));
+  }
+  delete session.during.load;
+  recording.loads[name] = loads;
+  // Only what every load shows counts, so the last one will do.
+  const picture = join(session.folder, `${moment.replace(/\W+/g, "-")}.png`);
+  await page.screenshot({ path: picture });
+  recording.pictures[moment] = picture;
+  recording.reactions[`${name}: open directly`] = isEverShown ? ["shows the subject"] : [];
+}
+
 async function watchDashboard(session: Session, dashboard: Subject["dashboard"]): Promise<void> {
   const { page, recording, screen, name } = session;
-  const isShown = await open(session, session.dashboard);
-  recording.reactions[`${name}: open directly`] = isShown ? ["shows the subject"] : [];
+  await resetHome(session);
+  await loadDirectly(session);
   await enter(session);
   // A press of the dashboard before may have made it dark.
   await page.evaluate(() => window.nightWatch.setTheme(false));
@@ -631,7 +685,7 @@ async function watchScreen(
   screen: Screen,
   subject: Subject,
   environment: string,
-  base: Omit<Session, "page" | "devtools" | "screen" | "dashboard" | "name">,
+  base: Omit<Session, "page" | "devtools" | "screen" | "dashboard" | "name" | "during">,
 ): Promise<void> {
   const { recording } = base;
   const bundle = basename(subject.bundle);
@@ -642,7 +696,6 @@ async function watchScreen(
   // Animations are over at once.
   await devtools.send("Animation.enable");
   await devtools.send("Animation.setPlaybackRate", { playbackRate: 1000 });
-  listen(page, source, bundle, recording);
   const session: Session = {
     ...base,
     page,
@@ -650,7 +703,9 @@ async function watchScreen(
     screen,
     dashboard: SUBJECT,
     name: screen,
+    during: {},
   };
+  listen(session, source, bundle);
 
   await open(session, CONTROL);
   const control = await look(page);
@@ -694,7 +749,7 @@ export async function record(subject: Subject, build: Build, folder: string): Pr
     const calls: ServiceCall[] = [];
     await client.subscribe<{ data: ServiceCall }>("call_service", ({ data }) => {
       // So the frontend reports its errors, which are noted elsewhere.
-      if (data.domain !== "system_log") calls.push(data);
+      if (data.domain !== "system_log" && data.service !== RELOAD.service) calls.push(data);
     });
     for (const screen of Object.keys(SCREENS) as Screen[]) {
       const context = await browser.newContext({

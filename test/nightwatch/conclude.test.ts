@@ -77,6 +77,26 @@ describe("the parts of the checks", () => {
     expect(objections).toEqual(change.objections);
   });
 
+  it("leave it to a person when there is a new doubt about the looks, and nothing else", () => {
+    const objections = [{ text: "With it: a new doubt", isForPerson: true }];
+    const change = { result: "unclear" as const, objections, doubts: ["form field entity"] };
+    const results = withChange("looks-1", change);
+    expect(readPartResult(JSON.stringify(results[1]))).toEqual(results[1]);
+    const checked = conclude(ASSEMBLED, results, { shares: 2 });
+    expect(checked.objections).toEqual(objections);
+    // It is not said to work.
+    expect(checked.checkedWith[0]).toEqual({ build: VERSIONS[0], result: "unclear" });
+    for (const other of [
+      { ...change, doubts: [] },
+      { ...change, objections: [] },
+      { ...change, result: "broken" as const },
+    ]) {
+      const { objections: all } = conclude(ASSEMBLED, withChange("looks-1", other), { shares: 2 });
+      expect(all.some(({ isForPerson }) => !isForPerson)).toBe(true);
+    }
+    expect(() => readPartResult(JSON.stringify({ ...results[1], doubts: [1] }))).toThrow();
+  });
+
   it("turn the repair down when nobody says that its own browser tests pass", () => {
     const assembled = { ...ASSEMBLED, ownTests: ["test/e2e/home.spec.ts"] };
     const objections = [{ text: "maybe", isForPerson: true }];
@@ -107,6 +127,29 @@ describe("the parts of the checks", () => {
     expect(second).not.toHaveProperty("failsWithBoth");
     const forged = { ...results[3], failsWithBoth: ["a\u202e"] };
     expect(() => readPartResult(JSON.stringify(forged))).toThrow("no result");
+  });
+
+  it("name a test once that two shares say fails before the repair as well", () => {
+    const failsWithBoth = ["home.spec.ts › shows the rooms (desktop)"];
+    const results = withChange("tests-1-1", { failsWithBoth }).map((one) =>
+      one.part === "tests-1-2" ? { ...one, failsWithBoth } : one,
+    );
+    const [first] = conclude(ASSEMBLED, results, { shares: 2 }).details;
+    expect(first).toMatchObject({ failsWithBoth });
+  });
+
+  it("name the tests of the repair that were skipped", () => {
+    const ownTestsSkipped = ["new.spec.ts › shows the cellar (phone)"];
+    const results = withChange("tests-1-1", { ownTestsSkipped });
+    const changed = results.find(({ part }) => part === "tests-1-1")!;
+    expect(readPartResult(JSON.stringify(changed))).toEqual(changed);
+    const [first, second] = conclude(ASSEMBLED, results, { shares: 2 }).details;
+    expect(first).toMatchObject({ ownTestsSkipped });
+    expect(second).not.toHaveProperty("ownTestsSkipped");
+    for (const forged of [["a\u202e"], "all", [1]])
+      expect(() => readPartResult(JSON.stringify({ ...changed, ownTestsSkipped: forged }))).toThrow(
+        "no result",
+      );
   });
 
   it("can say nothing but how their own check went", () => {

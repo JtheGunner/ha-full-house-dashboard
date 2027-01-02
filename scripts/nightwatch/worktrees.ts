@@ -20,7 +20,10 @@ export const gitIn =
     outputOf(run, ["git", "-C", repository, ...SAFE, ...args]);
 
 /** The versions that always have to work: the one the tests run with and the lowest supported one. */
-export async function supportedVersions(git: Git, base: string): Promise<string[]> {
+export async function supportedVersions(
+  git: Git,
+  base: string,
+): Promise<[pinned: string, lowest: string]> {
   const pinned = await git("show", `${base}:test/e2e/home-assistant-version.txt`);
   const hacs = JSON.parse(await git("show", `${base}:hacs.json`)) as { homeassistant: string };
   return [pinned.trim(), hacs.homeassistant];

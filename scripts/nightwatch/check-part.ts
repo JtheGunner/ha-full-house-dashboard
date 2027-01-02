@@ -4,7 +4,9 @@ import { commitIn, withWorktrees, type CheckOptions } from "./check.ts";
 import { run as runCommand } from "./command.ts";
 import { parsePart } from "./conclude.ts";
 import { jobsWith, unconfined, type RunJob } from "./confined-run.ts";
+import { identityOf } from "./difference.ts";
 import type { ChangedFile } from "./guard.ts";
+import { hasFailed } from "./judge.ts";
 import {
   isTakenFromBefore,
   lostTests,
@@ -16,10 +18,13 @@ import {
   filesOf,
   filterFor,
   judgeBrowserTests,
+  keyOf,
   listBrowserTests,
   runBrowserTests,
   shareOf,
   withMissing,
+  type BrowserTest,
+  type BrowserTestRun,
   type RunTests,
 } from "./playwright-tests.ts";
 import { confine } from "./sandbox.ts";
@@ -31,7 +36,7 @@ import {
   type Objection,
   type PartResult,
 } from "./stages.ts";
-import type { Build, Subject, Verdict } from "./types.ts";
+import type { Build, Difference, Subject, Verdict } from "./types.ts";
 import { changesSince, type Git, type Worktree, type worktreesOf } from "./worktrees.ts";
 
 /** Environments of builds that have been started once, see `warmUp`. */
@@ -50,9 +55,9 @@ async function restoreTests(git: Git, base: string, changes: ChangedFile[]): Pro
 }
 
 /** Compares until the result is clear, which a download or a busy computer can prevent. */
-async function settle(compareOnce: (round: number) => Promise<Verdict>): Promise<Verdict> {
+async function settle<T extends Verdict>(compareOnce: (round: number) => Promise<T>): Promise<T> {
   let last = await compareOnce(1);
-  for (let round = 2; last.result === "unclear" && round <= COMPARISONS; round += 1)
+  for (let round = 2; hasFailed(last) && round <= COMPARISONS; round += 1)
     last = await compareOnce(round);
   return last;
 }
@@ -185,7 +190,11 @@ interface Pair {
   reference: Build;
 }
 
-async function compareLooks(bench: Bench, { build, reference }: Pair): Promise<Found> {
+async function compareLooks(
+  bench: Bench,
+  { build, reference }: Pair,
+  doubtsBefore: Difference[],
+): Promise<Found> {
   const { options, output } = bench;
   const { subject, repository } = options;
   const bundle = relative(resolve(repository), resolve(subject.bundle));
@@ -194,8 +203,20 @@ async function compareLooks(bench: Bench, { build, reference }: Pair): Promise<F
     const folder = join(output, `${build.id}-${round}`);
     return options.judge(await options.compare(subject, reference, build, folder, shown));
   });
-  const { result } = verdict;
-  return { result, objections: result === "fine" ? [] : [{ text: describe(build, verdict) }] };
+  const { result, doubts = [] } = verdict;
+  if (result === "fine") return { result, objections: [] };
+  if (result === "broken" || hasFailed(verdict))
+    return { result, objections: [{ text: describe(build, verdict) }] };
+  // Nothing is broken. What was in doubt before the repair is not its fault.
+  const known = new Set(doubtsBefore.map(identityOf));
+  const added = doubts.filter((doubt) => !known.has(identityOf(doubt)));
+  if (!added.length) return { result: "fine", objections: [] };
+  const lines = added.map(({ where, before, after }) => `${where}: ${before} -> ${after}`);
+  const text = `With Home Assistant ${build.id} the repair leaves doubts that were not there before:\n  ${lines.join("\n  ")}`;
+  return {
+    ...{ result, objections: [{ text, isForPerson: true }] },
+    doubts: added.map(({ where }) => where),
+  };
 }
 
 async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Found> {
@@ -222,7 +243,7 @@ async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Fo
   const verdict = await settle(() =>
     judgeBrowserTests(builds, testsIn(original, reference), testsIn(deciding, build)),
   );
-  const { result, reasons } = verdict;
+  const { result, reasons, skippedWithBoth = 0 } = verdict;
   const { ownTests } = assembled;
   const objections: Objection[] = [];
   if (result !== "fine") {
@@ -236,26 +257,71 @@ async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Fo
       );
     objections.push({ text: describe(build, verdict), isForPerson });
   }
-  let ownTestsPassed = false;
   // Whatever the tests say as they were before, and for all shares: none knows of a changed test that
   // fails in another one.
-  if (share === 1 && ownTests.length && objections.every(({ isForPerson }) => isForPerson)) {
-    const { path } = await bench.repaired();
-    const where = join(output, `${build.id}-new-tests`);
-    const how = { filter: ownTests, output: where, runJob: inSandbox };
-    const { hasStarted, passed, failures, problem } = await browser.run(path, build, how);
-    const titles = failures.map(({ title, message }) => `${title}: ${message}`);
-    ownTestsPassed = hasStarted && !titles.length && passed.length > 0;
-    if (!ownTestsPassed)
-      objections.push({
-        text: `The new or changed browser tests of the repair fail with ${build.id}:\n  ${titles.join("\n  ") || (problem ?? "none was run")}`,
-      });
-  }
+  const isAsked = share === 1 && objections.every(({ isForPerson }) => isForPerson);
+  const found =
+    isAsked && ownTests.length ? await runOwnTests(bench, pair, browser.run) : undefined;
+  if (found?.objection) objections.push({ text: found.objection });
   const { failsWithBoth = [] } = verdict.comparison;
+  const silent = [...new Set([...failsWithBoth, ...(found?.failsBefore ?? [])])];
+  const tests = Math.max(own.length - failsWithBoth.length - skippedWithBoth, 0);
   return {
-    ...{ result, objections, tests: Math.max(own.length - failsWithBoth.length, 0) },
-    ...(failsWithBoth.length && { failsWithBoth }),
-    ...(ownTestsPassed && { ownTestsPassed }),
+    ...{ result, objections, tests },
+    ...(silent.length && { failsWithBoth: silent }),
+    ...(found && !found.objection && { ownTestsPassed: true as const }),
+    ...(found?.skipped.length && { ownTestsSkipped: found.skipped }),
+  };
+}
+
+interface OwnTests {
+  /** Why they did not pass. */
+  objection?: string;
+  /** Failed before the repair with both builds as well, so they say nothing about it. */
+  failsBefore: string[];
+  skipped: string[];
+}
+
+/** Runs the new and changed browser tests of the repair as they are now. */
+async function runOwnTests(
+  bench: Bench,
+  { build, reference }: Pair,
+  run: typeof runBrowserTests,
+): Promise<OwnTests> {
+  const { assembled, inSandbox, output } = bench;
+  const { ownTests } = assembled;
+  let runs = 0;
+  const runIn = ({ path }: Worktree, one: Build, only?: BrowserTest[]): Promise<BrowserTestRun> => {
+    const filter = only ? [...ownTests, ...filterFor(only)] : ownTests;
+    const where = join(output, `${build.id}-new-tests-${(runs += 1)}`);
+    return run(path, one, { filter, output: where, runJob: inSandbox });
+  };
+  const repaired = await bench.repaired();
+  let first = await runIn(repaired, build);
+  if (!first.hasStarted) first = await runIn(repaired, build);
+  const passed = new Set(first.passed.map(keyOf));
+  let failures = first.failures;
+  if (failures.length) {
+    // One that fails once may have met a busy computer. Only having passed counts, not having been skipped.
+    for (const test of (await runIn(repaired, build, failures)).passed) passed.add(keyOf(test));
+    failures = failures.filter((test) => !passed.has(keyOf(test)));
+  }
+  let failsBefore: string[] = [];
+  if (failures.length) {
+    const original = await bench.original();
+    const failing: Set<string>[] = [];
+    for (const one of [reference, build])
+      failing.push(new Set((await runIn(original, one, failures)).failures.map(keyOf)));
+    failsBefore = failures.map(keyOf).filter((name) => failing.every((all) => all.has(name)));
+    failures = failures.filter((test) => !failsBefore.includes(keyOf(test)));
+  }
+  const skipped = first.skipped.map(keyOf);
+  if (first.hasStarted && passed.size && !failures.length) return { failsBefore, skipped };
+  const titles = failures.map(({ title, message }) => `${title}: ${message}`);
+  const nothing = first.problem ?? "none of them was run and passed";
+  return {
+    objection: `The new or changed browser tests of the repair fail with ${build.id}:\n  ${titles.join("\n  ") || nothing}`,
+    ...{ failsBefore, skipped },
   };
 }
 
@@ -283,11 +349,13 @@ export const checkPart = (
     const id = assembled.versions[part.version - 1]!;
     const build = [bad, good].find((one) => one.id === id) ?? (await options.install(id));
     const pair = { build, reference: id === bad.id ? good : build };
+    // The finding knows only this pair. With any other version the repair itself has raised the doubt.
+    const doubtsBefore = id === bad.id ? (verdict.doubts ?? []) : [];
     // Before anything of the repair runs, for this happens without the sandbox.
     await warmUp(bench, [...new Set([pair.reference, build])]);
     return answer(
       part.kind === "looks"
-        ? await compareLooks(bench, pair)
+        ? await compareLooks(bench, pair, doubtsBefore)
         : await compareTests(bench, pair, part.share),
     );
   });

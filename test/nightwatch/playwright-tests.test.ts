@@ -8,6 +8,7 @@ import {
   judgeBrowserTests,
   compareBrowserTests,
   filesOf,
+  keyOf,
   readReport,
   runBrowserTests,
   shareOf,
@@ -99,6 +100,42 @@ describe("browser tests", () => {
     expect(withMissing(silent, [ROOMS])).toBe(silent);
   });
 
+  describe("that are skipped on purpose", () => {
+    const NARROW = { ...ROOMS, title: "on a phone" };
+    const skips = (isOnPurpose = true): BrowserTestRun => ({
+      ...passes,
+      skipped: [{ ...NARROW, ...(isOnPurpose && { isOnPurpose }) }],
+    });
+    const all = [ROOMS, NARROW];
+    const judgeAll = (before: BrowserTestRun, first: BrowserTestRun, again = first) =>
+      judge([withMissing(before, all)], [withMissing(first, all), withMissing(again, all)]);
+
+    it("are left out when they are skipped with both builds", async () => {
+      const verdict = await judgeAll(skips(), skips());
+      expect(verdict).toMatchObject({ result: "fine", reasons: [], skippedWithBoth: 1 });
+      expect(verdict.comparison).not.toHaveProperty("failsWithBoth");
+      expect(verdict.explanation).not.toContain("on a phone");
+    });
+
+    it("are a break when they pass with the one before", async () => {
+      const verdict = await judgeAll({ ...passes, passed: all }, skips());
+      expect(verdict).toMatchObject({ result: "broken", reasons: [{ where: keyOf(NARROW) }] });
+      expect(verdict).not.toHaveProperty("skippedWithBoth");
+    });
+
+    const failing = { ...passes, failures: [{ ...NARROW, message: "no" }] };
+    it.each([
+      ["failed with the one before", failing, skips(), skips()],
+      ["failed at first", skips(), failing, skips()],
+      ["are gone with one of them", skips(), passes, passes],
+      ["were only never begun", skips(false), skips(false), skips(false)],
+    ])("are named when they %s", async (_, before, first, again) => {
+      const verdict = await judgeAll(before, first, again);
+      expect(verdict.comparison.failsWithBoth).toEqual([keyOf(NARROW)]);
+      expect(verdict).not.toHaveProperty("skippedWithBoth");
+    });
+  });
+
   it("are chosen by their titles, whatever signs are in them", () => {
     const [project, , titles] = filterFor([{ ...ROOMS, title: "a (b) | c?" }]);
     expect(project).toBe("--project=desktop");
@@ -118,21 +155,27 @@ describe("the report of Playwright", () => {
   });
 
   it("tells tests that passed, failed and were skipped", () => {
-    const test = (title: string, status: string, results: object[]) => ({
+    const test = (title: string, status: string, results: object[], expectedStatus = "passed") => ({
       file: ROOMS.file,
       title,
-      tests: [{ projectName: "desktop", status, results }],
+      tests: [{ projectName: "desktop", status, expectedStatus, results }],
     });
     const specs = [
       test("a", "expected", [{}]),
       test("b", "unexpected", [{ error: { message: "no" } }]),
       test("c", "skipped", []),
       test("d", "expected", []),
+      test("e", "skipped", [{}], "skipped"),
     ];
     const found = readReport({ suites: [{ suites: [{ specs }] }] });
     expect(found.passed.map(({ title }) => title)).toEqual(["a"]);
     expect(found.failures.map(({ title, message }) => [title, message])).toEqual([["b", "no"]]);
-    expect(found.skipped.map(({ title }) => title)).toEqual(["c", "d"]);
+    expect(found.skipped.map(({ title }) => title)).toEqual(["c", "d", "e"]);
+    expect(found.skipped.map(({ isOnPurpose }) => isOnPurpose)).toEqual([
+      undefined,
+      undefined,
+      true,
+    ]);
   });
 });
 
@@ -219,8 +262,10 @@ describe("the browser tests of the watch", () => {
   it("name what fails only with the new one", async () => {
     expect(await compareWith(passed, passed)).toEqual({
       ...{ differences: [], failures: [], failsWithBoth: [] },
+      tests: { passed: 1, repeated: [] },
     });
-    const { differences, failures } = await compareWith(passed, failed);
+    const { differences, failures, tests } = await compareWith(passed, failed);
+    expect(tests).toEqual({ passed: 0, repeated: [keyOf(test)] });
     expect(differences).toMatchObject([{ kind: "test", aspect: "test", after: "no rooms" }]);
     expect(failures).toEqual([]);
     expect((await compareWith(passed, none)).differences).toMatchObject([{ aspect: "setup" }]);
@@ -236,6 +281,7 @@ describe("the browser tests of the watch", () => {
     const outside = await compareWith(passed, { ...none, isOutside: true });
     expect(outside.differences).toEqual([]);
     expect(outside.failures.join()).toContain("Browser tests");
+    expect(outside).not.toHaveProperty("tests");
   });
 
   it("are only those that are asked for", async () => {

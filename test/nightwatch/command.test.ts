@@ -7,6 +7,20 @@ describe("a program", () => {
     expect(all.every(({ code, stdout }) => code === 0 && stdout === "done\n")).toBe(true);
   });
 
+  it("adds no listener of its own to our end, for Node warns of more than ten", async () => {
+    const before = process.listenerCount("exit");
+    const all = Array.from({ length: 15 }, () => run(["sleep", "0.2"]));
+    expect(process.listenerCount("exit")).toBeLessThanOrEqual(before + 1);
+    await Promise.all(all);
+    expect(process.listenerCount("exit")).toBeLessThanOrEqual(before);
+  });
+
+  it("is forgotten when it cannot be started", async () => {
+    const before = process.listenerCount("exit");
+    await expect(run(["no-such-program"])).rejects.toThrow("ENOENT");
+    await vi.waitFor(() => expect(process.listenerCount("exit")).toBe(before));
+  });
+
   it("does not keep us waiting with something that holds its output open", async () => {
     const start = Date.now();
     const { stdout } = await run(["sh", "-c", "echo done; sleep 30 &"]);

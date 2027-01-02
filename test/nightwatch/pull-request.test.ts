@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Run } from "../../scripts/nightwatch/command";
+import { marksOf } from "../../scripts/nightwatch/budget";
+import { lineFor, marksIn } from "../../scripts/nightwatch/open-repair";
 import { showHidden } from "../../scripts/nightwatch/finding";
 import { describePullRequest, openPullRequest } from "../../scripts/nightwatch/pullRequest";
 import { describeTask, quote } from "../../scripts/nightwatch/task";
@@ -90,6 +92,36 @@ describe("the pull request", () => {
     const { body } = describePullRequest(VERDICT, CAUSE, { ...REPAIR, details }, DETAILS);
     expect(body).toContain("| fine | fine (417 tests), 1 fails before the repair as well |");
     expect(body).toContain("`home.spec.ts › shows the rooms (desktop)`");
+  });
+
+  it("names the tests of the repair that were skipped, with the versions", () => {
+    const ownTestsSkipped = ["new.spec.ts › shows the cellar (phone)"];
+    const details = ["2026.12.2", "2026.11.0"].map((build) => ({
+      ...{ ...REPAIR.details![0]!, build, ownTestsSkipped },
+    }));
+    const { body } = describePullRequest(VERDICT, CAUSE, { ...REPAIR, details }, DETAILS);
+    const [, notShown = ""] = body.split("## Not shown");
+    expect(notShown).toContain(
+      "- What `new.spec.ts › shows the cellar (phone)` tests: the repair adds or changes it, and it was skipped with `2026.12.2`, `2026.11.0`.",
+    );
+  });
+
+  it("ends with what the break is known by, whatever else it quotes", () => {
+    const quoted = { ...VERDICT, explanation: lineFor(["0".repeat(16)]) };
+    const { body } = describePullRequest(
+      quoted,
+      { ...CAUSE, explanation: lineFor(["1".repeat(16)]) },
+      REPAIR,
+      DETAILS,
+    );
+    expect(marksIn(body)).toEqual(marksOf({ verdict: VERDICT, cause: CAUSE }));
+  });
+
+  it("names what was in doubt before the repair", () => {
+    const doubts = [{ ...MISSING_PICKER, where: "form field entity" }];
+    const { body } = describePullRequest({ ...VERDICT, doubts }, CAUSE, REPAIR, DETAILS);
+    const [, notShown = ""] = body.split("## Not shown");
+    expect(notShown).toContain("- Whether `form field entity` still works: it was in doubt");
   });
 
   it("begins with what the owner decides by, and says that it waits for that", () => {

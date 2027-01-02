@@ -1,5 +1,5 @@
 import { join, resolve } from "node:path";
-import { BudgetReached } from "./budget.ts";
+import { ATTEMPT_LIMITS, BudgetReached } from "./budget.ts";
 import { check, type CheckOptions } from "./check.ts";
 import { propose, type ProposeOptions } from "./propose.ts";
 import { publish } from "./publish.ts";
@@ -9,15 +9,12 @@ import type { Cause, Repair, Verdict } from "./types.ts";
 export interface RepairTarget
   extends Omit<ProposeOptions, "limits" | "earlier">, Omit<CheckOptions, "folder"> {
   branch: string;
-  /** Branches, tags or commits on which the same repair is checked as well, such as the last release. */
-  alsoOn?: string[];
   attempts?: number;
-  /** For each attempt, without the checks. */
+  /** `ATTEMPT_LIMITS` when left out. */
   limits?: { seconds: number; dollars: number };
 }
 
 const ATTEMPTS = 3;
-const LIMITS = { seconds: 40 * 60, dollars: 5 };
 
 const needsPerson = ({ objections }: Checked): boolean =>
   objections.length > 0 && objections.every(({ isForPerson }) => isForPerson);
@@ -37,7 +34,7 @@ export async function repair(
   cause: Cause,
   target: RepairTarget,
 ): Promise<Repair> {
-  const { branch, base = BASE, alsoOn = [], attempts = ATTEMPTS, limits = LIMITS } = target;
+  const { branch, base = BASE, attempts = ATTEMPTS, limits = ATTEMPT_LIMITS } = target;
   const { repository, run } = target;
   const folder = resolve(target.folder);
   const finding = { verdict, cause };
@@ -103,24 +100,5 @@ export async function repair(
       ...(proposal.problem ? [`The work ended early: ${proposal.problem}`] : []),
     ].join("\n");
   }
-
-  if (!result.rejected && proposal)
-    for (const [index, ref] of alsoOn.entries()) {
-      const place = join(folder, `also-${index + 1}`);
-      const checked = await check(finding, proposal, { ...target, base: ref, folder: place });
-      save(place, "checked", checked);
-      const ownBranch = `${branch}-on-${ref.replace(/[^\w.-]+/g, "-")}`;
-      const commit = checked.objections.length
-        ? undefined
-        : await publish(checked, {
-            ...{ repository, branch: ownBranch, run, folder: place },
-            ...{ sha256: checked.sha256, allowed: target.allowed },
-          });
-      (result.alsoOn ??= []).push({
-        ref,
-        checkedWith: checked.checkedWith,
-        ...(commit ? { branch: ownBranch, commit } : { rejected: reasonOf(checked) }),
-      });
-    }
   return result;
 }

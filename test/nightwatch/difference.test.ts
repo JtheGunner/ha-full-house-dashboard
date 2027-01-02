@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { differencesBetween, identityOf } from "../../scripts/nightwatch/difference";
+import type { Item } from "../../scripts/nightwatch/probe";
 import { item, look, recording, REST } from "./recordings";
 
 const PATH = "a-card/span";
@@ -111,19 +112,41 @@ describe("two reactions", () => {
     expect(aspects(old, now)).toEqual([]);
   });
 
-  it("count the fields of a form that can be used", () => {
-    const form = (...works: boolean[]) =>
+  describe("of the fields of a form", () => {
+    const WHERE = "desktop: editor of custom:a-card: form";
+    const form = (fields: Record<string, boolean>) =>
       recording([], {
+        pictures: { "desktop editor of custom:a-card": "editor.png" },
         reactions: Object.fromEntries(
-          works.map((isWorking, index) => [
-            `desktop: editor of custom:a-card: form field ${index}`,
-            isWorking ? ["changes the configuration"] : [],
+          Object.entries(fields).map(([name, works]) => [
+            `${WHERE} field ${name}`,
+            works ? ["changes the configuration"] : [],
           ]),
         ),
       });
-    expect(differencesBetween(form(true, true, true), form(true, false, false))).toMatchObject([
-      { aspect: "field", measured: { before: 3, after: 1 } },
-    ]);
+    const all = { entity: true, name: true, icon: true };
+
+    it("are one when most do nothing", () => {
+      expect(
+        differencesBetween(form(all), form({ entity: true, name: false, icon: false })),
+      ).toMatchObject([{ aspect: "field", where: WHERE, measured: { before: 3, after: 1 } }]);
+    });
+
+    it("name each single one that does nothing, with pictures", () => {
+      expect(differencesBetween(form(all), form({ ...all, entity: false }))).toMatchObject([
+        {
+          ...{ aspect: "field", where: `${WHERE} field entity`, after: "does nothing" },
+          pictures: { before: "editor.png", after: "editor.png" },
+        },
+      ]);
+    });
+
+    it("do not count one that never worked, or is built in another way now", () => {
+      const old = form({ ...all, color: false, layout: true, "layout 2": true });
+      const now = form({ ...all, color: false, layout: false, "layout 2": true });
+      expect(differencesBetween(old, now)).toEqual([]);
+      expect(differencesBetween(old, form({ ...all, layout: true }))).toEqual([]);
+    });
   });
 
   it("tell a menu that is no longer hidden", () => {
@@ -133,6 +156,61 @@ describe("two reactions", () => {
         looks: { [REST]: look([], { around: isHidden ? [] : ["ha-sidebar"] }) },
       });
     expect(aspects(hiding(true), hiding(false))).toEqual(["lost"]);
+  });
+});
+
+describe("a page that was loaded directly", () => {
+  const card = item("a-card/div");
+  const loaded = (...loads: Item[][]) =>
+    recording([], { loads: { desktop: loads.map((items) => look(items)) } });
+
+  it("differs when a card or its text is never there any more", () => {
+    const old = loaded([card], [card], [card]);
+    expect(aspects(old, loaded([], [], []))).toEqual(["gone"]);
+    const empty = item("a-card/div", { text: "" });
+    expect(aspects(old, loaded([empty], [empty], [empty]))).toEqual(["text"]);
+    const flat = item("a-card/div", { box: [10, 10, 100, 4] });
+    expect(aspects(old, loaded([flat], [flat], [flat]))).toEqual(["size"]);
+  });
+
+  it("does not differ when either build shows it only now and then", () => {
+    expect(aspects(loaded([card], [], [card]), loaded([], [], []))).toEqual([]);
+    expect(aspects(loaded([card], [card], [card]), loaded([], [card], []))).toEqual([]);
+  });
+
+  it("is not compared for colours, which may come by luck", () => {
+    const red = item("a-card/div", { colour: "rgb(200, 0, 0)" });
+    expect(aspects(loaded([card]), loaded([red]))).toEqual([]);
+  });
+
+  it("names what is missing on every page only once", () => {
+    const old = { ...loaded([card]), looks: { [REST]: look([card]) } };
+    const now = { ...loaded([]), looks: { [REST]: look([]) } };
+    expect(aspects(old, now)).toEqual(["gone"]);
+  });
+
+  it("is shown in pictures of both", () => {
+    const pictures = (name: string) => ({ "desktop loaded directly": `/${name}.png` });
+    const old = { ...loaded([card]), pictures: pictures("before") };
+    const now = { ...loaded([]), pictures: pictures("after") };
+    const both = { before: "/before.png", after: "/after.png" };
+    expect(differencesBetween(old, now)[0]).toMatchObject({ aspect: "gone", pictures: both });
+    const opens = { "desktop: open directly": ["shows the subject"] };
+    const isOpen = { ...recording([], { reactions: opens }), pictures: pictures("before") };
+    const isEmpty = {
+      ...recording([], { reactions: { "desktop: open directly": [] } }),
+      pictures: pictures("after"),
+    };
+    expect(differencesBetween(isOpen, isEmpty)[0]).toMatchObject({
+      ...{ aspect: "lost", pictures: both },
+    });
+  });
+
+  it("tells an error card that every load shows", () => {
+    const now = recording([], {
+      loads: { desktop: [1, 2].map(() => look([card], { errorCards: ["Configuration error"] })) },
+    });
+    expect(aspects(loaded([card], [card]), now)).toEqual(["card"]);
   });
 });
 
@@ -159,6 +237,26 @@ describe("what is missing or wrong", () => {
       problems: [problem("old", true), problem("new", true), problem("else", false)],
     });
     expect(aspects(old, now)).toEqual(["exception", "other"]);
+  });
+
+  it("are no errors of a single load of the page", () => {
+    const loads = { desktop: [1, 2, 3].map(() => look([])) };
+    const stray = (...numbers: number[]) =>
+      recording([], {
+        loads,
+        problems: numbers.map((number) => ({
+          ...{ aspect: "console" as const, text: "stray", isOwn: true },
+          load: { dashboard: "desktop", number },
+        })),
+      });
+    expect(aspects(stray(), stray(1))).toEqual([]);
+    expect(aspects(stray(), stray(0, 2, 2))).toEqual([]);
+    expect(aspects(stray(), stray(0, 1, 2))).toEqual(["console"]);
+    expect(aspects(stray(1), stray(0, 1, 2))).toEqual([]);
+    // Seen elsewhere as well, it is no matter of a load.
+    const now = stray(1);
+    now.problems.push({ aspect: "console", text: "stray", isOwn: true });
+    expect(aspects(stray(), now)).toEqual(["console"]);
   });
 });
 

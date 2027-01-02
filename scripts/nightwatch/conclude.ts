@@ -41,6 +41,8 @@ const FIELDS = [
   "tests",
   "failsWithBoth",
   "ownTestsPassed",
+  "ownTestsSkipped",
+  "doubts",
 ];
 const MOST_OBJECTIONS = 100;
 const MOST_TESTS = 100_000;
@@ -55,10 +57,14 @@ function isObjection(value: unknown): value is Objection {
   return isKnown && [undefined, true, false].includes(isForPerson);
 }
 
+const areNames = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length <= MOST_NAMED && value.every(isShowable);
+
 /** Reads what a part left. Code of others ran where it was written, so nothing about it is certain. */
 export function readPartResult(source: string): PartResult {
   const found = (JSON.parse(source) ?? {}) as Partial<Record<keyof PartResult, unknown>>;
-  const { part, sha256, objections, result, tests, failsWithBoth = [], ownTestsPassed } = found;
+  const { part, sha256, objections, result, tests, ownTestsPassed } = found;
+  const { failsWithBoth = [], ownTestsSkipped = [], doubts = [] } = found;
   const isKnown =
     hasOnly(found, FIELDS) &&
     typeof part === "string" &&
@@ -67,9 +73,9 @@ export function readPartResult(source: string): PartResult {
     Array.isArray(objections) &&
     objections.length <= MOST_OBJECTIONS &&
     objections.every(isObjection) &&
-    Array.isArray(failsWithBoth) &&
-    failsWithBoth.length <= MOST_NAMED &&
-    failsWithBoth.every(isShowable) &&
+    areNames(failsWithBoth) &&
+    areNames(ownTestsSkipped) &&
+    areNames(doubts) &&
     [undefined, true].includes(ownTestsPassed as true | undefined) &&
     (result === undefined || RESULTS.includes(result as string)) &&
     (tests === undefined ||
@@ -84,11 +90,15 @@ function together(results: Verdict["result"][]): Verdict["result"] | undefined {
   return (["broken", "unclear", "fine"] as const).find((one) => results.includes(one));
 }
 
+/** Whether it ran to its end and only leaves new doubts about the looks, which a person decides about. */
+export const isInDoubt = ({ part, result, doubts = [] }: PartResult): boolean =>
+  result === "unclear" && doubts.length > 0 && parsePart(part).kind === "looks";
+
 /** Whatever a part objects to, or leaves out: only what came out as fine does not turn it down. */
-function objectionsOf({ part, result = "fine", objections }: PartResult): Objection[] {
+function objectionsOf(found: PartResult): Objection[] {
+  const { part, result = "fine", objections } = found;
   const isLeftToPerson =
-    result === "broken" &&
-    parsePart(part).kind === "tests" &&
+    ((result === "broken" && parsePart(part).kind === "tests") || isInDoubt(found)) &&
     objections.length > 0 &&
     objections.every(({ isForPerson }) => isForPerson);
   const isSaid = objections.some(({ isForPerson }) => !isForPerson);
@@ -129,7 +139,9 @@ export function conclude(
     const resultOf = (kind: Part["kind"]): Verdict["result"] | undefined =>
       together(own.filter((one) => one.kind === kind).map(({ result }) => result!));
     const [looks, browserTests] = [resultOf("looks"), resultOf("tests")];
-    const failsWithBoth = own.flatMap((one) => one.failsWithBoth ?? []);
+    // The first share also names tests of the repair that belong to another one.
+    const failsWithBoth = [...new Set(own.flatMap((one) => one.failsWithBoth ?? []))];
+    const ownTestsSkipped = own.flatMap((one) => one.ownTestsSkipped ?? []);
     return {
       build,
       ...(looks && { looks }),
@@ -137,6 +149,7 @@ export function conclude(
       count: own.reduce((sum, { tests = 0 }) => sum + tests, 0),
       ...(failsWithBoth.length && { failsWithBoth }),
       ...(own.some((one) => one.ownTestsPassed) && { ownTestsPassed: true as const }),
+      ...(ownTestsSkipped.length && { ownTestsSkipped }),
     };
   });
   // The original of a changed test may fail in any share; only the first one runs how it is now.

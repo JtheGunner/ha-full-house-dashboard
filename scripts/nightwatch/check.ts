@@ -2,7 +2,7 @@ import { mkdirSync, realpathSync } from "node:fs";
 import { assemble } from "./assemble.ts";
 import { checkPart } from "./check-part.ts";
 import { run as runCommand, type Run } from "./command.ts";
-import { conclude, partsOf } from "./conclude.ts";
+import { conclude, isInDoubt, partsOf } from "./conclude.ts";
 import type { runUnitTests } from "./original-tests.ts";
 import type { listBrowserTests, runBrowserTests } from "./playwright-tests.ts";
 import type { Confine } from "./sandbox.ts";
@@ -61,8 +61,9 @@ export async function withWorktrees<T>(
   }
 }
 
-const isSettled = ({ objections, result = "fine" }: PartResult): boolean =>
-  result === "fine" && objections.every(({ isForPerson }) => isForPerson);
+const isSettled = (found: PartResult): boolean =>
+  ((found.result ?? "fine") === "fine" || isInDoubt(found)) &&
+  found.objections.every(({ isForPerson }) => isForPerson);
 
 /**
  * The second stage in one go, on one computer: checks a proposal without trusting anything that Claude

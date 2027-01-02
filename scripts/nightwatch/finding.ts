@@ -1,6 +1,6 @@
 import { posix, resolve, sep } from "node:path";
 import type { Finding } from "./stages.ts";
-import type { Aspect, Build, Cause, Comparison, Difference } from "./types.ts";
+import type { Aspect, Build, Cause, Comparison, Difference, TestRun } from "./types.ts";
 
 /**
  * The finding comes from a job that runs code of others, which could have written it. It is shown to
@@ -90,6 +90,8 @@ const object =
 const VERSION = /^\d[\w.+-]{0,40}$/;
 const SHA = /^[0-9a-f]{7,64}$/;
 const BUILD = /^(\d{4}\.\d{1,2}\.\d+(b\d+)?|nightly-\d{8})(\+frontend-\d{8}(\.\d+)?)?$/;
+export const isBuildId = (value: unknown): value is string =>
+  typeof value === "string" && BUILD.test(value);
 export const REPOSITORIES = ["home-assistant/core", "home-assistant/frontend"];
 
 const buildCheck = object<Build>({
@@ -135,20 +137,25 @@ export function readFinding(
 ): Finding {
   const difference = differenceCheck(pictures);
   const check = object<Finding>({
-    verdict: object<Finding["verdict"]>({
-      comparison: object<Comparison>(
-        {
-          ...{ subject: text(), before: buildCheck, after: buildCheck },
-          differences: list(difference),
-          ...{ failures: list(text()), unseen: list(text()), announced: list(text()) },
-          failsWithBoth: list(text()),
-        },
-        ["failures", "unseen", "announced", "failsWithBoth"],
-      ),
-      result: oneOf("fine", "broken", "unclear"),
-      reasons: list(difference),
-      explanation: text(),
-    }),
+    verdict: object<Finding["verdict"]>(
+      {
+        comparison: object<Comparison>(
+          {
+            ...{ subject: text(), before: buildCheck, after: buildCheck },
+            differences: list(difference),
+            ...{ failures: list(text()), unseen: list(text()), announced: list(text()) },
+            failsWithBoth: list(text()),
+            tests: object<TestRun>({ passed: number, repeated: list(text()) }),
+          },
+          ["failures", "unseen", "announced", "failsWithBoth", "tests"],
+        ),
+        result: oneOf("fine", "broken", "unclear"),
+        reasons: list(difference),
+        doubts: list(difference),
+        explanation: text(),
+      },
+      ["doubts"],
+    ),
     cause: object<Cause>(
       {
         ...{ lastGood: buildCheck, firstBad: buildCheck },

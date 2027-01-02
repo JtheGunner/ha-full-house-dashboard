@@ -5,7 +5,8 @@ import { join, resolve } from "node:path";
 import { contradictionOf, plainEnvironment } from "./command.ts";
 import { jobsWith, unconfined, type RunJob } from "./confined-run.ts";
 import { BROWSERS, confine, endLeftovers, type Confine } from "./sandbox.ts";
-import type { Build, Difference, Verdict } from "./types.ts";
+import { stopWithUs } from "./stopping.ts";
+import type { Build, Difference, TestRun, Verdict } from "./types.ts";
 
 export interface BrowserTest {
   project: string;
@@ -18,6 +19,11 @@ export interface FailedTest extends BrowserTest {
   picture?: string;
 }
 
+export interface SkippedTest extends BrowserTest {
+  /** The test itself says so, such as one that is only for a phone. Others were only never begun. */
+  isOnPurpose?: true;
+}
+
 export interface BrowserTestRun {
   /** Whether Home Assistant came up, so that the tests could begin. */
   hasStarted: boolean;
@@ -26,7 +32,7 @@ export interface BrowserTestRun {
   /** Whether that has nothing to do with the build, such as a download that failed. */
   isOutside: boolean;
   passed: BrowserTest[];
-  skipped: BrowserTest[];
+  skipped: SkippedTest[];
   failures: FailedTest[];
 }
 
@@ -52,6 +58,8 @@ interface Suite {
     tests: {
       projectName: string;
       status: string;
+      /** How the test wants to end. `status` is "skipped" also for one that was never begun. */
+      expectedStatus?: string;
       results: {
         error?: { message?: string };
         attachments?: { name: string; path?: string }[];
@@ -73,16 +81,17 @@ const clean = (text: string | undefined): string => withoutPort(withoutColors(te
 /** Reads the report of Playwright together with the log of Home Assistant. */
 export function readReport(report: Report, log = ""): BrowserTestRun {
   const passed: BrowserTest[] = [];
-  const skipped: BrowserTest[] = [];
+  const skipped: SkippedTest[] = [];
   const failures: FailedTest[] = [];
   const visit = ({ suites = [], specs = [] }: Suite): void => {
     for (const { file, title, tests } of specs)
-      for (const { projectName: project, status, results } of tests) {
+      for (const { projectName: project, status, expectedStatus, results } of tests) {
         const test = { project, file, title };
         const last = results.at(-1);
         // Only listed, or never begun.
         if (status === "expected" && last) passed.push(test);
-        else if (status !== "unexpected" && status !== "flaky") skipped.push(test);
+        else if (status !== "unexpected" && status !== "flaky")
+          skipped.push({ ...test, ...(expectedStatus === "skipped" && { isOnPurpose: true }) });
         else {
           const picture = last?.attachments?.find(({ name }) => name === "screenshot")?.path;
           failures.push({ ...test, message: clean(last?.error?.message), picture });
@@ -222,6 +231,11 @@ export const START = "Home Assistant starts for the browser tests";
 /** Runs the browser tests, on request only some of them. */
 export type RunTests = (only?: BrowserTest[]) => Promise<BrowserTestRun>;
 
+export interface TestVerdict extends Verdict {
+  /** How many tests say themselves that they are not for this case, with both builds. */
+  skippedWithBoth?: number;
+}
+
 /**
  * Compares the browser tests with both builds. A Home Assistant that does not come up is a break when
  * it fails again with the new build while the other one starts in between: then neither a busy computer
@@ -231,7 +245,7 @@ export async function judgeBrowserTests(
   { before, after, subject }: { before: Build; after: Build; subject: string },
   withBefore: RunTests,
   withAfter: RunTests,
-): Promise<Verdict> {
+): Promise<TestVerdict> {
   const verdict = (
     result: Verdict["result"],
     explanation: string,
@@ -295,12 +309,18 @@ export async function judgeBrowserTests(
   // When all fail with both, it is rather the computer than the tests, and nothing is known.
   if (!reasons.length && !passed.length && !again.passed.length)
     return unclear(nothing, { ...first, problem: failures[0]?.message });
-  const both = again.failures.map(keyOf).filter((name) => !passes.has(name));
-  const known = both.length ? `. These fail with both: ${both.join("; ")}` : "";
+  const skips = [first, again, reference].map(
+    ({ skipped }) => new Set(skipped.filter((test) => test.isOnPurpose).map(keyOf)),
+  );
+  const [skipped, both] = [new Set<string>(), new Set<string>()];
+  for (const name of again.failures.map(keyOf).filter((one) => !passes.has(one)))
+    (skips.every((names) => names.has(name)) ? skipped : both).add(name);
+  const known = both.size ? `. These fail with both: ${[...both].join("; ")}` : "";
   const only = `Browser tests that fail with ${after.id} only: ${reasons.length}`;
-  return reasons.length
-    ? verdict("broken", only + known, reasons, both)
-    : verdict("fine", `No browser test fails with ${after.id} only${known}`, [], both);
+  const found = reasons.length
+    ? verdict("broken", only + known, reasons, [...both])
+    : verdict("fine", `No browser test fails with ${after.id} only${known}`, [], [...both]);
+  return { ...found, ...(skipped.size && { skippedWithBoth: skipped.size }) };
 }
 
 /** The test with a name as `keyOf` gives it. */
@@ -325,27 +345,40 @@ export async function compareBrowserTests(
     run?: typeof runBrowserTests;
     list?: typeof listBrowserTests;
   } = {},
-): Promise<{ differences: Difference[]; failures: string[]; failsWithBoth: string[] }> {
+): Promise<{
+  differences: Difference[];
+  failures: string[];
+  failsWithBoth: string[];
+  tests?: TestRun;
+}> {
   const runJob = jobsWith(unconfined, undefined, true);
   const named = (only ?? []).filter((name) => name !== START).map(testNamed);
   // Whether Home Assistant starts, any one of them shows.
   const wanted = only && !named.length ? (await list(repository, [], runJob)).slice(0, 1) : named;
+  const { before, after } = builds;
+  const passed = new Set<string>();
+  let repeated: string[] = [];
   let runs = 0;
   const testsWith =
     (build: Build): RunTests =>
-    (tests = wanted) => {
+    async (again) => {
       const output = join(folder, `${(runs += 1)}-${build.id}`);
-      return run(repository, build, {
-        filter: tests.length ? filterFor(tests) : [],
-        ...{ output, runJob },
-      });
+      const tests = again ?? wanted;
+      const filter = tests.length ? filterFor(tests) : [];
+      const found = await run(repository, build, { filter, output, runJob });
+      if (build === after) {
+        for (const test of found.passed) passed.add(keyOf(test));
+        if (again) repeated = again.map(keyOf);
+      }
+      return found;
     };
-  const { before, after } = builds;
   const verdict = await judgeBrowserTests(builds, testsWith(before), testsWith(after));
+  const isUnclear = verdict.result === "unclear";
   return {
     differences: verdict.reasons,
-    failures: verdict.result === "unclear" ? [`Browser tests: ${verdict.explanation}`] : [],
+    failures: isUnclear ? [`Browser tests: ${verdict.explanation}`] : [],
     failsWithBoth: verdict.comparison.failsWithBoth ?? [],
+    ...(!isUnclear && { tests: { passed: passed.size, repeated } }),
   };
 }
 
@@ -377,12 +410,12 @@ export async function startBrowser(
     stdio: ["ignore", "pipe", "inherit"],
   });
   const stop = (): void => {
-    process.off("exit", stop);
+    takeBack();
     child.kill("SIGKILL");
     endLeftovers(folder);
     rmSync(parent, { recursive: true, force: true });
   };
-  process.once("exit", stop);
+  const takeBack = stopWithUs(stop);
   const url = await new Promise<string>((found, reject) => {
     child.once("error", reject).once("exit", () => reject(new Error("The browser did not start")));
     child.stdout.setEncoding("utf8").on("data", (text: string) => {
