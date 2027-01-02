@@ -46,12 +46,6 @@ async function createAdmin(url: string, clientId: string): Promise<Tokens> {
   return tokens;
 }
 
-/** Unconfirmed, Home Assistant goes back to port 8123 on every address after five minutes. */
-async function confirmHttpSettings(client: HomeAssistantClient): Promise<void> {
-  const { pending } = await client.call<{ pending: object | null }>("http/config");
-  if (pending) await client.call("http/config/promote");
-}
-
 /** The invented home puts its devices into their rooms after everything else. */
 async function waitForHome(client: HomeAssistantClient): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
@@ -89,7 +83,6 @@ export async function setUp(url: string, dashboards: string[], loginFile: string
   const tokens = await createAdmin(url, clientId);
   const client = await HomeAssistantClient.connect(url, tokens.access_token);
   try {
-    await confirmHttpSettings(client);
     await client.call("frontend/set_user_data", { key: "language", value: { language: "en" } });
     await waitForHome(client);
     for (const path of dashboards) {
