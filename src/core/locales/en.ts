@@ -724,6 +724,18 @@ export const en = {
   found_connected: "Now one light",
   found_apart: "Not connected",
   // Devices without a room, and the one in which they seem to be. {device} is in that room already.
+  // What the power of a smart plug looks like. The texts are below the name of the plug.
+  machine_cooling: "Refrigerator or freezer",
+  machine_dishwasher: "Dishwasher",
+  machine_washing_machine: "Washing machine",
+  found_machine_cooling:
+    "Is a refrigerator or a freezer plugged in here? Its power looks like it. If so, its card has no switch, because one tap could turn it off.",
+  found_machine_dishwasher:
+    "Is a dishwasher plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
+  found_machine_washing_machine:
+    "Is a washing machine plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
+  is_machine: "Yes",
+  is_no_machine: "No",
   found_rooms: "Room assumed",
   found_rooms_note:
     "These devices have no room in Home Assistant, but their past tells where they are. For now only this dashboard shows them there.",
@@ -944,6 +956,8 @@ export const en = {
   config_presence: "needs entries such as person.ada: binary_sensor.ada_home",
   config_fields: "needs entries such as development: show or health: leave_out",
   config_sources: "needs entries such as github: development or github: leave_out",
+  config_machines:
+    "needs entries such as switch.kitchen_socket: dishwasher, with cooling, dishwasher, washing_machine or false",
   config_assumed_rooms: "needs entries of the id of a device and false",
   config_light_pairs:
     "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",

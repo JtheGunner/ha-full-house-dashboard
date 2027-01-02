@@ -20,6 +20,7 @@ import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
 import { nameOfPageField } from "../topics/field-pages";
 import { fieldLines } from "./field-lines";
+import { MACHINE_ICONS, MACHINE_NAMES, refusedMachineLines } from "./machine-lines";
 import { presenceLines } from "./people";
 import { roomLines } from "./room-lines";
 import {
@@ -128,6 +129,7 @@ export function foundIn(
     ...withoutTopic(context),
     ...fieldLines(context),
     ...roomLines(context),
+    ...refusedMachineLines(context),
   ];
   const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
@@ -396,14 +398,15 @@ function doubtLines({ hass, discovery, index }: Context): FoundLine[] {
 function socketLine({ hass, config, discovery }: Context, id: string): FoundLine {
   const hasSwitch = !discovery.sockets.has(id);
   const shared = t(hass, hasSwitch ? "found_has_switch" : "found_no_switch");
+  const machine = config.topics?.machines?.[id];
   const entry = hass.entities[id];
   const area = entry?.area_id ?? hass.devices[entry?.device_id ?? ""]?.area_id ?? undefined;
   return {
     key: `socket ${id}`,
     group: "sockets",
     name: friendlyName(hass.states[id], id),
-    text: join([shared, roomName(hass, config, area)]),
-    icon: SOCKET_ICON,
+    text: join([shared, machine && t(hass, MACHINE_NAMES[machine]), roomName(hass, config, area)]),
+    icon: machine ? MACHINE_ICONS[machine] : SOCKET_ICON,
     kind: `socket ${hasSwitch}`,
     things: "found_socket_list",
     shared,

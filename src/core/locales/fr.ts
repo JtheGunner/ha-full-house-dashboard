@@ -588,6 +588,17 @@ export const fr: Locale = {
   keep_apart: "Ne pas associer",
   found_connected: "Désormais une seule lumière",
   found_apart: "Non associés",
+  machine_cooling: "Réfrigérateur ou congélateur",
+  machine_dishwasher: "Lave-vaisselle",
+  machine_washing_machine: "Lave-linge",
+  found_machine_cooling:
+    "Un réfrigérateur ou un congélateur est-il branché ici ? Sa consommation y ressemble. Dans ce cas, sa carte n'a pas d'interrupteur, car un appui pourrait l'éteindre.",
+  found_machine_dishwasher:
+    "Un lave-vaisselle est-il branché ici ? Sa consommation y ressemble. Dans ce cas, sa carte n'a pas d'interrupteur, car un appui pourrait arrêter un programme.",
+  found_machine_washing_machine:
+    "Un lave-linge est-il branché ici ? Sa consommation y ressemble. Dans ce cas, sa carte n'a pas d'interrupteur, car un appui pourrait arrêter un programme.",
+  is_machine: "Oui",
+  is_no_machine: "Non",
   found_rooms: "Pièce supposée",
   found_rooms_note:
     "Ces appareils n'ont pas de pièce dans Home Assistant, mais leur historique révèle où ils se trouvent. Pour l'instant, seul ce tableau de bord les y affiche.",
@@ -806,6 +817,8 @@ export const fr: Locale = {
   config_presence: "doit contenir des entrées comme person.ada: binary_sensor.ada_home",
   config_fields: "doit contenir des entrées comme development: show ou health: leave_out",
   config_sources: "doit contenir des entrées comme github: development ou github: leave_out",
+  config_machines:
+    "a besoin d'entrées comme switch.kitchen_socket: dishwasher, avec cooling, dishwasher, washing_machine ou false",
   config_assumed_rooms: "doit contenir des entrées formées de l'ID d'un appareil et de false",
   config_light_pairs:
     "doit contenir des entrées comme light.hall_switch: light.hall_lamp, ou false à la place de la lampe",

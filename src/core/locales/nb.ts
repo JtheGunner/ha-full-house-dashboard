@@ -575,6 +575,17 @@ export const nb: Locale = {
   keep_apart: "Ikke koble sammen",
   found_connected: "Nå ett lys",
   found_apart: "Ikke koblet sammen",
+  machine_cooling: "Kjøleskap eller fryser",
+  machine_dishwasher: "Oppvaskmaskin",
+  machine_washing_machine: "Vaskemaskin",
+  found_machine_cooling:
+    "Er et kjøleskap eller en fryser koblet til her? Strømforbruket ligner på det. I så fall har kortet ingen bryter, fordi et trykk kunne slå det av.",
+  found_machine_dishwasher:
+    "Er en oppvaskmaskin koblet til her? Strømforbruket ligner på det. I så fall har kortet ingen bryter, fordi et trykk kunne stoppe et program.",
+  found_machine_washing_machine:
+    "Er en vaskemaskin koblet til her? Strømforbruket ligner på det. I så fall har kortet ingen bryter, fordi et trykk kunne stoppe et program.",
+  is_machine: "Ja",
+  is_no_machine: "Nei",
   found_rooms: "Rom antatt",
   found_rooms_note:
     "Disse enhetene har ikke noe rom i Home Assistant, men historikken avslører hvor de er. Foreløpig viser bare dette dashbordet dem der.",
@@ -788,6 +799,8 @@ export const nb: Locale = {
   config_presence: "må ha oppføringer som person.ada: binary_sensor.ada_home",
   config_fields: "må ha oppføringer som development: show eller health: leave_out",
   config_sources: "må ha oppføringer som github: development eller github: leave_out",
+  config_machines:
+    "trenger oppføringer som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
   config_assumed_rooms: "må ha oppføringer med ID-en til en enhet og false",
   config_light_pairs:
     "må ha oppføringer som light.hall_switch: light.hall_lamp, eller false i stedet for lampen",

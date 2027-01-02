@@ -76,6 +76,10 @@ export type FieldChoice = (typeof FIELD_CHOICES)[number];
 const SOURCE_CHOICES = [...FIELD_NAMES, "leave_out"] as const;
 export type SourceChoice = FieldName | "leave_out";
 
+/** Machines that the power of a plug tells apart; one that cools is a refrigerator or a freezer. */
+export const PLUG_MACHINES = ["cooling", "dishwasher", "washing_machine"] as const;
+export type PlugMachine = (typeof PLUG_MACHINES)[number];
+
 /** Corrections of what the dashboard decides by itself; they win over its points. */
 export interface TopicsConfig {
   /** Shown although it was unsure or had too few points. */
@@ -86,6 +90,8 @@ export interface TopicsConfig {
   leave_out?: EntityItem[];
   /** Switches that were taken for the socket of an appliance by mistake. */
   switchable?: EntityItem[];
+  /** Which machine gets its power from a switch; false where there is none. */
+  machines?: Record<string, PlugMachine | false>;
   /** Which entity tells whether a person is at home, by the id of the person. */
   presence?: Record<string, string>;
   fields?: Partial<Record<FieldName, FieldChoice>>;
@@ -312,6 +318,14 @@ const TOPIC_CHOICES: [string, (entry: [string, unknown]) => boolean, LocaleKey][
     "config_names",
   ],
   ["owners", ([, person]) => isPersonId(person), "config_owners"],
+  [
+    "machines",
+    ([id, machine]) =>
+      id.startsWith("switch.") &&
+      isEntityItem(id) &&
+      (machine === false || isOneOf(PLUG_MACHINES, machine)),
+    "config_machines",
+  ],
 ];
 
 function checkTopics(topics: unknown, fail: Fail): void {

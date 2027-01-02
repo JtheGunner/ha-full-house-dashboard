@@ -148,6 +148,27 @@ describe("the relations", () => {
     );
   });
 
+  it("keep machines and results while other entities change", async () => {
+    const { hass } = server();
+    const first = await open();
+    first.askForRelations(hass);
+    await settle();
+    const kept = JSON.parse(localStorage.getItem(KEY)!) as { relations: object[] };
+    const rest = { confidence: 1, shown: true };
+    const device = hass.entities["binary_sensor.occupancy_0"]!.device_id!;
+    const others = [
+      { relation: "machine", a: "sensor.illuminance_0", b: "cooling", ...rest },
+      { relation: "result", a: "binary_sensor.occupancy_0", b: device, ...rest },
+      { relation: "result", a: "binary_sensor.occupancy_0", b: "gone", ...rest },
+    ];
+    localStorage.setItem(KEY, JSON.stringify({ ...kept, relations: others }));
+    const second = await open();
+    const entities = { ...hass.entities };
+    entities["light.lamp_1"] = { ...entities["light.lamp_1"]!, hidden: true };
+    second.askForRelations({ ...hass, entities });
+    expect(second.relationsOf(hass)).toEqual(others.slice(0, 2));
+  });
+
   it("stay when a device is only unavailable, which is not asked for", async () => {
     const entities = roomsWithSensors(2);
     entities.find(({ id }) => id === "light.lamp_1")!.state = "unavailable";

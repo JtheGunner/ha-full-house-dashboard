@@ -576,6 +576,17 @@ export const de: Locale = {
   keep_apart: "Nicht verbinden",
   found_connected: "Jetzt ein Licht",
   found_apart: "Nicht verbunden",
+  machine_cooling: "Kühl- oder Gefriergerät",
+  machine_dishwasher: "Geschirrspüler",
+  machine_washing_machine: "Waschmaschine",
+  found_machine_cooling:
+    "Hängt hier ein Kühl- oder Gefriergerät? Der Stromverbrauch sieht danach aus. Dann hat die Karte keinen Schalter, weil ein Tippen es ausschalten könnte.",
+  found_machine_dishwasher:
+    "Hängt hier ein Geschirrspüler? Der Stromverbrauch sieht danach aus. Dann hat die Karte keinen Schalter, weil ein Tippen ein Programm abbrechen könnte.",
+  found_machine_washing_machine:
+    "Hängt hier eine Waschmaschine? Der Stromverbrauch sieht danach aus. Dann hat die Karte keinen Schalter, weil ein Tippen ein Programm abbrechen könnte.",
+  is_machine: "Ja",
+  is_no_machine: "Nein",
   found_rooms: "Raum angenommen",
   found_rooms_note:
     "Diese Geräte haben in Home Assistant keinen Raum, aber ihr Verlauf verrät, wo sie sind. Bisher zeigt nur dieses Dashboard sie dort.",
@@ -790,6 +801,8 @@ export const de: Locale = {
   config_presence: "braucht Einträge wie person.ada: binary_sensor.ada_home",
   config_fields: "braucht Einträge wie development: show oder health: leave_out",
   config_sources: "braucht Einträge wie github: development oder github: leave_out",
+  config_machines:
+    "braucht Einträge wie switch.kitchen_socket: dishwasher, mit cooling, dishwasher, washing_machine oder false",
   config_assumed_rooms: "braucht Einträge aus der ID eines Geräts und false",
   config_light_pairs:
     "braucht Einträge wie light.hall_switch: light.hall_lamp oder false anstelle der Lampe",

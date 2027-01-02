@@ -550,6 +550,17 @@ export const zhHans: Locale = {
   keep_apart: "不关联",
   found_connected: "现在是一盏灯",
   found_apart: "未关联",
+  machine_cooling: "冰箱或冰柜",
+  machine_dishwasher: "洗碗机",
+  machine_washing_machine: "洗衣机",
+  found_machine_cooling:
+    "这里插的是冰箱或冰柜吗？从用电情况看很像。如果是，它的卡片上就没有开关，因为轻点一下就可能把它关掉。",
+  found_machine_dishwasher:
+    "这里插的是洗碗机吗？从用电情况看很像。如果是，它的卡片上就没有开关，因为轻点一下就可能中断程序。",
+  found_machine_washing_machine:
+    "这里插的是洗衣机吗？从用电情况看很像。如果是，它的卡片上就没有开关，因为轻点一下就可能中断程序。",
+  is_machine: "是",
+  is_no_machine: "否",
   found_rooms: "推测的房间",
   found_rooms_note:
     "这些设备在 Home Assistant 中没有房间，但历史记录显示了它们的位置。目前只有此仪表板将它们显示在那里。",
@@ -733,6 +744,8 @@ export const zhHans: Locale = {
   config_presence: "需要 person.ada: binary_sensor.ada_home 之类的条目",
   config_fields: "需要 development: show 或 health: leave_out 等条目",
   config_sources: "需要 github: development 或 github: leave_out 等条目",
+  config_machines:
+    "需要类似 switch.kitchen_socket: dishwasher 的条目，值为 cooling、dishwasher、washing_machine 或 false",
   config_assumed_rooms: "需要由设备 ID 和 false 组成的条目",
   config_light_pairs: "需要 light.hall_switch: light.hall_lamp 之类的条目，或用 false 代替灯",
   config_light_pair_twice: "包含已在另一条目中的灯",

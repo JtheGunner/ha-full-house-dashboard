@@ -781,6 +781,17 @@ export const pl: Locale = {
   keep_apart: "Nie łącz",
   found_connected: "Teraz jedno światło",
   found_apart: "Niepołączone",
+  machine_cooling: "Lodówka lub zamrażarka",
+  machine_dishwasher: "Zmywarka",
+  machine_washing_machine: "Pralka",
+  found_machine_cooling:
+    "Czy jest tu podłączona lodówka lub zamrażarka? Wskazuje na to pobór mocy. Jeśli tak, karta nie ma przełącznika, bo jedno dotknięcie mogłoby ją wyłączyć.",
+  found_machine_dishwasher:
+    "Czy jest tu podłączona zmywarka? Wskazuje na to pobór mocy. Jeśli tak, karta nie ma przełącznika, bo jedno dotknięcie mogłoby przerwać program.",
+  found_machine_washing_machine:
+    "Czy jest tu podłączona pralka? Wskazuje na to pobór mocy. Jeśli tak, karta nie ma przełącznika, bo jedno dotknięcie mogłoby przerwać program.",
+  is_machine: "Tak",
+  is_no_machine: "Nie",
   found_rooms: "Przyjęte pomieszczenie",
   found_rooms_note:
     "Te urządzenia nie mają pomieszczenia w Home Assistant, ale ich historia zdradza, gdzie są. Na razie tylko ten pulpit je tam pokazuje.",
@@ -1075,6 +1086,8 @@ export const pl: Locale = {
   config_presence: "wymaga wpisów takich jak person.ada: binary_sensor.ada_home",
   config_fields: "wymaga wpisów takich jak development: show lub health: leave_out",
   config_sources: "wymaga wpisów takich jak github: development lub github: leave_out",
+  config_machines:
+    "wymaga wpisów takich jak switch.kitchen_socket: dishwasher, z cooling, dishwasher, washing_machine lub false",
   config_assumed_rooms: "wymaga wpisów z identyfikatorem urządzenia i wartością false",
   config_light_pairs:
     "wymaga wpisów takich jak light.hall_switch: light.hall_lamp lub false zamiast lampy",

@@ -574,6 +574,17 @@ export const da: Locale = {
   keep_apart: "Forbind ikke",
   found_connected: "Nu ét lys",
   found_apart: "Ikke forbundet",
+  machine_cooling: "Køleskab eller fryser",
+  machine_dishwasher: "Opvaskemaskine",
+  machine_washing_machine: "Vaskemaskine",
+  found_machine_cooling:
+    "Er der tilsluttet et køleskab eller en fryser her? Strømforbruget ligner det. I så fald har kortet ingen afbryder, fordi et tryk kunne slukke det.",
+  found_machine_dishwasher:
+    "Er der tilsluttet en opvaskemaskine her? Strømforbruget ligner det. I så fald har kortet ingen afbryder, fordi et tryk kunne stoppe et program.",
+  found_machine_washing_machine:
+    "Er der tilsluttet en vaskemaskine her? Strømforbruget ligner det. I så fald har kortet ingen afbryder, fordi et tryk kunne stoppe et program.",
+  is_machine: "Ja",
+  is_no_machine: "Nej",
   found_rooms: "Rum antaget",
   found_rooms_note:
     "Disse enheder har intet rum i Home Assistant, men deres historik afslører, hvor de er. Indtil videre viser kun dette dashboard dem der.",
@@ -789,6 +800,8 @@ export const da: Locale = {
   config_presence: "skal have punkter som person.ada: binary_sensor.ada_home",
   config_fields: "skal have punkter som development: show eller health: leave_out",
   config_sources: "skal have punkter som github: development eller github: leave_out",
+  config_machines:
+    "skal have poster som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
   config_assumed_rooms: "skal have punkter med id for en enhed og false",
   config_light_pairs:
     "skal have punkter som light.hall_switch: light.hall_lamp eller false i stedet for lampen",

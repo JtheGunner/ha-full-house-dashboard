@@ -591,6 +591,17 @@ export const hu: Locale = {
   keep_apart: "Maradjanak külön",
   found_connected: "Mostantól egyetlen fény",
   found_apart: "Nincs összekapcsolva",
+  machine_cooling: "Hűtőszekrény vagy fagyasztó",
+  machine_dishwasher: "Mosogatógép",
+  machine_washing_machine: "Mosógép",
+  found_machine_cooling:
+    "Hűtőszekrény vagy fagyasztó van ide bedugva? A fogyasztása erre utal. Ha igen, a kártyáján nincs kapcsoló, mert egy koppintás kikapcsolhatná.",
+  found_machine_dishwasher:
+    "Mosogatógép van ide bedugva? A fogyasztása erre utal. Ha igen, a kártyáján nincs kapcsoló, mert egy koppintás leállíthatna egy programot.",
+  found_machine_washing_machine:
+    "Mosógép van ide bedugva? A fogyasztása erre utal. Ha igen, a kártyáján nincs kapcsoló, mert egy koppintás leállíthatna egy programot.",
+  is_machine: "Igen",
+  is_no_machine: "Nem",
   found_rooms: "Feltételezett helyiség",
   found_rooms_note:
     "Ezeknek az eszközöknek nincs helyiségük a Home Assistantban, de az előzményeik elárulják, hol vannak. Egyelőre csak ez az irányítópult mutatja őket ott.",
@@ -806,6 +817,8 @@ export const hu: Locale = {
   config_presence: "olyan bejegyzéseket igényel, mint person.ada: binary_sensor.ada_home",
   config_fields: "olyan bejegyzéseket igényel, mint development: show vagy health: leave_out",
   config_sources: "olyan bejegyzéseket igényel, mint github: development vagy github: leave_out",
+  config_machines:
+    "ilyen bejegyzések kellenek: switch.kitchen_socket: dishwasher, az érték cooling, dishwasher, washing_machine vagy false",
   config_assumed_rooms:
     "olyan bejegyzéseket igényel, amelyek egy eszköz azonosítójából és a false értékből állnak",
   config_light_pairs:

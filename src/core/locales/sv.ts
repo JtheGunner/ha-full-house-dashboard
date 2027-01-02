@@ -579,6 +579,17 @@ export const sv: Locale = {
   keep_apart: "Koppla inte ihop",
   found_connected: "Nu ett ljus",
   found_apart: "Inte ihopkopplade",
+  machine_cooling: "Kylskåp eller frys",
+  machine_dishwasher: "Diskmaskin",
+  machine_washing_machine: "Tvättmaskin",
+  found_machine_cooling:
+    "Är ett kylskåp eller en frys inkopplad här? Strömförbrukningen ser ut så. I så fall har kortet ingen brytare, eftersom ett tryck kan stänga av det.",
+  found_machine_dishwasher:
+    "Är en diskmaskin inkopplad här? Strömförbrukningen ser ut så. I så fall har kortet ingen brytare, eftersom ett tryck kan stoppa ett program.",
+  found_machine_washing_machine:
+    "Är en tvättmaskin inkopplad här? Strömförbrukningen ser ut så. I så fall har kortet ingen brytare, eftersom ett tryck kan stoppa ett program.",
+  is_machine: "Ja",
+  is_no_machine: "Nej",
   found_rooms: "Rum antaget",
   found_rooms_note:
     "De här enheterna har inget rum i Home Assistant, men historiken avslöjar var de är. Än så länge visar bara den här panelen dem där.",
@@ -791,6 +802,8 @@ export const sv: Locale = {
   config_presence: "behöver poster som person.ada: binary_sensor.ada_home",
   config_fields: "behöver poster som development: show eller health: leave_out",
   config_sources: "behöver poster som github: development eller github: leave_out",
+  config_machines:
+    "behöver poster som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
   config_assumed_rooms: "behöver poster med ID för en enhet och false",
   config_light_pairs:
     "behöver poster som light.hall_switch: light.hall_lamp, eller false i stället för lampan",

@@ -5,6 +5,7 @@ import type { Discovery } from "../discovery/discovery";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
 import type { FieldName } from "../discovery/meanings";
+import type { MachineBehind } from "../discovery/plug-machines";
 import { browsersOf } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
 import type { PairableLights } from "../light-pairs";
@@ -21,6 +22,7 @@ import {
 } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import { fieldChoicesOf, fieldStateOf, fieldText } from "./field-choices";
+import { machineChoicesOf, machineStateOf, machineText } from "./machine-lines";
 import { pairChoicesOf, pairStateOf, pairText } from "./pair-choices";
 import { roomChoicesOf, roomStateOf, roomText } from "./room-lines";
 import { indexOf, isBrowser, isMissingInToday, placeName, placeOf } from "./places";
@@ -41,6 +43,7 @@ export interface Subject {
     | "field"
     | "source"
     | "pair"
+    | "machine"
     | "room";
   question?: Question;
   thing?: Thing;
@@ -58,6 +61,8 @@ export interface Subject {
   alike?: string[];
   /** A lamp and the switch that may give it its power. */
   pair?: PairableLights;
+  /** A plug and the machine that is probably behind it. */
+  machine?: MachineBehind;
   /** A device without a room, and the one that is assumed. */
   room?: AssumedRoom;
   /** Whether a field or source is in question, instead of having one button for the opposite. */
@@ -80,7 +85,7 @@ export interface LineState {
     | "mixed"
     | "switch"
     | "no_switch"
-    /** A field, a source or a pair of lights nobody has decided about. */
+    /** A field, a source, a plug or a pair of lights nobody has decided about. */
     | "suggested"
     /** Clear without a decision. */
     | "recognised"
@@ -118,6 +123,7 @@ export function stateOf(
   if (type === "owner") return ownerStateOf(discovery, subject);
   if (type === "field" || type === "source") return fieldStateOf(hass, config, discovery, subject);
   if (subject.pair) return pairStateOf(hass, config, subject.pair);
+  if (subject.machine) return machineStateOf(hass, config, discovery, subject.machine);
   if (subject.room) return roomStateOf(hass, config, subject.room);
   const id = leads[0]!;
   // Browsers are in no list of what was found.
@@ -175,6 +181,7 @@ export function choicesOf(subject: Subject, state: LineState): Choice[] {
   const { type, question, ids, leads, leave, options = [] } = subject;
   if (type === "field" || type === "source") return fieldChoicesOf(subject, state);
   if (subject.pair) return pairChoicesOf(subject.pair, state);
+  if (subject.machine) return machineChoicesOf(subject.machine, state);
   if (subject.room) return roomChoicesOf(subject.room, state);
   const isDisabled = is === "taken" || is === "settled";
   const show = (meaning?: "left" | "used") => (config: FullHouseConfig) =>
@@ -282,6 +289,7 @@ export function changedText(
 ): string {
   const { is, isUsed, option } = state;
   if (subject.pair) return pairText(hass, state);
+  if (subject.machine) return machineText(hass, state);
   if (subject.room) return roomText(hass, config, subject.room, state);
   switch (is) {
     case "shown":

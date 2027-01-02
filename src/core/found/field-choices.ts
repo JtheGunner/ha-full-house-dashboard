@@ -5,7 +5,7 @@ import type { FieldName } from "../discovery/meanings";
 import { t, type LocaleKey } from "../i18n";
 import { keepLightsApart } from "../light-pairs-edit";
 import { nameOfPageField } from "../topics/field-pages";
-import { chooseField, chooseSources } from "../topics-edit";
+import { chooseField, chooseSources, nameMachine } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import type { Choice, LineState, Subject } from "./choices";
 import { placeOfField } from "./places";
@@ -202,10 +202,14 @@ export const leaveAllOut =
   (subjects: Subject[]) =>
   (config: FullHouseConfig): FullHouseConfig =>
     subjects.reduce((now, subject) => {
-      const { field, source, pair } = subject;
+      const { field, source, pair, machine } = subject;
       if (pair) {
         const isDecided = now.light_pairs?.[pair.switchId] !== undefined;
         return isDecided ? now : keepLightsApart(now, pair.switchId);
+      }
+      if (machine) {
+        const isDecided = now.topics?.machines?.[machine.switchId] !== undefined;
+        return isDecided ? now : nameMachine(now, machine.switchId, false);
       }
       if (source !== undefined) {
         const owner = now.topics?.owners?.[source];

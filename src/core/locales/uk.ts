@@ -786,6 +786,17 @@ export const uk: Locale = {
   keep_apart: "Не з’єднувати",
   found_connected: "Тепер один світильник",
   found_apart: "Не з’єднано",
+  machine_cooling: "Холодильник або морозильник",
+  machine_dishwasher: "Посудомийна машина",
+  machine_washing_machine: "Пральна машина",
+  found_machine_cooling:
+    "Сюди під’єднано холодильник або морозильник? Споживання на це схоже. Тоді на картці немає перемикача, бо один дотик міг би його вимкнути.",
+  found_machine_dishwasher:
+    "Сюди під’єднано посудомийну машину? Споживання на це схоже. Тоді на картці немає перемикача, бо один дотик міг би перервати програму.",
+  found_machine_washing_machine:
+    "Сюди під’єднано пральну машину? Споживання на це схоже. Тоді на картці немає перемикача, бо один дотик міг би перервати програму.",
+  is_machine: "Так",
+  is_no_machine: "Ні",
   found_rooms: "Припущена кімната",
   found_rooms_note:
     "Ці пристрої не мають кімнати в Home Assistant, але їхня історія показує, де вони. Поки що лише ця панель показує їх там.",
@@ -1081,6 +1092,8 @@ export const uk: Locale = {
   config_presence: "потребує записів, наприклад person.ada: binary_sensor.ada_home",
   config_fields: "потребує записів, наприклад development: show або health: leave_out",
   config_sources: "потребує записів, наприклад github: development або github: leave_out",
+  config_machines:
+    "потребує записів на зразок switch.kitchen_socket: dishwasher, зі значенням cooling, dishwasher, washing_machine або false",
   config_assumed_rooms: "потребує записів з ID пристрою та false",
   config_light_pairs:
     "потребує записів, наприклад light.hall_switch: light.hall_lamp, або false замість лампи",

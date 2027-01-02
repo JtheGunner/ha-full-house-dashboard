@@ -86,7 +86,12 @@ const isStarting = ({ config }: HomeAssistant): boolean =>
 /** What is gone, hidden or private by now is not shown until the next result, either. */
 function leaveOutOthers(before: Found, entities: Recorded[]): void {
   const ids = new Set(entities.map(({ id }) => id));
-  const relations = before.relations.filter(({ a, b }) => ids.has(a) && ids.has(b));
+  const devices = new Set(entities.map(({ device }) => device));
+  const isThere = ({ relation, b }: Relation): boolean => {
+    if (relation === "machine") return true;
+    return relation === "result" ? devices.has(b) : ids.has(b);
+  };
+  const relations = before.relations.filter((item) => ids.has(item.a) && isThere(item));
   if (relations.length === before.relations.length) return;
   found = { ...before, relations };
   keepFound(found);

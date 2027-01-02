@@ -779,6 +779,17 @@ export const cs: Locale = {
   keep_apart: "Nepropojovat",
   found_connected: "Nyní jedno světlo",
   found_apart: "Nepropojeno",
+  machine_cooling: "Chladnička nebo mraznička",
+  machine_dishwasher: "Myčka nádobí",
+  machine_washing_machine: "Pračka",
+  found_machine_cooling:
+    "Je zde zapojena chladnička nebo mraznička? Spotřeba tomu odpovídá. Pokud ano, karta nemá spínač, protože jedno klepnutí by ji mohlo vypnout.",
+  found_machine_dishwasher:
+    "Je zde zapojena myčka nádobí? Spotřeba tomu odpovídá. Pokud ano, karta nemá spínač, protože jedno klepnutí by mohlo přerušit program.",
+  found_machine_washing_machine:
+    "Je zde zapojena pračka? Spotřeba tomu odpovídá. Pokud ano, karta nemá spínač, protože jedno klepnutí by mohlo přerušit program.",
+  is_machine: "Ano",
+  is_no_machine: "Ne",
   found_rooms: "Předpokládaná místnost",
   found_rooms_note:
     "Tato zařízení nemají v Home Assistant místnost, ale jejich historie prozrazuje, kde jsou. Zatím je tam zobrazuje jen tento panel.",
@@ -1073,6 +1084,8 @@ export const cs: Locale = {
   config_presence: "potřebuje položky jako person.ada: binary_sensor.ada_home",
   config_fields: "potřebuje položky jako development: show nebo health: leave_out",
   config_sources: "potřebuje položky jako github: development nebo github: leave_out",
+  config_machines:
+    "potřebuje záznamy jako switch.kitchen_socket: dishwasher, s hodnotou cooling, dishwasher, washing_machine nebo false",
   config_assumed_rooms: "potřebuje položky s id zařízení a false",
   config_light_pairs:
     "potřebuje položky jako light.hall_switch: light.hall_lamp nebo false místo lampy",

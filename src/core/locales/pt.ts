@@ -582,6 +582,17 @@ export const pt: Locale = {
   keep_apart: "Não associar",
   found_connected: "Agora uma só luz",
   found_apart: "Não associados",
+  machine_cooling: "Frigorífico ou congelador",
+  machine_dishwasher: "Máquina de lavar loiça",
+  machine_washing_machine: "Máquina de lavar roupa",
+  found_machine_cooling:
+    "Está aqui ligado um frigorífico ou um congelador? O consumo assim o indica. Nesse caso, o cartão não tem interruptor, porque um toque poderia desligá-lo.",
+  found_machine_dishwasher:
+    "Está aqui ligada uma máquina de lavar loiça? O consumo assim o indica. Nesse caso, o cartão não tem interruptor, porque um toque poderia parar um programa.",
+  found_machine_washing_machine:
+    "Está aqui ligada uma máquina de lavar roupa? O consumo assim o indica. Nesse caso, o cartão não tem interruptor, porque um toque poderia parar um programa.",
+  is_machine: "Sim",
+  is_no_machine: "Não",
   found_rooms: "Divisão presumida",
   found_rooms_note:
     "Estes dispositivos não têm divisão no Home Assistant, mas o seu histórico revela onde estão. Por agora, só este painel os mostra aí.",
@@ -794,6 +805,8 @@ export const pt: Locale = {
   config_presence: "precisa de entradas como person.ada: binary_sensor.ada_home",
   config_fields: "precisa de entradas como development: show ou health: leave_out",
   config_sources: "precisa de entradas como github: development ou github: leave_out",
+  config_machines:
+    "precisa de entradas como switch.kitchen_socket: dishwasher, com cooling, dishwasher, washing_machine ou false",
   config_assumed_rooms: "precisa de entradas com o ID de um dispositivo e false",
   config_light_pairs:
     "precisa de entradas como light.hall_switch: light.hall_lamp, ou false em vez do candeeiro",

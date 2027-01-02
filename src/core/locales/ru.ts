@@ -789,6 +789,17 @@ export const ru: Locale = {
   keep_apart: "Не соединять",
   found_connected: "Теперь один светильник",
   found_apart: "Не соединено",
+  machine_cooling: "Холодильник или морозильник",
+  machine_dishwasher: "Посудомоечная машина",
+  machine_washing_machine: "Стиральная машина",
+  found_machine_cooling:
+    "Сюда подключён холодильник или морозильник? Потребление на это похоже. Тогда на карточке нет переключателя, потому что одно касание могло бы его выключить.",
+  found_machine_dishwasher:
+    "Сюда подключена посудомоечная машина? Потребление на это похоже. Тогда на карточке нет переключателя, потому что одно касание могло бы прервать программу.",
+  found_machine_washing_machine:
+    "Сюда подключена стиральная машина? Потребление на это похоже. Тогда на карточке нет переключателя, потому что одно касание могло бы прервать программу.",
+  is_machine: "Да",
+  is_no_machine: "Нет",
   found_rooms: "Предполагаемая комната",
   found_rooms_note:
     "У этих устройств нет комнаты в Home Assistant, но их история показывает, где они находятся. Пока только эта панель показывает их там.",
@@ -1085,6 +1096,8 @@ export const ru: Locale = {
   config_presence: "требует записей, например person.ada: binary_sensor.ada_home",
   config_fields: "требует записей, например development: show или health: leave_out",
   config_sources: "требует записей, например github: development или github: leave_out",
+  config_machines:
+    "нужны записи вида switch.kitchen_socket: dishwasher, со значением cooling, dishwasher, washing_machine или false",
   config_assumed_rooms: "требует записей из ID устройства и false",
   config_light_pairs:
     "требует записей, например light.hall_switch: light.hall_lamp, или false вместо лампы",

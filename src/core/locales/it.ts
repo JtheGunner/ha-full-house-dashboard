@@ -584,6 +584,17 @@ export const it: Locale = {
   keep_apart: "Non collegare",
   found_connected: "Ora una sola luce",
   found_apart: "Non collegati",
+  machine_cooling: "Frigorifero o congelatore",
+  machine_dishwasher: "Lavastoviglie",
+  machine_washing_machine: "Lavatrice",
+  found_machine_cooling:
+    "Qui è collegato un frigorifero o un congelatore? Il consumo lo fa pensare. In tal caso la sua scheda non ha interruttore, perché un tocco potrebbe spegnerlo.",
+  found_machine_dishwasher:
+    "Qui è collegata una lavastoviglie? Il consumo lo fa pensare. In tal caso la sua scheda non ha interruttore, perché un tocco potrebbe fermare un programma.",
+  found_machine_washing_machine:
+    "Qui è collegata una lavatrice? Il consumo lo fa pensare. In tal caso la sua scheda non ha interruttore, perché un tocco potrebbe fermare un programma.",
+  is_machine: "Sì",
+  is_no_machine: "No",
   found_rooms: "Stanza presunta",
   found_rooms_note:
     "Questi dispositivi non hanno una stanza in Home Assistant, ma la loro cronologia rivela dove si trovano. Per ora solo questa dashboard li mostra lì.",
@@ -800,6 +811,8 @@ export const it: Locale = {
   config_presence: "deve contenere voci come person.ada: binary_sensor.ada_home",
   config_fields: "deve contenere voci come development: show o health: leave_out",
   config_sources: "deve contenere voci come github: development o github: leave_out",
+  config_machines:
+    "richiede voci come switch.kitchen_socket: dishwasher, con cooling, dishwasher, washing_machine o false",
   config_assumed_rooms: "deve contenere voci con l'ID di un dispositivo e false",
   config_light_pairs:
     "deve contenere voci come light.hall_switch: light.hall_lamp, oppure false al posto della lampada",

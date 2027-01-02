@@ -3,7 +3,9 @@ import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config"
 import { browsersOf, screenLights, type Home } from "../home-model";
 import { pairableIn, type PairableLights } from "../light-pairs";
 import { domainOf } from "../state";
+import { relationsOf } from "../relations/store";
 import type { HomeAssistant } from "../types";
+import { confirmedPlugs, machinesBehind, type MachineBehind } from "./plug-machines";
 import {
   understand,
   type AbilityName,
@@ -73,6 +75,8 @@ export interface Discovery {
   people: string[];
   /** What can tell where they are. */
   presence: Presence;
+  /** Plugs with a machine behind them, as their past tells: to be asked about, and answered with no. */
+  plugs: { open: MachineBehind[]; refused: MachineBehind[] };
   /** Lamps that a switch in their room probably gives its power, not decided by the user yet. */
   pairable: PairableLights[];
   /** Browsers that show the dashboard and are left out: the player of each, else its first entity. */
@@ -153,12 +157,20 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const switchable = entityIdSet(topics?.switchable);
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const recognised = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
-  const direct = socketsOf(inventory, recognised, topics);
+  const near = socketsOf(inventory, recognised, topics);
+  const direct = [...new Set([...near, ...confirmedPlugs(config)])];
   const guarded = direct.filter((id) => !switchable.has(id));
   const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
   const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>
     visible.has(id),
   );
+  const relations = relationsOf(hass);
+  // What is protected anyway, or has its switch by choice, needs no answer.
+  const behind = machinesBehind(hass, relations).filter(
+    ({ switchId }) =>
+      visible.has(switchId) && !near.includes(switchId) && !switchable.has(switchId),
+  );
+  const answerOf = ({ switchId }: MachineBehind) => topics?.machines?.[switchId];
   const presence = findPresence(hass, inventory, topics);
   const { household, security } = topicItems(recognised);
   const shown = new Set([
@@ -200,7 +212,11 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     switchable: sockets.filter((id) => switchable.has(id)),
     people: found.filter(({ ability }) => ability === "person").flatMap(({ entities }) => entities),
     presence,
-    pairable: pairableIn(hass, config, home.rooms),
+    plugs: {
+      open: behind.filter((plug) => answerOf(plug) === undefined),
+      refused: behind.filter((plug) => answerOf(plug) === false),
+    },
+    pairable: pairableIn(hass, config, home.rooms, relations),
     browsers: nameBrowsers(hass, browsers, entityIdSet(config.hide)),
   };
 }

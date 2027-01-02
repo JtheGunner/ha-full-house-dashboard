@@ -1,0 +1,176 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass, lampWithSwitch, PAIR, type FixtureEntity } from "../../../test/fixture";
+import { adminOf, AREAS, configOf, pageOf, press, written } from "../../../test/found";
+import { machine, socket } from "../../../test/homes/parts";
+import { withState } from "../../../test/mount";
+import { validateConfig, type FullHouseConfig, type TopicsConfig } from "../config";
+import type { Relation, RelationName } from "../relations/types";
+import type { HomeAssistant } from "../types";
+import { leaveAllOut } from "./field-choices";
+
+const store = vi.hoisted(() => ({ relations: [] as Relation[] }));
+vi.mock("../relations/store", () => ({ relationsOf: () => store.relations }));
+
+const found = (relation: RelationName, a: string, b: string, shown = true): Relation => ({
+  relation,
+  a,
+  b,
+  confidence: 0.9,
+  shown,
+});
+const homeWith = (entities: FixtureEntity[]): HomeAssistant =>
+  adminOf(fixtureHass(AREAS, entities));
+const asked = (hass: HomeAssistant, config?: FullHouseConfig): string[] =>
+  written(pageOf(hass, config)).filter((line) => line.startsWith("suggested"));
+
+beforeEach(() => {
+  store.relations = [];
+});
+
+describe("a machine behind a plug", () => {
+  const PLUG = "switch.plug";
+  const IS_DISHWASHER = found("machine", "sensor.plug_power", "dishwasher");
+  const home = (...others: FixtureEntity[]): HomeAssistant =>
+    homeWith([...socket("plug", "kitchen"), ...others]);
+  const after = (label: string, topics?: TopicsConfig) => {
+    const before = pageOf(home(), configOf(topics));
+    const { name } = before.lines.find(({ subject }) => subject?.machine)!;
+    return press(before, name, label);
+  };
+
+  beforeEach(() => {
+    store.relations = [IS_DISHWASHER];
+  });
+
+  it("is asked about and changes nothing before an answer", () => {
+    expect(asked(home())).toEqual([
+      expect.stringMatching(/Is a dishwasher plugged in here\?.* \[is_machine, is_no_machine\]$/),
+    ]);
+    expect([...pageOf(home()).discovery.sockets]).toEqual([]);
+    expect(asked({ ...home(), user: { is_admin: false } })).toEqual([]);
+  });
+
+  it("has its question for each kind", () => {
+    for (const [kind, text] of [
+      ["cooling", "a refrigerator or a freezer"],
+      ["washing_machine", "a washing machine"],
+    ] as const) {
+      store.relations = [found("machine", "sensor.plug_power", kind)];
+      expect(asked(home())[0]).toContain(`Is ${text} plugged in here?`);
+    }
+  });
+
+  it("takes the switch from the card once it is confirmed, which can be taken back", () => {
+    const yes = after("is_machine");
+    expect(yes.config.topics).toEqual({ machines: { [PLUG]: "dishwasher" } });
+    expect([...yes.discovery.sockets]).toEqual([PLUG]);
+    const line = yes.lines.find(({ group }) => group === "sockets")!;
+    expect(line.text).toBe("No switch on its card · Dishwasher · Kitchen");
+    expect(asked(home(), yes.config)).toEqual([]);
+    expect([...press(yes, line.name, "add_switch").discovery.sockets]).toEqual([]);
+  });
+
+  it("is not asked about again after a no, which can be taken back", () => {
+    const no = after("is_no_machine");
+    expect(no.config.topics).toEqual({ machines: { [PLUG]: false } });
+    expect([...no.discovery.sockets]).toEqual([]);
+    const line = no.lines.find(({ subject }) => subject?.machine)!;
+    expect(line.group).toBe("left_out");
+    expect(press(no, line.name, "is_machine").config.topics).toEqual({
+      machines: { [PLUG]: "dishwasher" },
+    });
+  });
+
+  it("stays protected when nothing of the past is known any more", () => {
+    store.relations = [];
+    const config = configOf({ machines: { [PLUG]: "cooling" } });
+    expect([...pageOf(home(), config).discovery.sockets]).toEqual([PLUG]);
+  });
+
+  it("is no question where the answer would change nothing or is not clear", () => {
+    const nothing = (hass: HomeAssistant, config?: FullHouseConfig): void =>
+      expect(asked(hass, config)).toEqual([]);
+    nothing(home(...machine("washer", "miele", "kitchen")));
+    nothing(home(), configOf({ switchable: [PLUG] }));
+    nothing(home(), { ...configOf(), hide: [PLUG] });
+    nothing(home({ id: "switch.plug_2", device: "plug", area: "kitchen" }));
+    nothing(homeWith(socket("plug", "kitchen").filter(({ id }) => id !== PLUG)));
+    store.relations = [{ ...IS_DISHWASHER, shown: false }];
+    nothing(home());
+    store.relations = [IS_DISHWASHER, found("machine", "sensor.plug_energy", "cooling")];
+    nothing(home());
+    store.relations = [found("machine", "sensor.plug_power", "toaster")];
+    nothing(home());
+  });
+
+  it("is none when everything is left out, unless it was confirmed", () => {
+    const { subject } = pageOf(home()).lines.find((line) => line.subject?.machine)!;
+    const change = leaveAllOut([subject!]);
+    expect(change(configOf()).topics).toEqual({ machines: { [PLUG]: false } });
+    const confirmed = configOf({ machines: { [PLUG]: "dishwasher" } });
+    expect(change(confirmed)).toBe(confirmed);
+  });
+
+  it("is checked in the settings", () => {
+    const check = (machines: unknown) => () =>
+      validateConfig(configOf({ machines } as TopicsConfig), home());
+    expect(check({ [PLUG]: "dishwasher", "switch.other": false })).not.toThrow();
+    for (const wrong of [{ [PLUG]: "toaster" }, { [PLUG]: true }, { "light.a": false }, []])
+      expect(check(wrong)).toThrow("topics.machines");
+  });
+});
+
+describe("a lamp and its switch, told by their past", () => {
+  const { switchId, lampId } = PAIR;
+  const SECOND: FixtureEntity[] = [
+    {
+      id: "light.second_switch",
+      device: "second_switch",
+      area: "hall",
+      state: "on",
+      attributes: { friendly_name: "Second switch", supported_color_modes: ["onoff"] },
+    },
+    {
+      id: "light.second_lamp",
+      device: "second_lamp",
+      area: "hall",
+      state: "on",
+      attributes: { friendly_name: "Second lamp", supported_color_modes: ["brightness"] },
+    },
+  ];
+  const hall = homeWith([...lampWithSwitch("hall", { on: true }), ...SECOND]);
+
+  it("is asked about among several, although both are on", () => {
+    expect(asked(hall)).toEqual([]);
+    store.relations = [found("feeds", switchId, lampId)];
+    expect(asked(hall)).toEqual([
+      "suggested: Lamp and switch · Hall | Does Wall switch give Arc lamp its power? Connected, they are one light. [connect, keep_apart]",
+    ]);
+    store.relations = [found("feeds", switchId, lampId, false)];
+    expect(asked(hall)).toEqual([]);
+  });
+
+  it("is not asked about after an answer", () => {
+    store.relations = [found("feeds", switchId, lampId)];
+    for (const answer of [lampId, false as const])
+      expect(asked(hall, { ...configOf(), light_pairs: { [switchId]: answer } })).toEqual([]);
+  });
+
+  it("is no pair where one switch feeds several lamps", () => {
+    store.relations = [
+      found("feeds", switchId, lampId),
+      found("feeds", switchId, "light.second_lamp"),
+    ];
+    expect(asked(hall)).toEqual([]);
+  });
+
+  it("wins over a guess that contradicts it", () => {
+    const alone = homeWith([
+      ...lampWithSwitch("hall"),
+      ...SECOND.map((light) => ({ ...light, area: "kitchen" })),
+    ]);
+    expect(asked(alone)).toHaveLength(1);
+    store.relations = [found("feeds", "light.second_switch", lampId)];
+    expect(asked(withState(alone, switchId, "off"))).toEqual([]);
+  });
+});

@@ -579,6 +579,17 @@ export const ptBR: Locale = {
   keep_apart: "Não conectar",
   found_connected: "Agora uma única luz",
   found_apart: "Não conectados",
+  machine_cooling: "Geladeira ou freezer",
+  machine_dishwasher: "Lava-louças",
+  machine_washing_machine: "Máquina de lavar roupa",
+  found_machine_cooling:
+    "Há uma geladeira ou um freezer ligado aqui? O consumo indica que sim. Nesse caso, o cartão não tem interruptor, porque um toque poderia desligar o aparelho.",
+  found_machine_dishwasher:
+    "Há uma lava-louças ligada aqui? O consumo indica que sim. Nesse caso, o cartão não tem interruptor, porque um toque poderia parar um programa.",
+  found_machine_washing_machine:
+    "Há uma máquina de lavar roupa ligada aqui? O consumo indica que sim. Nesse caso, o cartão não tem interruptor, porque um toque poderia parar um programa.",
+  is_machine: "Sim",
+  is_no_machine: "Não",
   found_rooms: "Cômodo presumido",
   found_rooms_note:
     "Estes dispositivos não têm cômodo no Home Assistant, mas o histórico revela onde estão. Por enquanto, só este painel os mostra lá.",
@@ -794,6 +805,8 @@ export const ptBR: Locale = {
   config_presence: "precisa de entradas como person.ada: binary_sensor.ada_home",
   config_fields: "precisa de entradas como development: show ou health: leave_out",
   config_sources: "precisa de entradas como github: development ou github: leave_out",
+  config_machines:
+    "precisa de entradas como switch.kitchen_socket: dishwasher, com cooling, dishwasher, washing_machine ou false",
   config_assumed_rooms: "precisa de entradas com o ID de um dispositivo e false",
   config_light_pairs:
     "precisa de entradas como light.hall_switch: light.hall_lamp, ou false no lugar da lâmpada",

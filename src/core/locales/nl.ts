@@ -586,6 +586,17 @@ export const nl: Locale = {
   keep_apart: "Niet koppelen",
   found_connected: "Nu één licht",
   found_apart: "Niet gekoppeld",
+  machine_cooling: "Koelkast of vriezer",
+  machine_dishwasher: "Vaatwasser",
+  machine_washing_machine: "Wasmachine",
+  found_machine_cooling:
+    "Zit hier een koelkast of een vriezer op? Het stroomverbruik lijkt erop. Dan heeft de kaart geen schakelaar, omdat één tik hem kan uitzetten.",
+  found_machine_dishwasher:
+    "Zit hier een vaatwasser op? Het stroomverbruik lijkt erop. Dan heeft de kaart geen schakelaar, omdat één tik een programma kan stoppen.",
+  found_machine_washing_machine:
+    "Zit hier een wasmachine op? Het stroomverbruik lijkt erop. Dan heeft de kaart geen schakelaar, omdat één tik een programma kan stoppen.",
+  is_machine: "Ja",
+  is_no_machine: "Nee",
   found_rooms: "Kamer aangenomen",
   found_rooms_note:
     "Deze apparaten hebben geen kamer in Home Assistant, maar hun geschiedenis verraadt waar ze zijn. Voorlopig toont alleen dit dashboard ze daar.",
@@ -805,6 +816,8 @@ export const nl: Locale = {
   config_presence: "heeft items nodig zoals person.ada: binary_sensor.ada_home",
   config_fields: "heeft items nodig zoals development: show of health: leave_out",
   config_sources: "heeft items nodig zoals github: development of github: leave_out",
+  config_machines:
+    "heeft vermeldingen nodig zoals switch.kitchen_socket: dishwasher, met cooling, dishwasher, washing_machine of false",
   config_assumed_rooms: "heeft items nodig met de ID van een apparaat en false",
   config_light_pairs:
     "heeft items nodig zoals light.hall_switch: light.hall_lamp, of false in plaats van de lamp",

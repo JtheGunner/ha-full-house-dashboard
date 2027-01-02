@@ -5,6 +5,7 @@ import {
   type FieldChoice,
   type FullHouseConfig,
   type NamedTopic,
+  type PlugMachine,
   type SourceChoice,
   type TopicsConfig,
 } from "./config";
@@ -137,6 +138,18 @@ export function assignHelper(
   return person === undefined
     ? leaveOutThing(free, helper)
     : choosePresence(bringBack(free, helper), person, helper);
+}
+
+/** Which machine is behind a switch, or that there is none. The answer counts from now on. */
+export function nameMachine(
+  config: FullHouseConfig,
+  switchId: string,
+  machine: PlugMachine | false,
+): FullHouseConfig {
+  const free = makeSwitchable(config, switchId, false);
+  if (free.topics?.machines?.[switchId] === machine) return free;
+  const machines = { ...free.topics?.machines, [switchId]: machine };
+  return changeSettings(free, { topics: { ...free.topics, machines } });
 }
 
 /** Whether the card of a socket has a switch, which switches without a question. */
