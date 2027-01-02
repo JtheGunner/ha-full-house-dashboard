@@ -738,7 +738,9 @@ export function installProbe(bundle: string): void {
         inView.top < 0 ||
         inView.bottom > innerHeight ||
         inView.left < 0 ||
-        inView.right > innerWidth
+        inView.right > innerWidth ||
+        // The header of the editor stays on top of what is scrolled.
+        path.startsWith("field ")
       )
         (isContents(element)
           ? (element.shadowRoot ?? element).firstElementChild
