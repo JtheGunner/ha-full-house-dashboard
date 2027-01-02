@@ -41,6 +41,7 @@ const FIELDS = [
   "tests",
   "failsWithBoth",
   "ownTestsPassed",
+  "ownTestsSkipped",
 ];
 const MOST_OBJECTIONS = 100;
 const MOST_TESTS = 100_000;
@@ -55,10 +56,14 @@ function isObjection(value: unknown): value is Objection {
   return isKnown && [undefined, true, false].includes(isForPerson);
 }
 
+const areNames = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length <= MOST_NAMED && value.every(isShowable);
+
 /** Reads what a part left. Code of others ran where it was written, so nothing about it is certain. */
 export function readPartResult(source: string): PartResult {
   const found = (JSON.parse(source) ?? {}) as Partial<Record<keyof PartResult, unknown>>;
-  const { part, sha256, objections, result, tests, failsWithBoth = [], ownTestsPassed } = found;
+  const { part, sha256, objections, result, tests, ownTestsPassed } = found;
+  const { failsWithBoth = [], ownTestsSkipped = [] } = found;
   const isKnown =
     hasOnly(found, FIELDS) &&
     typeof part === "string" &&
@@ -67,9 +72,8 @@ export function readPartResult(source: string): PartResult {
     Array.isArray(objections) &&
     objections.length <= MOST_OBJECTIONS &&
     objections.every(isObjection) &&
-    Array.isArray(failsWithBoth) &&
-    failsWithBoth.length <= MOST_NAMED &&
-    failsWithBoth.every(isShowable) &&
+    areNames(failsWithBoth) &&
+    areNames(ownTestsSkipped) &&
     [undefined, true].includes(ownTestsPassed as true | undefined) &&
     (result === undefined || RESULTS.includes(result as string)) &&
     (tests === undefined ||
@@ -129,7 +133,9 @@ export function conclude(
     const resultOf = (kind: Part["kind"]): Verdict["result"] | undefined =>
       together(own.filter((one) => one.kind === kind).map(({ result }) => result!));
     const [looks, browserTests] = [resultOf("looks"), resultOf("tests")];
-    const failsWithBoth = own.flatMap((one) => one.failsWithBoth ?? []);
+    // The first share also names tests of the repair that belong to another one.
+    const failsWithBoth = [...new Set(own.flatMap((one) => one.failsWithBoth ?? []))];
+    const ownTestsSkipped = own.flatMap((one) => one.ownTestsSkipped ?? []);
     return {
       build,
       ...(looks && { looks }),
@@ -137,6 +143,7 @@ export function conclude(
       count: own.reduce((sum, { tests = 0 }) => sum + tests, 0),
       ...(failsWithBoth.length && { failsWithBoth }),
       ...(own.some((one) => one.ownTestsPassed) && { ownTestsPassed: true as const }),
+      ...(ownTestsSkipped.length && { ownTestsSkipped }),
     };
   });
   // The original of a changed test may fail in any share; only the first one runs how it is now.

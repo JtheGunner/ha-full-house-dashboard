@@ -16,10 +16,13 @@ import {
   filesOf,
   filterFor,
   judgeBrowserTests,
+  keyOf,
   listBrowserTests,
   runBrowserTests,
   shareOf,
   withMissing,
+  type BrowserTest,
+  type BrowserTestRun,
   type RunTests,
 } from "./playwright-tests.ts";
 import { confine } from "./sandbox.ts";
@@ -236,26 +239,70 @@ async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Fo
       );
     objections.push({ text: describe(build, verdict), isForPerson });
   }
-  let ownTestsPassed = false;
   // Whatever the tests say as they were before, and for all shares: none knows of a changed test that
   // fails in another one.
-  if (share === 1 && ownTests.length && objections.every(({ isForPerson }) => isForPerson)) {
-    const { path } = await bench.repaired();
-    const where = join(output, `${build.id}-new-tests`);
-    const how = { filter: ownTests, output: where, runJob: inSandbox };
-    const { hasStarted, passed, failures, problem } = await browser.run(path, build, how);
-    const titles = failures.map(({ title, message }) => `${title}: ${message}`);
-    ownTestsPassed = hasStarted && !titles.length && passed.length > 0;
-    if (!ownTestsPassed)
-      objections.push({
-        text: `The new or changed browser tests of the repair fail with ${build.id}:\n  ${titles.join("\n  ") || (problem ?? "none was run")}`,
-      });
-  }
+  const isAsked = share === 1 && objections.every(({ isForPerson }) => isForPerson);
+  const found =
+    isAsked && ownTests.length ? await runOwnTests(bench, pair, browser.run) : undefined;
+  if (found?.objection) objections.push({ text: found.objection });
   const { failsWithBoth = [] } = verdict.comparison;
+  const silent = [...new Set([...failsWithBoth, ...(found?.failsBefore ?? [])])];
   return {
     ...{ result, objections, tests: Math.max(own.length - failsWithBoth.length, 0) },
-    ...(failsWithBoth.length && { failsWithBoth }),
-    ...(ownTestsPassed && { ownTestsPassed }),
+    ...(silent.length && { failsWithBoth: silent }),
+    ...(found && !found.objection && { ownTestsPassed: true as const }),
+    ...(found?.skipped.length && { ownTestsSkipped: found.skipped }),
+  };
+}
+
+interface OwnTests {
+  /** Why they did not pass. */
+  objection?: string;
+  /** Failed before the repair with both builds as well, so they say nothing about it. */
+  failsBefore: string[];
+  skipped: string[];
+}
+
+/** Runs the new and changed browser tests of the repair as they are now. */
+async function runOwnTests(
+  bench: Bench,
+  { build, reference }: Pair,
+  run: typeof runBrowserTests,
+): Promise<OwnTests> {
+  const { assembled, inSandbox, output } = bench;
+  const { ownTests } = assembled;
+  let runs = 0;
+  const runIn = ({ path }: Worktree, one: Build, only?: BrowserTest[]): Promise<BrowserTestRun> => {
+    const filter = only ? [...ownTests, ...filterFor(only)] : ownTests;
+    const where = join(output, `${build.id}-new-tests-${(runs += 1)}`);
+    return run(path, one, { filter, output: where, runJob: inSandbox });
+  };
+  const repaired = await bench.repaired();
+  let first = await runIn(repaired, build);
+  if (!first.hasStarted) first = await runIn(repaired, build);
+  const passed = new Set(first.passed.map(keyOf));
+  let failures = first.failures;
+  if (failures.length) {
+    // One that fails once may have met a busy computer. Only having passed counts, not having been skipped.
+    for (const test of (await runIn(repaired, build, failures)).passed) passed.add(keyOf(test));
+    failures = failures.filter((test) => !passed.has(keyOf(test)));
+  }
+  let failsBefore: string[] = [];
+  if (failures.length) {
+    const original = await bench.original();
+    const failing: Set<string>[] = [];
+    for (const one of [reference, build])
+      failing.push(new Set((await runIn(original, one, failures)).failures.map(keyOf)));
+    failsBefore = failures.map(keyOf).filter((name) => failing.every((all) => all.has(name)));
+    failures = failures.filter((test) => !failsBefore.includes(keyOf(test)));
+  }
+  const skipped = first.skipped.map(keyOf);
+  if (first.hasStarted && passed.size && !failures.length) return { failsBefore, skipped };
+  const titles = failures.map(({ title, message }) => `${title}: ${message}`);
+  const nothing = first.problem ?? "none of them was run and passed";
+  return {
+    objection: `The new or changed browser tests of the repair fail with ${build.id}:\n  ${titles.join("\n  ") || nothing}`,
+    ...{ failsBefore, skipped },
   };
 }
 

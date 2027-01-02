@@ -49,7 +49,7 @@ What decides:
 3. Format, lint, types and unit tests pass.
 4. **The original tests** pass over the repaired sources. A repair that passes only with changed tests needs a person.
 5. The comparison and the browser tests are fine with the new, the pinned and the lowest supported version.
-6. New and changed browser tests are also run as they are now, with each of these versions, and have to pass. That holds even when one of them fails as it was before, which a person then decides about. The pull request says that the repair was reported to work only when all of that was run and passed.
+6. New and changed browser tests are also run as they are now, with each of these versions, and have to pass. That holds even when one of them fails as it was before, which a person then decides about. One that fails is run again, alone, and counts when it passes then. One that fails twice, and also failed before the repair with both builds, is left out. The pull request names those, and the ones that were skipped while they ran, for nothing is known about what they test. The pull request says that the repair was reported to work only when all of that was run and passed.
 
 A run of tests whose end does not fit its report, such as a signal or a code without a failed test, counts as failed.
 

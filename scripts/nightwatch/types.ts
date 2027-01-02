@@ -156,6 +156,7 @@ export interface Repair {
     failsWithBoth?: string[];
     /** The new and changed browser tests of the repair were run as they are now, and passed. */
     ownTestsPassed?: true;
+    ownTestsSkipped?: string[];
   }[];
   /** Why it was turned down; a repair that loosens or deletes a test always is. */
   rejected?: string;

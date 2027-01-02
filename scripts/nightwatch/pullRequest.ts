@@ -163,6 +163,10 @@ export function describePullRequest(
       ...(repair.details ?? []).flatMap(({ failsWithBoth = [] }) => failsWithBoth),
     ]),
   ];
+  const skippedWith = new Map<string, string[]>();
+  for (const { build, ownTestsSkipped = [] } of repair.details ?? [])
+    for (const name of ownTestsSkipped)
+      skippedWith.set(name, [...(skippedWith.get(name) ?? []), asCode(build)]);
   const pictures = verdict.reasons.flatMap(({ where, pictures: both }) => {
     const [was, now] = both ? [pictureUrl(both.before), pictureUrl(both.after)] : [];
     return was && now ? [`| ${asCode(where)} | ![Before](${was}) | ![After](${now}) |`] : [];
@@ -218,6 +222,14 @@ export function describePullRequest(
       ...evidence.notShown.map((text) => `- ${text}`),
       ...shorten(
         silent.map((name) => `- What ${asCode(name)} tests: it fails before the repair as well.`),
+        TESTS_SHOWN,
+        "They are in the files of the run.",
+      ),
+      ...shorten(
+        [...skippedWith].map(
+          ([name, builds]) =>
+            `- What ${asCode(name)} tests: the repair adds or changes it, and it was skipped with ${builds.join(", ")}.`,
+        ),
         TESTS_SHOWN,
         "They are in the files of the run.",
       ),

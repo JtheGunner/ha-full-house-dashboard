@@ -100,6 +100,8 @@ export interface PartResult {
   failsWithBoth?: string[];
   /** The new and changed browser tests of the repair were run as they are now, and passed. */
   ownTestsPassed?: true;
+  /** Those of them that were skipped while they ran, so nothing is known about what they test. */
+  ownTestsSkipped?: string[];
 }
 
 /** What the second stage leaves for one base. */

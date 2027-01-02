@@ -92,6 +92,18 @@ describe("the pull request", () => {
     expect(body).toContain("`home.spec.ts › shows the rooms (desktop)`");
   });
 
+  it("names the tests of the repair that were skipped, with the versions", () => {
+    const ownTestsSkipped = ["new.spec.ts › shows the cellar (phone)"];
+    const details = ["2026.12.2", "2026.11.0"].map((build) => ({
+      ...{ ...REPAIR.details![0]!, build, ownTestsSkipped },
+    }));
+    const { body } = describePullRequest(VERDICT, CAUSE, { ...REPAIR, details }, DETAILS);
+    const [, notShown = ""] = body.split("## Not shown");
+    expect(notShown).toContain(
+      "- What `new.spec.ts › shows the cellar (phone)` tests: the repair adds or changes it, and it was skipped with `2026.12.2`, `2026.11.0`.",
+    );
+  });
+
   it("begins with what the owner decides by, and says that it waits for that", () => {
     const { body } = describePullRequest(VERDICT, CAUSE, REPAIR, DETAILS);
     const headings = [...body.matchAll(/^## (.*)$/gm)].map(([, heading]) => heading);

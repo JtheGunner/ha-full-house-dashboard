@@ -39,6 +39,7 @@ const CAUSE: Cause = { lastGood: GOOD, firstBad: BAD, commits: [], explanation: 
 
 const UNIT = "src/card.test.ts";
 const BROWSER = "test/e2e/home.spec.ts";
+const ADDED = "test/e2e/added.spec.ts";
 const SUPPORT = "test/e2e/support/server.ts";
 const FIXTURES = "test/e2e/support/fixtures.ts";
 /** A stand-in for the runners: a test passes when the source, or the setup, contains its text. */
@@ -499,6 +500,103 @@ describe("the tests as they were before decide", () => {
         const test = browserTest("shows the rooms");
         return {
           ...{ hasStarted: true, isOutside: false, skipped: [] },
+  describe("and what the repair adds to them is run as it is", () => {
+    const TITLES = { old: "shows the rooms", added: "shows the cellar" };
+    const added = (folder: string): void => write(folder, { [ADDED]: "// more tests" });
+    interface Ran {
+      hasRepair: boolean;
+      build: string;
+      filter: string[];
+    }
+    /** `say` tells how the added test ends; how often it was run as it is now comes first. */
+    const runnerWith = (
+      say: (run: number, ran: Ran) => "passed" | "failed" | "skipped" | "gone" | "late",
+    ) => {
+      const ran: Ran[] = [];
+      let own = 0;
+      const runner: RepairTarget["runner"] = {
+        list: async () => [browserTest(TITLES.old)],
+        run: async (folder, { id: build }, { filter = [] }) => {
+          const nothing = { passed: [], failures: [], skipped: [] };
+          const result = { ...nothing, hasStarted: true, isOutside: false };
+          if (!filter.includes(ADDED)) return { ...result, passed: [browserTest(TITLES.old)] };
+          const hasRepair = readFileSync(join(folder, "src/card.ts"), "utf8").includes("ha-new");
+          const one = { hasRepair, build, filter };
+          ran.push(one);
+          const test = { ...browserTest(TITLES.added), file: "added.spec.ts" };
+          const end = say(hasRepair ? (own += 1) : 0, one);
+          if (end === "late") return { ...result, hasStarted: false, isOutside: true };
+          // Another one of the same file, which always passes when all of it is run.
+          const passed = filter.includes("-g") ? [] : [{ ...test, title: "shows the attic" }];
+          return {
+            ...{ ...result, passed: end === "passed" ? [...passed, test] : passed },
+            skipped: end === "skipped" ? [test] : [],
+            failures: end === "failed" ? [{ ...test, message: "no cellar" }] : [],
+          };
+        },
+      };
+      return { runner, ran };
+    };
+    const NAME = `added.spec.ts › ${TITLES.added} (desktop)`;
+    const repairWithAdded = async (say: Parameters<typeof runnerWith>[0]) => {
+      const { runner, ran } = runnerWith(say);
+      const { result } = await repairWith([all(repaired, added)], {
+        target: { attempts: 1, hasUnitTests: false, runner },
+      });
+      return { result, ran };
+    };
+
+    it("again when one fails once, and only that one", async () => {
+      const { result, ran } = await repairWithAdded((run) => (run === 1 ? "failed" : "passed"));
+      expect(result.rejected).toBeUndefined();
+      expect(ran[0]!.filter).toEqual([ADDED]);
+      expect(ran[1]!.filter).toEqual([ADDED, "--project=desktop", "-g", TITLES.added]);
+      expect(ran.every(({ hasRepair }) => hasRepair)).toBe(true);
+      expect(ran).toHaveLength(4);
+    });
+
+    it("again when they could not begin", async () => {
+      const { result } = await repairWithAdded((run) => (run === 1 ? "late" : "passed"));
+      expect(result.rejected).toBeUndefined();
+    });
+
+    it.each(["failed", "skipped", "gone", "late"] as const)(
+      "and not passed when one fails and then is %s",
+      async (then) => {
+        const { result } = await repairWithAdded((run, { hasRepair }) => {
+          if (!hasRepair) return "gone";
+          return run % 2 ? "failed" : then;
+        });
+        expect(result.needsPerson).toBe(false);
+        expect(result.rejected).toContain("browser tests of the repair fail");
+        expect(result.rejected).toContain("no cellar");
+      },
+    );
+
+    it("but one that fails before the repair with both builds is left out and named", async () => {
+      const { result, ran } = await repairWithAdded(() => "failed");
+      expect(result.rejected).toBeUndefined();
+      expect(result.details!.map(({ failsWithBoth }) => failsWithBoth)).toEqual([
+        ...[[NAME], [NAME], [NAME]],
+      ]);
+      const before = ran.filter(({ hasRepair }) => !hasRepair).map(({ build }) => build);
+      expect(before.slice(0, 2)).toEqual([GOOD.id, BAD.id]);
+    });
+
+    it("and one that fails before the repair with one build alone is not", async () => {
+      const { result } = await repairWithAdded((_, { hasRepair, build }) =>
+        hasRepair || build === BAD.id ? "failed" : "passed",
+      );
+      expect(result.rejected).toContain("browser tests of the repair fail");
+    });
+
+    it("and one that was skipped is named", async () => {
+      const { result } = await repairWithAdded(() => "skipped");
+      expect(result.rejected).toBeUndefined();
+      expect(result.details![0]!.ownTestsSkipped).toEqual([NAME]);
+    });
+  });
+
           passed: isPassed ? [test] : [],
           failures: isPassed ? [] : [{ ...test, message: "no rooms" }],
         };
