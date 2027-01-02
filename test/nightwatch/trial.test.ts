@@ -24,7 +24,9 @@ describe("the workflow of the trial", () => {
 
   it("can reach no key, write nothing and start for nobody else", () => {
     const text = withoutComments(trial);
-    expect(text).not.toMatch(/secrets\b|environment:|: write(-all)?$|inherit|pull_request|schedule/m);
+    expect(text).not.toMatch(
+      /secrets\b|environment:|: write(-all)?$|inherit|pull_request|schedule/m,
+    );
     expect(text).toContain("\npermissions: {}\n");
     expect(/\non:\n((?: .*\n)+)/.exec(text)?.[1]).toBe(
       "  push:\n    branches: [trial/night-watch]\n  workflow_dispatch:\n",
