@@ -89,8 +89,11 @@ import type { PopupEditor } from "./editor/popup-editor";
 
 /** What opens the home, lets water or gas flow, or wakes everybody; never with one tap. */
 const ASKING_DOMAINS = ["lock", "valve", "siren", "alarm_control_panel"];
-/** Classes of what somebody does or where, and not of what is measured. */
-const IN_WORDS = ["", "enum", "timestamp", "date"];
+/** What a tag or a phone measures of the air or of itself, and nothing of who carries it. */
+const OF_NOBODY = [
+  ...["temperature", "humidity", "atmospheric_pressure"],
+  ...["data_size", "signal_strength", "voltage"],
+];
 /** Who opens one of these wants to read what it says, not to operate the device. */
 const WITHOUT_KEYS = ["update", "event"];
 
@@ -795,7 +798,7 @@ export class FullHousePopup extends LitElement {
     return (
       isHiddenValue(hass, discoveryFor(hass, this.dashboard), entityId) ||
       (this.secretsBeside(hass, entityId)(entityId) &&
-        IN_WORDS.includes(String(hass.states[entityId]?.attributes.device_class ?? "")))
+        !OF_NOBODY.includes(String(hass.states[entityId]?.attributes.device_class ?? "")))
     );
   }
 

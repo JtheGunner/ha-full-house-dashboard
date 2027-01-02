@@ -45874,10 +45874,12 @@ var $s = [
 	"siren",
 	"alarm_control_panel"
 ], Bc = [
-	"",
-	"enum",
-	"timestamp",
-	"date"
+	"temperature",
+	"humidity",
+	"atmospheric_pressure",
+	"data_size",
+	"signal_strength",
+	"voltage"
 ], Vc = ["update", "event"], Hc = (e, t) => y`<fh-key-controls .hass=${e} .entity=${t[0]} .keys=${t}></fh-key-controls>`, Uc = [
 	"controls",
 	"members",
@@ -46338,7 +46340,7 @@ var $s = [
       </div>`;
 	}
 	isKept(e, t) {
-		return kS(e, Y(e, this.dashboard), t) || this.secretsBeside(e, t)(t) && Bc.includes(String(e.states[t]?.attributes.device_class ?? ""));
+		return kS(e, Y(e, this.dashboard), t) || this.secretsBeside(e, t)(t) && !Bc.includes(String(e.states[t]?.attributes.device_class ?? ""));
 	}
 	entity(e, t) {
 		if (this.isKept(e, t)) {

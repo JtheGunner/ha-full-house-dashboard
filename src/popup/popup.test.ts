@@ -2125,6 +2125,27 @@ describe("the popup of a value that is kept to somebody", () => {
   });
 });
 
+describe("the popup of a value of a tag that somebody carries", () => {
+  const said = async (deviceClass: string): Promise<string> => {
+    const of = (id: string, attributes: Record<string, unknown>, state: string): FixtureEntity => ({
+      ...{ id, device: "tag", deviceName: "Tag", attributes, state },
+    });
+    const hass = fixtureHass({}, [
+      of("sensor.tag_value", { device_class: deviceClass, friendly_name: "Measured" }, "5"),
+      of("device_tracker.tag", { source_type: "gps" }, "home"),
+    ]);
+    const popup = await open(hass, { entityId: "sensor.tag_value" });
+    return everythingIn(popup.shadowRoot!);
+  };
+
+  it("says what it measures, and nothing of who carries it", async () => {
+    for (const harmless of ["temperature", "data_size"])
+      expect(await said(harmless)).toContain("Measured");
+    for (const kept of ["distance", "duration", "speed", "weight", "enum"])
+      expect(await said(kept)).not.toContain("Measured");
+  });
+});
+
 describe("the popup of a washing machine whose program is a list", () => {
   it("has no row that would stop it with one tap", async () => {
     const of = (id: string, more: Partial<FixtureEntity>): FixtureEntity => ({
