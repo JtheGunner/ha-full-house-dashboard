@@ -7,7 +7,9 @@ import {
   isTechnical,
   measuresAir,
   valueOf,
+  byWorth,
   type Entity,
+  type Offered,
 } from "./everyday-values";
 
 const entities = (list: FixtureEntity[]): Entity[] => {
@@ -60,6 +62,62 @@ describe("what a sensor tells", () => {
   });
 });
 
+describe("a meter", () => {
+  /** The leading one of several of the same kind, in whatever order they come. */
+  const first = (unit: string, deviceClass: string, keys: string[]): string => {
+    const all = keys.map((key) => sensor(key, unit, deviceClass));
+    const [lead, turned] = [all, [...all].reverse()].map((list) => [...list].sort(byWorth)[0]!);
+    expect(turned).toEqual(lead);
+    return lead!.words;
+  };
+
+  it.each([
+    ["the whole before a phase", "power", ["power_l1", "power", "power_l2"]],
+    [
+      "the use of the home before the battery",
+      "house_consumption",
+      ["battery_charge", "house_consumption"],
+    ],
+    [
+      "what the sun gives before what is given away",
+      "solar_power",
+      ["export_power", "solar_power"],
+    ],
+  ])("leads with %s", (_, lead, keys) => {
+    expect(first("W", "power", keys)).toBe(lead);
+  });
+
+  it.each([
+    ["today before the month", "energy_today", ["energy_month", "energy_today"]],
+    [
+      "the total before a tariff",
+      "total_consumption",
+      ["consumption_tariff_1", "total_consumption"],
+    ],
+    ["the import before the export", "energy_import", ["energy_export", "energy_import"]],
+  ])("counts %s", (_, lead, keys) => {
+    expect(first("kWh", "energy", keys)).toBe(lead);
+  });
+
+  it.each([
+    ["peak_power", "W", "power"],
+    ["average_demand", "W", "power"],
+    ["power_forecast", "W", "power"],
+    ["battery_capacity", "kWh", "energy"],
+  ])("does not show %s", (key, unit, deviceClass) => {
+    expect(valueOf(sensor(key, unit, deviceClass))).toBeUndefined();
+  });
+
+  it("knows the tariff named peak from the highest power", () => {
+    expect(valueOf(sensor("consumption_peak", "kWh", "energy"))).toBe("energy");
+  });
+
+  it("says in no words how its battery does, but whether it charges", () => {
+    expect(valueOf(sensor("battery_state", undefined, "enum"))).toBeUndefined();
+    expect(valueOf(sensor("battery_charging_state", undefined, "enum"))).toBe("status");
+  });
+});
+
 describe("a thermometer", () => {
   const air = sensor("temperature", "°C", "temperature");
   const power = sensor("power", "W", "power");
@@ -86,10 +144,11 @@ it("knows the switch of the device from one of its options", () => {
 });
 
 describe("the list of all that a device offers", () => {
-  const list = (items: FixtureEntity[]): string[] => {
+  const offered = (items: FixtureEntity[]): Offered => {
     const hass = fixtureHass({}, items);
     return everydayEntities(hass, Object.values(hass.entities));
   };
+  const list = (items: FixtureEntity[]): string[] => offered(items).listed;
   const ITEMS: FixtureEntity[] = [
     { id: "number.installer", key: "offset", category: "config" },
     { id: "sensor.chip", key: "chip_temperature", attributes: { device_class: "temperature" } },
@@ -124,5 +183,41 @@ describe("the list of all that a device offers", () => {
     const ids = list([...probes, { id: "switch.heater" }]);
     expect(ids).toHaveLength(16);
     expect(ids).toContain("switch.heater");
+  });
+
+  it("keeps the rest at hand, settings last, without what nobody can use", () => {
+    const probes = Array.from({ length: 20 }, (_, index) => ({
+      id: `sensor.probe_${index}`,
+      attributes: { device_class: "temperature" },
+    }));
+    const { listed, rest } = offered([
+      { id: "number.offset", key: "offset", category: "config" },
+      { id: "sensor.signal", key: "rssi", category: "diagnostic" },
+      ...probes,
+    ]);
+    expect(listed).toHaveLength(16);
+    expect(rest).toHaveLength(5);
+    expect(rest.at(-1)).toBe("number.offset");
+  });
+});
+
+describe("a value with an unusual unit or class", () => {
+  it.each([
+    ["water_flow", "L/s", "", "flow"],
+    ["intake", "m³/d", "", "flow"],
+    ["airflow", "%", "", "flow"],
+    ["radon", "Bq/m³", "", "pollutant"],
+    ["particles", "#/cm³", "", "pollutant"],
+    ["voc_index", "", "", "pollutant"],
+    ["tvoc", "ppb", "a_newer_class", "pollutant"],
+  ])("is known by the words or the unit: %s in %s", (key, unit, deviceClass, expected) => {
+    expect(valueOf(sensor(key, unit, deviceClass))).toBe(expected);
+  });
+
+  it.each([
+    ["dust_filter_life", "%", "supply"],
+    ["co2_factor", "kg/kWh", undefined],
+  ])("is not taken for the air: %s", (key, unit, expected) => {
+    expect(valueOf(sensor(key, unit, ""))).toBe(expected);
   });
 });

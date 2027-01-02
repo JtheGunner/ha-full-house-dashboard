@@ -1,10 +1,12 @@
-/** What the tile of Projects or Technology says, and the number in the bar. */
+/** What the tile of a field of life says, and the number in the bar. */
 import type { FieldTile } from "../discovery/field-topics";
+import type { Note } from "../discovery/notes";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import { stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import { dayText, type FieldLine } from "./field-pages";
+import { noteLines, noteNeeds } from "./notes";
 import { activeAt, plainLine, projectNeeds, sortedProjects } from "./projects";
 import type { Summary } from "./summary";
 import {
@@ -20,8 +22,9 @@ import {
 /** Everything on the page that needs the user; on a shared page, machines come first. */
 export const fieldNeeds = (
   hass: HomeAssistant,
-  { development, technology }: FieldTile,
+  { development, technology, notes }: FieldTile,
 ): FieldLine[] => [
+  ...(notes ? noteNeeds(hass, notes) : []),
   ...(technology ? technologyNeeds(hass, technology) : []),
   ...(development ? projectNeeds(hass, development) : []),
 ];
@@ -42,7 +45,8 @@ export function fieldSummary(
       }),
       isQuiet: false,
     };
-  const { development, technology } = tile;
+  const { development, technology, notes } = tile;
+  if (notes) return { ...notesText(hass, notes), isQuiet: true };
   const pieces = [
     ...(technology ? machinesText(hass, technology) : []),
     ...(development ? projectsText(hass, development, now) : []),
@@ -51,6 +55,17 @@ export function fieldSummary(
     figure: technology ? machinesFigure(hass, technology) : t(hass, "quiet"),
     line: (pieces.length === 0 && technology ? firstThing(hass, technology) : pieces).join(" · "),
     isQuiet: true,
+  };
+}
+
+/** The value that counts most, then whose it is and what the next one says. */
+function notesText(hass: HomeAssistant, notes: Note[]): { figure: string; line: string } {
+  const [first, second] = noteLines(hass, notes);
+  return {
+    figure: first ? stateText(hass, hass.states[first.entity]) : t(hass, "quiet"),
+    line: [first?.name, second && `${second.name}: ${second.text}`]
+      .filter((text) => text !== undefined)
+      .join(" · "),
   };
 }
 
@@ -123,11 +138,17 @@ const known = new WeakMap<FieldTile, Watched>();
 export function watchedOfField(tile: FieldTile): Watched {
   const cached = known.get(tile);
   if (cached) return cached;
-  const { development, technology } = tile;
+  const { development, technology, notes } = tile;
   const ids = (list: (string | undefined)[]): string[] => [
     ...new Set(list.flatMap((id) => id ?? [])),
   ];
   const needs = ids([
+    // The list and its popup have nothing else.
+    ...(notes?.flatMap(({ headline, entities, warnings }) => [
+      ...headline,
+      ...entities,
+      ...warnings,
+    ]) ?? []),
     ...(development?.projects.flatMap(
       ({ builds, critical, criticalFaults, pulls, faults, active }) => [
         ...builds,

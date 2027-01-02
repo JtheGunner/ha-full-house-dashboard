@@ -4,6 +4,7 @@
  */
 import { appliancePreset } from "./appliance-preset";
 import type { Fact } from "./inventory";
+import { trackedKindOf } from "./tracked";
 import { levelOf } from "./wear";
 import {
   namesComputer,
@@ -11,7 +12,9 @@ import {
   namesCooler,
   namesEnergyStore,
   namesHeating,
+  namesHousework,
   namesWearPart,
+  namesWork,
   programState,
   startsProgram,
   TIME_UNITS,
@@ -20,6 +23,7 @@ import {
 
 /** The entities of a machine, by what they say about its program. */
 export interface ProgramParts {
+  /** The time itself where the machine tells nothing else. */
   state: string;
   /** Says only whether it runs, for a state whose words are not known. */
   running?: string;
@@ -92,9 +96,10 @@ const knownWords = ({ options }: Fact): number =>
 function clarityOf({ domain, deviceClass, options }: Fact): "clear" | "vague" | undefined {
   if (domain !== "sensor" || deviceClass !== "enum") return undefined;
   const states = new Set(options.map(programState));
-  if (!states.has("running")) return undefined;
+  if (!states.has("running") && !options.some(namesWork)) return undefined;
   const hasBreak = (["finished", "paused", "waiting"] as const).some((state) => states.has(state));
-  if (hasBreak && options.some(startsProgram)) return "clear";
+  if (hasBreak && options.some((option) => startsProgram(option) || namesWork(option)))
+    return "clear";
   return hasBreak || states.has("off") ? "vague" : undefined;
 }
 
@@ -118,7 +123,7 @@ const isComputer = (facts: Fact[], state: Fact): boolean =>
   );
 
 /** What a machine has beside its state, whatever that is. */
-function partsBeside(facts: Fact[], state: Fact): Omit<ProgramParts, "state"> {
+function partsBeside(facts: Fact[], state?: Fact): Omit<ProgramParts, "state"> {
   // What is left of a filter is no remaining time of the program.
   const sensors = facts.filter(
     (fact) => fact.domain === "sensor" && fact !== state && !levelOf(fact),
@@ -155,8 +160,8 @@ const tellsTime = ({ remaining, end, progress }: Omit<ProgramParts, "state">): b
   Boolean(remaining ?? end ?? progress);
 
 /** Whether it can be started and stopped by buttons, and is no virtual machine or container. */
-function isOperated(facts: Fact[], state: Fact): boolean {
-  if (facts.some(({ key }) => namesComputer(key)) || state.options.some(namesComputer))
+function isOperated(facts: Fact[], state?: Fact): boolean {
+  if (facts.some(({ key }) => namesComputer(key)) || state?.options.some(namesComputer))
     return false;
   const buttons = facts.filter((fact) => fact.domain === "button" && isMain(fact));
   const has = (...words: string[]): boolean => buttons.some(hasWord(...words));
@@ -180,7 +185,75 @@ const hasNamelessTime = (facts: Fact[], state: Fact): boolean =>
 /** The machine that the entities of a device form, or nothing when they do not look like one. */
 export function programIn(facts: Fact[]): ProgramFound | undefined {
   if (facts.some(({ domain }) => CLEANING_DOMAINS.includes(domain))) return undefined;
-  return programByWords(facts) ?? programByRunning(facts);
+  return programByWords(facts) ?? programByRunning(facts) ?? programByTime(facts);
+}
+
+/** Many temperatures are those of an installation; an oven has one or two for each of its doors. */
+const MANY_TEMPERATURES = 6;
+const MANY_LASTING = 3;
+
+/** Whether it heats, cools or airs a building, however it words its state. */
+function isInstallation(facts: Fact[]): boolean {
+  const temperatures = facts.filter(({ deviceClass }) => deviceClass === "temperature");
+  const lasting = facts.filter(({ domain }) => LASTING_DOMAINS.includes(domain));
+  return (
+    temperatures.length >= MANY_TEMPERATURES ||
+    lasting.length >= MANY_LASTING ||
+    facts.some(({ key }) => namesHeating(key))
+  );
+}
+
+/** A fridge and an oven both have a door and a temperature to set. */
+const setsTemperature = (facts: Fact[]): boolean =>
+  facts.some(
+    ({ domain, deviceClass, unit }) =>
+      domain === "number" && (deviceClass === "temperature" || ["°C", "°F"].includes(unit)),
+  );
+
+const hasDoor = (facts: Fact[]): boolean =>
+  facts.some(
+    (fact) => fact.domain === "binary_sensor" && fact.deviceClass === "door" && isMain(fact),
+  );
+
+/** What is filled into a machine. What is used to print or to wipe the floor says nothing. */
+const hasSupply = (facts: Fact[]): boolean =>
+  facts.some(({ key }) => namesConsumable(key) && !NO_MACHINE_SUPPLY.test(key));
+const NO_MACHINE_SUPPLY =
+  /(^|_)(ink|toner|cartridge|paper|food|low_food|dust|dustbin|mop|floor)(_|$)/;
+
+/** A station or a stick that cleans the floor is a part of a robot or is carried around. */
+const cleansFloor = (facts: Fact[]): boolean =>
+  facts.some(({ key }) => /(^|_)(mop|dust|dustbin|brush)(_|$)/.test(key));
+
+/** What a device without known words for its state must not be: cold, charged, driven or a computer. */
+const isOtherDevice = (facts: Fact[]): boolean =>
+  facts.some(
+    (fact) =>
+      (LASTING_DOMAINS.includes(fact.domain) && isMain(fact)) ||
+      [...DATA_CLASSES, "battery"].includes(fact.deviceClass),
+  ) ||
+  isCooler(facts) ||
+  isInstallation(facts) ||
+  trackedKindOf(facts) !== undefined;
+
+const tellsTimeOfProgram = (fact: Fact): boolean =>
+  fact.domain === "sensor" && (isDuration(fact) || isTimestamp(fact)) && !!timeMeaning(fact.key);
+
+/** A machine that says only when it is done: what it has beside that tells that it is one. */
+function programByTime(facts: Fact[]): ProgramFound | undefined {
+  const main = facts.filter(isMain);
+  if (!main.some(tellsTimeOfProgram)) return undefined;
+  const isOther =
+    isOtherDevice(facts) || cleansFloor(facts) || main.some(({ domain }) => domain === "valve");
+  if (isOther) return undefined;
+  const parts = partsBeside(main);
+  const time = parts.remaining ?? parts.end;
+  if (!time) return undefined;
+  const isSure =
+    Boolean(parts.program ?? parts.phase) || isOperated(main) || hasDoor(main) || hasSupply(facts);
+  return isSure
+    ? { program: withExtras(facts, time, parts), isSure, isUnlikely: false }
+    : undefined;
 }
 
 function programByWords(facts: Fact[]): ProgramFound | undefined {
@@ -188,30 +261,43 @@ function programByWords(facts: Fact[]): ProgramFound | undefined {
   const state = clear ?? bestState(facts.filter((fact) => clarityOf(fact) === "vague"));
   if (!state) return undefined;
   const parts = partsBeside(facts, state);
-  const isLasting = facts.some((fact) => LASTING_DOMAINS.includes(fact.domain) && isMain(fact));
+  const lasting = facts.filter((fact) => LASTING_DOMAINS.includes(fact.domain) && isMain(fact));
   const hasProgram = Boolean(parts.program ?? parts.phase);
-  // A hood, a fridge, a heat pump or a car is running and waiting as well.
-  const isUnlikely =
-    isLasting ||
+  const works = state.options.some(namesWork);
+  const ends = state.options.some((option) => programState(option) === "finished");
+  // Of a fridge or an oven whose words say nothing more, nobody could tell which one it is.
+  const isNoOven = setsTemperature(facts) && !works;
+  // A hood, a fridge, a heat pump or a car is running and waiting as well, also for a known time.
+  const isOther =
+    // A dryer may have a fan, but it is done at some time.
+    lasting.some(({ domain }) => domain !== "fan" || !ends) ||
     isCooler(facts) ||
-    facts.some(({ key }) => namesHeating(key)) ||
-    isComputer(facts, state) ||
+    isInstallation(facts) ||
+    trackedKindOf(facts) !== undefined ||
     isRechargeable(facts, state);
+  const isUnlikely = isOther || lasting.length > 0 || isComputer(facts, state);
   const result = (isSure: boolean): ProgramFound => ({
-    program: withExtras(facts, state, parts),
+    program: withExtras(facts, state.id, parts),
     isSure,
-    isUnlikely,
+    // A word that is only guessed to be a work is no reason to ask.
+    isUnlikely: isUnlikely || (isNoOven && hasDoor(facts)) || !state.options.some(startsProgram),
   });
+  const isMachine =
+    !isUnlikely &&
+    (hasProgram ||
+      (hasDoor(facts) && (works || (ends && !isNoOven))) ||
+      (works && hasSupply(facts) && !cleansFloor(facts)) ||
+      (state.options.some(namesHousework) && !cleansFloor(facts)));
   if (!clear) {
     const hasBreak = state.options.some((option) =>
       ["finished", "paused"].includes(programState(option) ?? ""),
     );
-    const isSure = !isUnlikely && (hasProgram || (hasBreak && tellsTime(parts)));
+    const isSure = isMachine || (!isUnlikely && (hasBreak || works) && tellsTime(parts));
     return isSure ? result(true) : undefined;
   }
-  if (tellsTime(parts)) return result(true);
+  if (tellsTime(parts) && !isOther) return result(true);
   return result(
-    !isUnlikely && (hasProgram || isOperated(facts, state) || hasNamelessTime(facts, state)),
+    isMachine || (!isUnlikely && (isOperated(facts, state) || hasNamelessTime(facts, state))),
   );
 }
 
@@ -222,10 +308,6 @@ const isRechargeable = (facts: Fact[], { options }: Fact): boolean =>
 /** A machine whose state has no fixed words: it says that it runs, and when it is done. */
 function programByRunning(facts: Fact[]): ProgramFound | undefined {
   const main = facts.filter(isMain);
-  if (isCooler(facts) || main.some(({ domain }) => LASTING_DOMAINS.includes(domain)))
-    return undefined;
-  if (facts.some(({ deviceClass }) => [...DATA_CLASSES, "battery"].includes(deviceClass)))
-    return undefined;
   const running = main.filter(
     ({ domain, deviceClass }) => domain === "binary_sensor" && deviceClass === "running",
   );
@@ -242,13 +324,13 @@ function programByRunning(facts: Fact[]): ProgramFound | undefined {
   if (running.length > 1) return undefined;
   const [runs] = running;
   const state = told ?? runs;
-  if (!state) return undefined;
+  if (!state || isOtherDevice(facts)) return undefined;
   const parts = partsBeside(facts, state);
   const isSure =
     tellsTime(parts) &&
     Boolean(runs ?? parts.pause ?? parts.program ?? parts.phase ?? (parts.progress && parts.end));
   if (!isSure) return undefined;
-  const program = withExtras(facts, state, parts);
+  const program = withExtras(facts, state.id, parts);
   return {
     program: told && runs ? { ...program, running: runs.id } : program,
     isSure,
@@ -258,6 +340,6 @@ function programByRunning(facts: Fact[]): ProgramFound | undefined {
 
 const withExtras = (
   facts: Fact[],
-  state: Fact,
+  state: string,
   parts: Omit<ProgramParts, "state">,
-): ProgramParts => ({ state: state.id, ...parts, ...appliancePreset({ facts }) });
+): ProgramParts => ({ state, ...parts, ...appliancePreset({ facts }) });

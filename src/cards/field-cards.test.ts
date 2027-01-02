@@ -44,6 +44,25 @@ const MACHINES = [
   ...speedTest(),
 ];
 
+const service = (name: string, key: string, unit: string, device_class?: string) =>
+  device(name, `mystery_${name}`, [[key, 12, { unit_of_measurement: unit, device_class }]], {
+    service: true,
+  });
+const PRICES = service("prices", "current_price", "€/kWh");
+const NOTES = [
+  ...PRICES,
+  ...service("air", "pm25", "µg/m³", "pm25"),
+  ...device(
+    "storms",
+    "mystery_storms",
+    [["storm", "off", { device_class: "safety" }, "binary_sensor"]],
+    {
+      service: true,
+    },
+  ),
+];
+const GOOD_TO_KNOW = { topic: "good_to_know" };
+
 const at = (entities: FixtureEntity[], isAdmin = true, language = "en"): HomeAssistant => ({
   ...topicHass(entities, {}, language),
   user: { is_admin: isAdmin },
@@ -130,6 +149,18 @@ describe("fh-field-card", () => {
     expect((await tile({ hass, topics: { show_to_everyone: true } })).hidden).toBe(false);
   });
 
+  it("shows what is good to know to everybody, and opens the only note where there is no page", async () => {
+    const element = await tile({ hass: at(PRICES, false), ...GOOD_TO_KNOW });
+    expect(says(element)).toEqual(["Good to know", "12 €/kWh", "prices"]);
+    Object.assign(element, { hasPage: () => false });
+    element.requestUpdate();
+    await element.updateComplete;
+    find(element, "button").click();
+    const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    expect(textOf(find(popup, "header"))).toContain("Good to know");
+  });
+
   it("disappears when its topic is hidden or has nothing left", async () => {
     expect((await tile({ hass: at(PROJECTS), topics: { hide: ["development"] } })).hidden).toBe(
       true,
@@ -154,6 +185,27 @@ describe("fh-field-card", () => {
 });
 
 describe("fh-field-page-card", () => {
+  it("lists what is good to know by field, and above it what warns now", async () => {
+    const hass = at(NOTES, false);
+    const element = await page({ hass, ...GOOD_TO_KNOW });
+    expect(content(element)).toEqual([
+      "## Needs you",
+      "Nothing needs you",
+      "## Energy",
+      "prices: 12 €/kWh",
+      "## Environment",
+      "air: 12 µg/m³",
+      expect.stringMatching(/^storms: /),
+    ]);
+    await update(element, withState(hass, "binary_sensor.storms_storm", "on"));
+    expect(findAll(element, ".warning").map(textOf)).toHaveLength(1);
+    expect(content(element).slice(0, 2)).toEqual([
+      "## Needs you",
+      expect.stringMatching(/^storms: /),
+    ]);
+    expect(content(element)).toHaveLength(6);
+  });
+
   it("keeps a warning legible on own colours", async () => {
     const entities = [
       ...host("main"),

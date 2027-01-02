@@ -1,4 +1,4 @@
-import { PAGE_FIELDS, type FullHouseConfig, type PageField } from "../config";
+import { PAGE_FIELDS, type FullHouseConfig, type PageField, type TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import { isClear, type Field, type Fields } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
@@ -233,7 +233,7 @@ export function fieldText(
   return source !== undefined && name ? `${nameOfField(hass, config, name)} · ${text}` : text;
 }
 
-const isPageField = (name: FieldName | undefined): name is PageField =>
+export const isPageField = (name: FieldName | TopicName | undefined): name is PageField =>
   PAGE_FIELDS.some((field) => field === name);
 
 /** A field has the name of its page, which the user can choose. */

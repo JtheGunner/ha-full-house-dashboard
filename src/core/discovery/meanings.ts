@@ -2,7 +2,7 @@
  * What a single sensor is about, told by class, unit and the integration's key. What no rule
  * fits has no meaning and is never guessed.
  */
-import type { Fact } from "./inventory";
+import type { Fact, Thing } from "./inventory";
 import { TIME_UNITS } from "./words";
 
 export const FIELD_NAMES = [
@@ -69,6 +69,13 @@ const isFault = (fact: Fact): boolean =>
 
 /** A price for energy: the currency is any, but the carbon of a unit is no price. */
 const isPriceOfEnergy = ({ unit }: Fact): boolean => /^(?!g|kg)[^\s/]+\/[kM]?Wh$/.test(unit);
+
+const SOLAR = ["solar", "production", "pv", "photovoltaic", "photovoltaics"];
+/** Whether it tells what the sun gives, which no socket or lamp does of itself. */
+export const isOfSolar = ({ deviceClass, key, category }: Fact): boolean =>
+  !category &&
+  ["energy", "power"].includes(deviceClass) &&
+  key.split("_").some((word) => SOLAR.includes(word));
 
 const hasAny = (words: ReadonlySet<string>, ...wanted: string[]): boolean =>
   wanted.some((word) => words.has(word));
@@ -143,7 +150,7 @@ const RULES: Rule[] = [
     fits: (fact, words) =>
       ["energy", "power"].includes(fact.deviceClass) &&
       !ENERGY_OF_FOOD.includes(fact.unit) &&
-      hasAny(words, "grid", "import", "export", "solar", "production", "tariff"),
+      hasAny(words, "grid", "import", "export", "tariff", ...SOLAR),
   },
   { field: "energy", name: "price", fits: isPriceOfEnergy },
   { field: "energy", name: "power", fits: (fact) => fact.deviceClass === "power" },
@@ -238,8 +245,16 @@ const SERVICE_RULES: ServiceRule[] = [
   },
   {
     field: "environment",
+    name: "warning",
+    fits: ({ deviceClass, unit, options }, words) =>
+      hasAny(words, "warning", "warnings") && !deviceClass && !unit && options.length === 0,
+  },
+  {
+    field: "environment",
     name: "water_level",
-    fits: ({ unit }, words) => words.has("water") && words.has("level") && LENGTHS.includes(unit),
+    fits: ({ unit }, words) =>
+      ((words.has("water") && words.has("level")) || words.has("clearance")) &&
+      LENGTHS.includes(unit),
   },
   {
     field: "environment",
@@ -262,7 +277,7 @@ const SERVICE_RULES: ServiceRule[] = [
   },
 ];
 
-export function meaningOfService(fact: Fact, all: readonly Fact[]): Meaning | undefined {
+function meaningOfService(fact: Fact, all: readonly Fact[]): Meaning | undefined {
   if (fact.category) return undefined;
   const words = new Set(fact.key.split("_"));
   const rule = SERVICE_RULES.find(
@@ -270,6 +285,13 @@ export function meaningOfService(fact: Fact, all: readonly Fact[]): Meaning | un
   );
   return rule && { field: rule.field, name: rule.name };
 }
+
+/** The meaning of what a device or a service tells; a service can mean more by the same words. */
+export const meaningIn = (
+  { isService, facts }: Pick<Thing, "isService" | "facts">,
+  fact: Fact,
+): Meaning | undefined =>
+  (isService ? meaningOfService(fact, facts) : undefined) ?? meaningOf(fact);
 
 export function meaningOf(fact: Fact): Meaning | undefined {
   // Settings and diagnostics say nothing about the home, except that something is wrong.

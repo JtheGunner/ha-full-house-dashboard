@@ -18,7 +18,7 @@ import { discoveryOf } from "../discovery/discovery";
 import type { FieldTile } from "../discovery/field-topics";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
-import { maySeeFieldTopics, nameOfFieldTopic } from "./field-pages";
+import { maySeeFieldTopic, nameOfFieldTopic } from "./field-pages";
 import { fieldNeeds, fieldSummary, watchedOfField } from "./field-summary";
 import { projectFigures, projectLine, sortedProjects, sourcesOf } from "./projects";
 import { connectionFigures, serverLines, serviceLines, storageLines } from "./technology";
@@ -488,7 +488,9 @@ describe("who sees the pages", () => {
     [false, false, false],
   ])("administrator %j, for everybody %j: %j", (is_admin, show_to_everyone, expected) => {
     const hass = { ...topicHass([]), user: { is_admin } };
-    expect(maySeeFieldTopics(hass, { ...CONFIG, topics: { show_to_everyone } })).toBe(expected);
+    expect(maySeeFieldTopic(hass, { ...CONFIG, topics: { show_to_everyone } }, "technology")).toBe(
+      expected,
+    );
   });
 });
 

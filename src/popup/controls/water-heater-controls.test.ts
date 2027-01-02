@@ -71,6 +71,36 @@ describe("fh-water-heater-controls", () => {
     ]);
   });
 
+  describe("while it is off", () => {
+    const { TARGET, MODE } = WATER_HEATER;
+    const off = (attributes: object): ReturnType<typeof controls> =>
+      controls(boiler(attributes, "off"));
+
+    it("leaves the target alone where a switch or a mode turns it on", async () => {
+      const bySwitch = await off({});
+      expect(find<FullHouseDial>(bySwitch.element, "fh-dial").disabled).toBe(true);
+      const byMode = await off({ supported_features: TARGET | MODE });
+      expect(find<FullHouseDial>(byMode.element, "fh-dial").disabled).toBe(true);
+      expect(findAll(byMode.element, "select")).toHaveLength(1);
+    });
+
+    it("offers a single mode as a button", async () => {
+      const { element, calls } = await off({
+        supported_features: TARGET | MODE,
+        operation_list: ["eco"],
+      });
+      press(element, "eco");
+      expect(sent(calls)).toEqual([["set_operation_mode", { operation_mode: "eco" }]]);
+    });
+
+    it("lets the target be set where nothing else turns it on", async () => {
+      const { element, calls } = await off({ supported_features: TARGET });
+      expect(find<FullHouseDial>(element, "fh-dial").disabled).toBe(false);
+      press(element, "Target temperature: Warmer");
+      expect(sent(calls)).toEqual([["set_temperature", { temperature: 56 }]]);
+    });
+  });
+
   it("ends the away mode", async () => {
     const { element, calls } = await controls(boiler({ away_mode: "on" }));
     const away = find(element, 'button[aria-label="Away mode"]');

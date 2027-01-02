@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import { deviceSwitch } from "../components/switch";
 import { accentStyle, deviceColor, isLight } from "../core/accent";
 import { pairToggle, runTap, type CardAction } from "../core/card-actions";
+import { entityIdOf } from "../core/config";
 import { EveryMinute } from "../core/every-minute";
 import { checkOptions, colorText, requireOption } from "../core/card-options";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
@@ -10,6 +11,7 @@ import { adjustLight, type ShownState } from "../core/light-pairs";
 import { friendlyName, nameInRoom, nameOfDevice } from "../core/names";
 import { scaleOf, stepFrom } from "../core/number-scale";
 import { PendingValues } from "../core/pending";
+import { keysOf, lastPressed } from "../core/keys";
 import { asksToPress } from "../core/press";
 import { robotAction } from "../core/robot-action";
 import { roomGroups } from "../core/room-groups";
@@ -241,7 +243,19 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   protected override watched(hass: HomeAssistant): string[] {
     if (!this.config) return [];
     const { entity } = this.config;
-    return [entity, ...(this.readings(hass, entity) ?? [])];
+    return [entity, ...(this.readings(hass, entity) ?? []), ...this.keys(hass)];
+  }
+
+  /** A device that one can only set up is no thing to operate in passing; its popup has all of it. */
+  private isSetUp(hass: HomeAssistant, entity: string): boolean {
+    return !!this.readings(hass, entity) && hass.entities[entity]?.entity_category === "config";
+  }
+
+  /** The keys of a remote control for which this card stands; they are side by side in its popup. */
+  private keys(hass: HomeAssistant): string[] {
+    const { entity } = this.config!;
+    if (domainOf(entity) !== "button" || !this.readings(hass, entity)) return [];
+    return keysOf(hass, entity, this.dashboard.hide?.map(entityIdOf));
   }
 
   /** All values of a device that this card stands for, such as those of an air sensor. */
@@ -274,14 +288,15 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const isPill = this.pill === true;
     const surface = `surface ${missing ? "missing" : ""} ${isActive(state) ? "on" : ""}`;
     const control =
-      isPill || missing || !state || config.hide_control
+      isPill || missing || !state || config.hide_control || this.isSetUp(hass, config.entity)
         ? nothing
         : this.control(hass, state, name);
     const isShownBelow = control !== nothing && SHOWN_BY_CONTROL.includes(domainOf(config.entity));
+    const last = lastPressed(hass, this.keys(hass));
     const label = isShownBelow
       ? ""
       : readings
-        ? readingsText(hass, readings)
+        ? readingsText(hass, last ? [last] : readings)
         : stateText(hass, state);
     return html`<div class=${surface} style=${accent}>
       <span class="icon"><ha-icon .icon=${config.icon || lookOf(state).icon}></ha-icon></span>
@@ -390,7 +405,9 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       case "button":
       case "input_button":
         // What cannot be undone asks first, in the popup.
-        return asksToPress(hass, state) ? nothing : this.press(t(hass, "press"), name, "press");
+        return asksToPress(hass, state) || this.keys(hass).length > 0
+          ? nothing
+          : this.press(t(hass, "press"), name, "press");
       case "scene":
         return this.press(t(hass, "activate"), name, "turn_on");
       case "select":

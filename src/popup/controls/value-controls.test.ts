@@ -88,7 +88,8 @@ describe("fh-button-controls", () => {
     { attributes: { device_class: "restart" } },
     { attributes: { device_class: "update" } },
     { key: "factory_reset" },
-    { id: "button.gate_open" },
+    { id: "button.gate_open", key: "gate" },
+    { id: "button.tor_auf" },
   ])("asks first: %o", async (entity) => {
     const { element, calls } = await controls("fh-button-controls", {
       id: "button.a",
@@ -103,7 +104,10 @@ describe("fh-button-controls", () => {
   });
 
   it("takes no word for a part of another", async () => {
-    const { element, calls } = await controls("fh-button-controls", { id: "button.preset_next" });
+    const { element, calls } = await controls("fh-button-controls", {
+      id: "button.preset_next",
+      key: "preset_next",
+    });
     await tap(element, 0);
     expect(calls).toHaveLength(1);
   });

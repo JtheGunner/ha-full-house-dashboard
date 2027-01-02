@@ -12,9 +12,10 @@ import {
   FIELD_NAMES,
   isAboutMedia,
   isEveryday,
+  isOfSolar,
   isTechnical,
+  meaningIn,
   meaningOf,
-  meaningOfService,
   speaksOfHealth,
   type FieldName,
   type Meaning,
@@ -166,7 +167,7 @@ const BESIDE_POWER = ["volume_storage", "volume", "volume_flow_rate", "ph", "pre
 const PERSONAL: FieldName[] = ["activity", "health"];
 const SHARED = FIELD_NAMES.filter((name) => !PERSONAL.includes(name));
 const CLEAR: FieldName[] = ["activity", "technology", "development"];
-/** Whether a field gets its place without a question. */
+/** Whether a field always gets its place without a question. Others do if their sources are clear. */
 export const isClear = (name: FieldName): boolean => CLEAR.includes(name);
 /** What one operates, which rooms and other cards have a use for. */
 const OPERATED_DOMAINS = [...LEADING_DOMAINS, "switch"];
@@ -204,7 +205,28 @@ export function findFields(context: FieldContext): Fields {
 
   // Before the diagnostics are added, so that these change nothing for what is offered.
   const candidates = candidatesOf(context, surveyed, claims);
+  const clear = new Set<FieldName>();
+  for (const name of SHARED) {
+    const all = (claims.get(name) ?? []).filter((claim) => !claim.chosen);
+    const sure = all.filter((claim) => isSure(name, claim, switching));
+    if (sure.length === 0) continue;
+    clear.add(name);
+    // The user decided about the field as a whole, or each of the others is a question of its own.
+    if (name !== "environment" || topics?.fields?.[name]) continue;
+    const unsure = all.filter((claim) => !sure.includes(claim));
+    claims.set(
+      name,
+      claims.get(name)!.filter((claim) => !unsure.includes(claim)),
+    );
+    candidates.push(
+      ...unsure.map(({ group, readings: own }) =>
+        sourceOf(group.id, own, faultsOf(own, faults), privateThings),
+      ),
+    );
+  }
   for (const claim of energeticClaims(surveyed, claims)) addTo(claims, "energy", claim);
+  if (claims.get("energy")?.some((claim) => isSure("energy", claim, switching)))
+    clear.add("energy");
   for (const claim of technicalClaims(context, surveyed, claims))
     addTo(claims, "technology", claim);
   addKeeping(surveyed, claims);
@@ -231,7 +253,7 @@ export function findFields(context: FieldContext): Fields {
     );
     return {
       name,
-      status: statusOf(name, topics?.fields?.[name], byHand.length > 0),
+      status: statusOf(topics?.fields?.[name], isClear(name) || clear.has(name), byHand.length > 0),
       isPrivate: name === "health",
       isNew: claimed.some(({ group }) =>
         belongsTo(name, { ...group, readings: group.readings.filter(isUnshown) }, unshownHome),
@@ -399,14 +421,23 @@ export const entitiesOf = ({ values, faults }: Source): string[] => [
   ...faults,
 ];
 
+/**
+ * What belongs to a field without any doubt: a service tells of the air outside, while a device
+ * without an area may stand in a room, and a few sockets do not say what the home uses.
+ */
+const isSure = (name: FieldName, { readings }: Claim, switching: ReadonlySet<Thing>): boolean =>
+  name === "media" ||
+  (name === "environment" && readings.every(({ thing }) => thing.isService)) ||
+  (name === "energy" && readings.some((reading) => tellsOfHome(reading, switching)));
+
 function statusOf(
-  name: FieldName,
   choice: FieldChoice | undefined,
+  isKnown: boolean,
   hasSourceByHand: boolean,
 ): Field["status"] {
   if (choice === "leave_out" && !hasSourceByHand) return "left_out";
   if (choice) return "accepted";
-  if (isClear(name)) return "clear";
+  if (isKnown) return "clear";
   return hasSourceByHand ? "accepted" : "open";
 }
 
@@ -491,9 +522,6 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
     privateThings,
   };
 }
-
-const meaningIn = ({ isService, facts }: Thing, fact: Fact): Meaning | undefined =>
-  (isService ? meaningOfService(fact, facts) : undefined) ?? meaningOf(fact);
 
 /** What a router, a watched address or the backup says. */
 function keepingOf(thing: Thing): Reading[] {
@@ -667,8 +695,9 @@ function measuresEnergy(readings: Reading[], switching: ReadonlySet<Thing>): boo
   );
 }
 
-const tellsOfHome = ({ meaning, thing }: Reading, switching: ReadonlySet<Thing>): boolean =>
-  !switching.has(thing) && (["grid", "price"].includes(meaning) || thing.isService);
+const tellsOfHome = ({ meaning, thing, fact }: Reading, switching: ReadonlySet<Thing>): boolean =>
+  isOfSolar(fact) ||
+  (!switching.has(thing) && (["grid", "price"].includes(meaning) || thing.isService));
 
 const ofField = (name: FieldName, readings: Reading[]): Reading[] =>
   readings.filter(({ field }) => field === name);

@@ -19,6 +19,7 @@ import {
   type Entity,
 } from "./everyday-values";
 import { isOnlySetting, mainValues, readingsBesideAir, readingsOfDevice } from "./room-readings";
+import { isOfTechnology, readingsOfService } from "./service-readings";
 import { reportedState } from "./state";
 import { ROOM_COLORS } from "./tokens";
 import type { HassArea, HassEntityRegistryEntry, HomeAssistant } from "./types";
@@ -227,6 +228,8 @@ export function looseKinds(
     covers: sortedOf(known, "cover"),
     media: sortedOf(known, "media_player"),
     devices: known.filter((id) => DEVICE_DOMAINS.includes(domainOf(id))),
+    // Only vehicles are led by a value there.
+    readings: known.filter((id) => ["sensor", "binary_sensor"].includes(domainOf(id))),
   });
 }
 
@@ -276,10 +279,11 @@ class HomeBuilder {
     const isLamp = (id: string): boolean => lights.has(id) && !this.screens.has(id);
     const lightPairs = activePairs(this.hass, this.config, isLamp);
     const leftOut = entityIdSet(this.config.topics?.leave_out);
+    const rooms = this.rooms(this.byArea(main), this.byArea(known), lightPairs);
     return {
-      rooms: this.rooms(this.byArea(main), this.byArea(known), lightPairs),
+      rooms,
       lightPairs,
-      readings: this.readingsByLead,
+      readings: { ...this.looseVehicles(), ...this.readingsByLead },
       batteries: this.batteries(known),
       problems: main
         .map((entry) => entry.entity_id)
@@ -287,6 +291,16 @@ class HomeBuilder {
         .filter((id) => DANGER_CLASSES.includes(this.classOf(id)) && !leftOut.has(id)),
       weather: this.weather(main),
     };
+  }
+
+  /** The values of vehicles by the leading one, also of those that no room shows. */
+  private looseVehicles(): Record<string, string[]> {
+    return Object.fromEntries(
+      [...this.byDevice.values()].flatMap(([entry]) => {
+        const appliance = entry && this.applianceWith(entry.entity_id);
+        return appliance?.kind === "vehicle" ? [[appliance.values[0]!, appliance.values]] : [];
+      }),
+    );
   }
 
   private byArea(entries: HassEntityRegistryEntry[]): Map<string, string[]> {
@@ -325,10 +339,12 @@ class HomeBuilder {
   /** An area without anything that belongs to a real room, such as one for online services, is none. */
   private room(
     areaId: string,
-    ids: string[],
+    all: string[],
     known: string[],
     allPairs: LightPairs,
   ): Omit<Room, "color"> | undefined {
+    // The air conditioning, the doors and the lock of a vehicle are in the popup of its one card.
+    const ids = all.filter((id) => this.applianceWith(id)?.kind !== "vehicle");
     const area = this.hass.areas[areaId]!;
     const of = (domain: string): string[] => sortedOf(ids, domain);
     const own = this.config.rooms?.[areaId];
@@ -401,18 +417,22 @@ class HomeBuilder {
     for (const id of ids) {
       const device = deviceOf(id);
       const isShown = saysAll(kinds.get(device)) && !this.applianceWith(id);
-      if (isShown || this.hass.devices[device]?.entry_type === "service") continue;
+      if (isShown) continue;
       const list = things.get(device);
       const entry = this.hass.entities[id]!;
       if (list) list.push(entry);
       else things.set(device, [entry]);
     }
     return [...things].flatMap(([device, entries]) => {
-      const values =
-        this.applianceWith(entries[0]!.entity_id)?.values ??
-        this.valuesBeside(entries, kinds.get(device), inHead.has(device));
+      const isService = this.hass.devices[device]?.entry_type === "service";
+      if (isService && (kinds.has(device) || inHead.has(device))) return [];
+      const appliance = this.applianceWith(entries[0]!.entity_id)?.values;
+      const values = isService
+        ? readingsOfService(this.hass, entries, this.config.topics)
+        : (appliance ?? this.valuesBeside(entries, kinds.get(device), inHead.has(device)));
       const [lead] = values;
       if (lead === undefined) return [];
+      if (!isService && !appliance && isOfTechnology(this.hass, entries)) return [];
       this.readingsByLead[lead] = values;
       return [lead];
     });

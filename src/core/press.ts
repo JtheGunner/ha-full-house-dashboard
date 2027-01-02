@@ -7,12 +7,19 @@ const ASKING_CLASSES = ["restart", "update"];
 const ASKING_WORDS =
   /(^|_)(reset|factory|erase|delete|clear|remove|wipe|format|restart|reboot|shut_?down|power_?off|unlock|open|unpair|calibrate|calibration)(_|$)/;
 
-/** Whether a button does something that one tap must not do by accident. */
+/**
+ * Whether a button does something that one tap must not do by accident. Where neither a class nor a
+ * key of the integration says what it does, only its name could, in any language; it may open a
+ * gate, so it asks as well. A helper never has either, and who made it wants it pressed.
+ */
 export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolean {
   const { entity_id: id } = state;
-  const keys = [hass.entities[id]?.translation_key, id.slice(domainOf(id).length + 1)];
+  const key = hass.entities[id]?.translation_key;
+  const { device_class: deviceClass } = state.attributes;
+  const keys = [key, id.slice(domainOf(id).length + 1)];
   return (
-    ASKING_CLASSES.includes(String(state.attributes.device_class)) ||
+    (domainOf(id) === "button" && !key && !deviceClass) ||
+    ASKING_CLASSES.includes(String(deviceClass)) ||
     keys.some((key) => key !== undefined && ASKING_WORDS.test(key))
   );
 }

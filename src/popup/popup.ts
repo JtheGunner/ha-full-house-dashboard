@@ -9,7 +9,9 @@ import {
   warningStyle,
 } from "../core/accent";
 import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
-import { everydayEntities } from "../core/everyday-values";
+import { everydayEntities, type Offered } from "../core/everyday-values";
+import { keysOf, lastPressed } from "../core/keys";
+import { trackedDevice } from "../core/discovery/appliance";
 import { discoveryFor, EMPTY_CONFIG, homeOf } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
 import { deviceSwitch } from "../components/switch";
@@ -54,6 +56,17 @@ import { datesOfEvent } from "../core/topics/calendar-days";
 import { watchEvents } from "../core/topics/event-store";
 import type { CalendarEvent } from "../core/topics/events";
 import { dangersAmong, hintsOf } from "../core/topics/hints";
+import {
+  COMPANION_ICONS,
+  companionLines,
+  companionText,
+  companionWith,
+  everybodyIn,
+  hidesPlace,
+  peopleLines,
+  shownPersons,
+  sourcesToCheck,
+} from "../core/topics/presence";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
 import { dangerTellers } from "../core/topics/security";
@@ -63,6 +76,7 @@ import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { asksToPress } from "../core/press";
 import { Subscription } from "../cards/subscription";
+import { PresenceCheck } from "../cards/presence-check";
 import { ReportWatch } from "../cards/report-watch";
 import { takeDetailsRequest } from "./embedded-card";
 import { BackButton } from "./back-button";
@@ -84,6 +98,9 @@ function isRiskyButton(hass: HomeAssistant, id: string): boolean {
   );
 }
 
+const keyPad = (hass: HomeAssistant, keys: string[]): TemplateResult =>
+  html`<fh-key-controls .hass=${hass} .entity=${keys[0]!} .keys=${keys}></fh-key-controls>`;
+
 /** The sections with something to press or to set. */
 const OPERATING: PopupSection[] = ["controls", "members", "upkeep"];
 
@@ -93,6 +110,7 @@ export class FullHousePopup extends LitElement {
     hass: { attribute: false },
     stack: { state: true },
     isEditing: { state: true },
+    showingAll: { state: true },
   };
 
   static override styles = [
@@ -212,6 +230,8 @@ export class FullHousePopup extends LitElement {
   declare hass: HomeAssistant | undefined;
   declare stack: PopupTarget[];
   declare isEditing: boolean;
+  /** The entities in whose popups everything of the device is shown. */
+  declare showingAll: string[];
 
   private dashboard: FullHouseConfig = EMPTY_CONFIG;
   private readonly backButton = new BackButton(() => this.goBack());
@@ -232,6 +252,13 @@ export class FullHousePopup extends LitElement {
   private readonly hints = new ListedHints();
   /** For the next event of the moment area. */
   private readonly events = new Subscription(this, watchEvents, (hass) => this.calendars(hass));
+  /** Only for the list of people, which says where each of them is. */
+  private readonly presence = new PresenceCheck(this, (hass) => {
+    const target = this.stack.at(-1);
+    return target && "people" in target
+      ? sourcesToCheck(shownPersons(discoveryFor(hass, this.dashboard)))
+      : [];
+  });
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
   private readonly lampValues = new LampValueUpdates(
@@ -243,6 +270,7 @@ export class FullHousePopup extends LitElement {
     super();
     this.stack = [];
     this.isEditing = false;
+    this.showingAll = [];
     // The times of the moment area change without a new state.
     new EveryMinute(this);
     new ReportWatch(this, (hass) =>
@@ -377,6 +405,7 @@ export class FullHousePopup extends LitElement {
   private view(hass: HomeAssistant, target: PopupTarget): TemplateResult {
     if ("entityId" in target) return this.entity(hass, shownId(this.home(hass), target.entityId));
     if ("hints" in target) return this.allHints(hass);
+    if ("people" in target) return this.people(hass);
     if ("event" in target) return this.event(hass, target.event);
     if ("readings" in target) return this.told(hass, target);
     return "moment" in target ? this.moment(hass, target) : this.list(hass, target);
@@ -387,7 +416,13 @@ export class FullHousePopup extends LitElement {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
     // The moment area and an event stand for no device, and what one tells is never "on".
-    if (isPlain(style) || "moment" in target || "event" in target || "readings" in target)
+    if (
+      isPlain(style) ||
+      "moment" in target ||
+      "event" in target ||
+      "readings" in target ||
+      "people" in target
+    )
       return "";
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], style, mode, {
@@ -537,6 +572,28 @@ export class FullHousePopup extends LitElement {
       </div>`;
   }
 
+  /** Where everybody is, and below them the vehicles and animals. */
+  private people(hass: HomeAssistant): TemplateResult {
+    const discovery = discoveryFor(hass, this.dashboard);
+    const everyone = everybodyIn(hass, discovery, this.presence.checks);
+    const circle = html`<span class="circle">
+      <ha-icon icon="mdi:account-multiple-outline"></ha-icon>
+    </span>`;
+    return html`${this.header(hass, t(hass, "people"), "", circle)}
+      <div class="body">
+        <fh-reading-list
+          .hass=${hass}
+          .lines=${[...peopleLines(hass, everyone), ...companionLines(hass, discovery)]}
+          .open=${(entityId: string) => this.openEntity(entityId, false)}
+        ></fh-reading-list>
+      </div>`;
+  }
+
+  /** Whether everybody in the home would read here where a vehicle or an animal is. */
+  private hidesPlace(hass: HomeAssistant, entityId: string): boolean {
+    return hidesPlace(hass, discoveryFor(hass, this.dashboard), entityId);
+  }
+
   /** The calendars to ask: only those of a shown moment area that names the next event. */
   private calendars(hass: HomeAssistant): string[] | undefined {
     const target = this.stack[this.stack.length - 1];
@@ -623,7 +680,8 @@ export class FullHousePopup extends LitElement {
     const isOneDevice = new Set(readings.map((id) => hass.entities[id]?.device_id)).size === 1;
     const more = isOneDevice && first ? deviceEntities(hass, first, this.dashboard.hide) : [];
     const ids = new Set([...readings, ...more.filter(onlyTells)]);
-    const lines = [...ids].map((entity) => ({
+    const told = [...ids].filter((id) => !this.hidesPlace(hass, id));
+    const lines = told.map((entity) => ({
       entity,
       name: isOneDevice ? nameOnDevice(hass, entity) : nameOfDevice(hass, entity),
       text: stateText(hass, hass.states[entity]),
@@ -696,19 +754,31 @@ export class FullHousePopup extends LitElement {
     const view = machine && machineOf(hass, machine, now);
     const partsOnly = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
     const isOn = machine ? isBusy(hass, machine, now) : !partsOnly && isActive(state);
-    const icon = partsOnly ? iconOfParts(state) : (view?.icon ?? this.iconOf(hass, state));
+    const companion = companionWith(hass, discoveryFor(hass, this.dashboard), entityId);
+    const isCompanion = companion?.id === entityId;
+    const icon = isCompanion
+      ? COMPANION_ICONS[companion.kind]
+      : partsOnly
+        ? iconOfParts(state)
+        : (view?.icon ?? this.iconOf(hass, state));
     const circle = html`<span class="circle ${isOn ? "active" : ""}">
       <ha-icon .icon=${popup.icon ?? icon}></ha-icon>
     </span>`;
     const room = roomOf(hass, this.home(hass), entityId)?.name;
-    const name = partsOnly
-      ? nameOfDevice(hass, entityId)
-      : (view?.name ?? friendlyName(state, entityId));
+    const keys = this.keys(hass, entityId);
+    const isPad = keys.includes(entityId);
+    const name =
+      partsOnly || isPad || isCompanion
+        ? nameOfDevice(hass, entityId)
+        : (view?.name ?? friendlyName(state, entityId));
     const title = popup.title ?? nameInRoom(name, room);
     // The level of one part says nothing about the device.
-    const stateId = partsOnly ? partsOnly.state : entityId;
-    const stated = stateId && stateText(hass, this.stateOf(hass, stateId));
-    const labelWith = (text: string | undefined): string =>
+    const stateId = partsOnly ? partsOnly.state : isPad ? lastPressed(hass, keys) : entityId;
+    const isPlace = this.hidesPlace(hass, entityId);
+    const stated = isPlace
+      ? domainOf(entityId) === "device_tracker" && companionText(hass, entityId)
+      : stateId && stateText(hass, this.stateOf(hass, stateId));
+    const labelWith = (text: string | false | undefined): string =>
       [room, text].filter(Boolean).join(" · ");
     const longest = state?.lamp && labelWith(t(hass, "lamp_not_reachable"));
     const sections = this.sections(hass, entityId, popup.sections);
@@ -731,7 +801,10 @@ export class FullHousePopup extends LitElement {
               </button>`
             : nothing
         }
-        ${this.detailsButton(hass, entityId)}
+        ${
+          // Home Assistant's own dialog has a map.
+          this.hidesPlace(hass, entityId) ? nothing : this.detailsButton(hass, entityId)
+        }
       </div>`;
   }
 
@@ -788,38 +861,11 @@ export class FullHousePopup extends LitElement {
           )
         : nothing;
     if (section === "device") {
-      const others = this.others(hass, entityId, all);
-      const isKnown = presetOf(hass, entityId, this.dashboard.hide) !== undefined;
-      // Home Assistant's own row would unlock, or switch a machine off, with one tap; our card leads
-      // to the popup, which asks. Its row for a secret text would also hold that text.
-      const asks = (id: string): boolean =>
-        ASKING_DOMAINS.includes(domainOf(id)) ||
-        isSecret(hass.states[id]) ||
-        this.isSocket(hass, id) ||
-        isRiskyButton(hass, id);
-      const guarded = others.filter(asks);
-      const rows = others.filter((id) => !asks(id));
-      return others.length === 0
-        ? nothing
-        : this.block(
-            t(hass, "also_on_device"),
-            html`${this.entityCards(guarded)}
-            ${
-              rows.length > 0
-                ? this.card({
-                    type: "entities",
-                    entities: isKnown
-                      ? rows.map((entity) => ({ entity, name: nameOnDevice(hass, entity) }))
-                      : rows,
-                    show_header_toggle: false,
-                  })
-                : nothing
-            }`,
-          );
+      return this.ofDevice(hass, entityId, this.others(hass, entityId, all));
     }
     if (section === "history") {
-      // Its texts of the last day would stand there.
-      if (isSecret(hass.states[entityId])) return nothing;
+      // Its texts or places of the last day would stand there.
+      if (isSecret(hass.states[entityId]) || this.hidesPlace(hass, entityId)) return nothing;
       const isOfPart = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
       const title = [t(hass, "history"), isOfPart && nameOnDevice(hass, entityId)];
       return this.block(
@@ -837,20 +883,76 @@ export class FullHousePopup extends LitElement {
     return this.block(section.title, html`<div class="text">${section.text}</div>`);
   }
 
-  /** What else the device offers: the readings that matter if they are known, else the first ones. */
-  private others(hass: HomeAssistant, entityId: string, sections: PopupSection[]): string[] {
+  /** What else the device offers, calm at first; one button shows the rest below. */
+  private ofDevice(
+    hass: HomeAssistant,
+    entityId: string,
+    { listed, rest }: Offered,
+  ): TemplateResult | typeof nothing {
+    const all = this.keys(hass, entityId);
+    const keys = all.includes(entityId) ? [] : all;
+    if (listed.length + rest.length + keys.length === 0) return nothing;
+    const isOpen = this.showingAll.includes(entityId);
+    const toggle = (): void => {
+      this.showingAll = isOpen
+        ? this.showingAll.filter((id) => id !== entityId)
+        : [...this.showingAll, entityId];
+    };
+    return this.block(
+      t(hass, "also_on_device"),
+      html`${keys.length > 0 ? keyPad(hass, keys) : nothing} ${this.rowsOf(hass, entityId, listed)}
+      ${
+        rest.length > 0
+          ? html`<button class="wide quiet all" aria-expanded=${isOpen} @click=${toggle}>
+              <ha-icon .icon=${isOpen ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon
+              >${t(hass, isOpen ? "show_less" : "show_all")}
+            </button>`
+          : nothing
+      }
+      ${isOpen ? this.rowsOf(hass, entityId, rest) : nothing}`,
+    );
+  }
+
+  private rowsOf(hass: HomeAssistant, entityId: string, ids: string[]): TemplateResult {
+    const isKnown = presetOf(hass, entityId, this.dashboard.hide) !== undefined;
+    const isVehicle = trackedDevice(hass, entityId)?.kind === "vehicle";
+    // Home Assistant's own row would unlock, or switch a machine off, with one tap; our card leads
+    // to the popup, which asks. Its row for a secret text would also hold that text.
+    const asks = (id: string): boolean =>
+      ASKING_DOMAINS.includes(domainOf(id)) ||
+      // One tap would open the boot, and the climate has controls of our own.
+      (isVehicle && ["cover", "climate"].includes(domainOf(id))) ||
+      isSecret(hass.states[id]) ||
+      this.isSocket(hass, id) ||
+      isRiskyButton(hass, id);
+    const rows = ids.filter((id) => !asks(id));
+    return html`${this.entityCards(ids.filter(asks))}
+    ${
+      rows.length > 0
+        ? this.card({
+            type: "entities",
+            entities: isKnown
+              ? rows.map((entity) => ({ entity, name: nameOnDevice(hass, entity) }))
+              : rows,
+            show_header_toggle: false,
+          })
+        : nothing
+    }`;
+  }
+
+  /** The buttons of a device that stand side by side; where nothing can be pressed, there are none. */
+  private keys(hass: HomeAssistant, entityId: string): string[] {
+    return this.isReadOnly ? [] : keysOf(hass, entityId, this.dashboard.hide?.map(entityIdOf));
+  }
+
+  /** What else the device offers: the readings that matter first if they are known. */
+  private others(hass: HomeAssistant, entityId: string, sections: PopupSection[]): Offered {
     const { hide } = this.dashboard;
     const preset = presetOf(hass, entityId, hide);
     const upkeep = this.upkeep(hass, entityId);
     const hasControls = sections.includes("controls");
     const hasUpkeep = sections.includes("upkeep");
     const readings = hasControls && hasUpkeep ? readingsOf(preset) : undefined;
-    if (readings) {
-      const known =
-        this.readings.get(entityId) ?? readings.filter((id) => !isUnavailable(hass.states[id]));
-      this.readings.set(entityId, known);
-      return known;
-    }
     const machine = this.machine(hass, entityId);
     const shown = [
       ...(hasControls ? (preset?.controls ?? machine?.entities ?? []) : []),
@@ -858,11 +960,32 @@ export class FullHousePopup extends LitElement {
     ];
     const parts = partsOfLight(this.home(hass), entityId).filter((id) => id !== undefined);
     const all = new Set(parts.flatMap((id) => deviceEntities(hass, id, hide, true)));
+    const keys = this.keys(hass, entityId);
+    const tracked = trackedDevice(hass, entityId);
     const entries = [...all]
-      .filter((id) => !shown.includes(id) && !parts.includes(id))
+      .filter((id) => !shown.includes(id) && !parts.includes(id) && !keys.includes(id))
       .filter((id) => !this.isReadOnly || onlyTells(id))
+      // Where a vehicle or an animal is stands nowhere but as "at home" or "away".
+      .filter((id) => !tracked?.places.has(id) && !this.hidesPlace(hass, id))
       .map((id) => hass.entities[id]!);
-    return everydayEntities(hass, entries);
+    const offered = everydayEntities(hass, entries);
+    if (tracked?.kind === "vehicle") {
+      const isFirst = (id: string): boolean => tracked.controls.includes(id);
+      const moved = offered.rest.filter(isFirst);
+      return {
+        listed: [...offered.listed, ...moved],
+        rest: offered.rest.filter((id) => !isFirst(id)),
+      };
+    }
+    // Who opens a setting is among the settings already.
+    const isSetting = hass.entities[entityId]?.entity_category === "config";
+    if (isSetting && offered.listed.length === 0) return { listed: offered.rest, rest: [] };
+    if (!readings) return offered;
+    const known =
+      this.readings.get(entityId) ?? readings.filter((id) => !isUnavailable(hass.states[id]));
+    this.readings.set(entityId, known);
+    const rest = [...offered.listed, ...offered.rest].filter((id) => !known.includes(id));
+    return { listed: known, rest };
   }
 
   private controls(hass: HomeAssistant, entityId: string): TemplateResult | typeof nothing {
@@ -871,6 +994,8 @@ export class FullHousePopup extends LitElement {
         undefined,
         this.card({ type: "weather-forecast", entity: entityId, forecast_type: "daily" }),
       );
+    const keys = this.keys(hass, entityId);
+    if (keys.includes(entityId)) return this.block(undefined, keyPad(hass, keys));
     const controls = controlsFor(hass, entityId, this.dashboard);
     return controls === nothing ? nothing : this.block(undefined, controls);
   }

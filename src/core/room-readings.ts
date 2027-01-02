@@ -59,6 +59,10 @@ export const isOnlySetting = (entries: { entity_id: string }[]): boolean =>
     return SETTING_DOMAINS.includes(domain) && SETTING.test(objectId);
   });
 
+const SETTING_KINDS = ["switch", "select", "number", "button", "time"];
+/** What only keeps the device itself going. */
+const UPKEEP_CLASSES = ["restart", "update", "identify"];
+
 /** What switches the whole device, although it is listed among its settings. */
 const ONLY_SWITCH = /(^|_)(power|fan_mode|camera_shutter)$/;
 
@@ -66,7 +70,7 @@ const ONLY_SWITCH = /(^|_)(power|fan_mode|camera_shutter)$/;
 const PROGRAM = /(^|_)(machine|operation|appliance|job)_state$/;
 
 /** One value of each kind, the most wanted first. */
-function valuesOf(all: Entity[]): string[] {
+export function leadingValues(all: Entity[]): string[] {
   const isStorage = all.some(
     ({ deviceClass, words }) =>
       STORAGE_CLASSES.includes(deviceClass) || (deviceClass === "distance" && RANGE.test(words)),
@@ -117,7 +121,7 @@ export function readingsBesideAir(
     ({ deviceClass }) =>
       !AIR_VALUES.includes(deviceClass) || (deviceClass === "illuminance" && !isOfAir),
   );
-  const known = valuesOf(values);
+  const known = leadingValues(values);
   if (known.length > 0) return known;
   const [alarm] = values.filter(({ deviceClass }) => deviceClass === "safety");
   return alarm ? [alarm.id] : [];
@@ -138,7 +142,7 @@ export function mainValues(
       // The battery of a detector for doors or movement only runs the detector.
       deviceClass === "battery" ? !hasDetector : !category,
     );
-  const values = valuesOf(all);
+  const values = leadingValues(all);
   const isMain = all.some((entity) => {
     const value = values.includes(entity.id) ? valueOf(entity) : undefined;
     if (value === undefined) return false;
@@ -170,7 +174,9 @@ export function readingsOfDevice(
   const presses = main.filter(({ domain }) => domain === "event").sort(byWorth);
   // The charge of a storage counts, even where the integration calls it a diagnostic.
   const values = main.some((entity) => valueOf(entity) !== undefined)
-    ? valuesOf(all.filter(({ category, deviceClass }) => !category || deviceClass === "battery"))
+    ? leadingValues(
+        all.filter(({ category, deviceClass }) => !category || deviceClass === "battery"),
+      )
     : [];
   const isStandInOnly = all.some((e) => e.id === values[0] && isStandIn(valueOf(e)!));
   const isButton = presses.some(({ deviceClass }) => deviceClass);
@@ -199,17 +205,20 @@ export function readingsOfDevice(
   // Some integrations keep all that a device knows among its diagnostics, or its one switch among
   // the settings.
   const reported = all.filter(({ category }) => category === "diagnostic");
-  const known = valuesOf(reported.filter((entity) => valueOf(entity) !== "report"));
+  const known = leadingValues(reported.filter((entity) => valueOf(entity) !== "report"));
   if (known.length > 0) return known;
   const problems = reported.filter(
     ({ deviceClass, words }) => deviceClass === "problem" && SUPPLY.test(words),
   );
   const settings = all.filter(
-    (entity) =>
-      entity.category === "config" &&
-      ["switch", "select"].includes(entity.domain) &&
-      ONLY_SWITCH.test(entity.words),
+    ({ category, domain }) => category !== "diagnostic" && SETTING_KINDS.includes(domain),
   );
-  const [last] = (settings.length > 0 ? settings : problems).sort(byWorth);
-  return last ? [last.id] : [];
+  const switches = settings.filter(({ words }) => ONLY_SWITCH.test(words));
+  const [first] = [switches, problems].find((list) => list.length > 0)?.sort(byWorth) ?? [];
+  if (first) return [first.id];
+  // A device that one can only set up has at least its popup; a lone setting belongs to another one.
+  const changed = settings.filter(({ deviceClass }) => !UPKEEP_CLASSES.includes(deviceClass));
+  const everyday = (entity: Entity): number => Number(isEverydaySetting(entity));
+  const [last] = changed.sort((a, b) => everyday(b) - everyday(a) || byWorth(a, b));
+  return last && changed.length > 1 ? [last.id] : [];
 }

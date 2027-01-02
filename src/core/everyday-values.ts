@@ -46,10 +46,10 @@ const anyWord = (words: string): RegExp => new RegExp(`(^|_)(${words})(?=_|$)`);
 
 /** What only a technician wants to know, and limits and settings that look like readings. */
 const TECHNICAL = anyWord(
-  "internal|controller|cpu|gpu|chip|board|mainboard|processor|camera_sensor|device_temp(erature)?|" +
+  "internal|controller|cpu|gpu|chip|processor|camera_sensor|device_temp(erature)?|" +
     "system_temp(erature)?|rated|nominal|max|min|maximum|minimum|limit|alarm|threshold|offset|" +
-    "setpoint|target|preset_temperature|wi_?fi|wlan|rssi|lqi|signal|uptime|firmware|version|" +
-    "language|led|indicator|display|debug|throughput|cloud|remote_control|headphones|calibration|" +
+    "setpoint|target|preset_temperature|wi_?fi|wlan|rssi|signal|uptime|firmware|version|" +
+    "language|led|indicator|display|throughput|cloud|remote_control|headphones|calibration|" +
     "standby|interval|hook|flip|mirror|package|core|cell|ct|tds|power_status|power_supply",
 );
 /** Inside a roast is where a probe belongs. */
@@ -139,34 +139,61 @@ export const isMainValue = (value: Value): boolean => MAIN_VALUES.includes(value
 const OTHER_DAY = anyWord("tomorrow|yesterday");
 const STATUS = anyWord("status|state|phase|activity|advice");
 const MODE = anyWord("mode|program|operation");
-const AIR_QUALITY = anyWord("air_quality|air_quality_index|air_index|aqi|iaq|caqi");
+const AIR_QUALITY = anyWord("air_quality|air_quality_index|aqi|iaq|caqi");
 const POSITION = anyWord("position|opening|tilt");
 /** How full something is, and how much is left of what is used up or wears out. */
-const LEVEL = anyWord("level|fill|filling|fullness|content|fuel|tank|salt");
+const LEVEL = anyWord("level|content|fuel|tank|salt");
 export const SUPPLY = anyWord(
   "remaining|life|left|toner|ink|drum|cartridge|filter|brush|paper|rinse_aid|detergent|level|salt|tank",
 );
 const WEARING = anyWord(
   "life|toner|ink|drum|cartridge|filter|brush|paper|belt|rinse_aid|detergent",
 );
-const NO_LEVEL = anyWord(
-  "brightness|volume|noise|sound|fan|light|speed|load|battery|water_hardness",
-);
+const NO_LEVEL = anyWord("brightness|volume|noise|sound|fan|light|speed|load|battery");
 const USAGE_UNITS = ["m³", "ft³", "CCF", "L", "gal"];
-const FLOW_UNITS = ["m³/h", "m³/min", "L/h", "L/min", "gal/min", "gal/h", "ft³/min"];
+const FLOW_UNIT = /^(m?l|m³|m3|ft³|ft3|gal)\/(s|sec|min|h|hr|d)$/i;
+const FLOW = anyWord("flow|flow_rate|airflow|air_flow|water_flow");
 /** Of gases and particles for which Home Assistant has no class, such as radon. */
-const POLLUTANT_UNITS = ["Bq/m³", "pCi/L", "mg/m³", "µg/m³", "μg/m³", "ppb", "ppm"];
+const POLLUTANT_UNITS = [
+  ...["Bq/m³", "pCi/L", "mg/m³", "µg/m³", "μg/m³", "ug/m³", "ng/m³", "mg/m3", "µg/m3", "ug/m3"],
+  ...["ppb", "ppm", "ppt", "p/m³", "#/cm³", "1/cm³", "particles", "µSv/h", "nSv/h", "CPM"],
+];
+/** What is in the air, where its unit says nothing, such as an index without one. */
+const POLLUTANT = anyWord(
+  "voc|tvoc|vocs|nox|co2|radon|dust|particles?|particulate|pm1|pm2_5|pm25|pm4|pm10|hcho|" +
+    "formaldehyde|allergens?|radiation",
+);
+
+/** What a meter counts or measures. */
+const METERED: Value[] = ["power", "energy", "water", "gas", "volume_flow_rate"];
+/** Not what is used, but how much it could be, was at most, or may become. */
+const NO_READING = anyWord(
+  "demand|average|forecast|capacity|available_(dis)?charg(e|ing)_(power|energy)",
+);
+/** The highest power or flow so far. For energy, the word is the name of a tariff. */
+const PEAK = anyWord("peak");
+const isNoReading = ({ deviceClass, words, id }: Entity): boolean =>
+  METERED.includes(deviceClass) &&
+  (NO_READING.test(words) ||
+    (["power", "volume_flow_rate"].includes(deviceClass) && PEAK.test(`${words}_${id}`)));
+/** How the battery does is told by its charge. */
+const OF_BATTERY = anyWord("battery|pack|pin");
 
 /** What a sensor without a class measures, by its unit and its words. */
 function valueByUnit({ unit, words }: Entity): Value | undefined {
   if (USAGE_UNITS.includes(unit)) return "usage";
-  if (FLOW_UNITS.includes(unit)) return "flow";
+  if (FLOW_UNIT.test(unit)) return "flow";
   if (unit === "Ah") return "energy_storage";
   if (POLLUTANT_UNITS.includes(unit)) return "pollutant";
   if (/\/\s?[kM]?Wh$/.test(unit) && !/^k?g/.test(unit)) return "price";
   if (/^uv/i.test(unit) || anyWord("uv_index").test(words)) return "uv";
   if (unit === "pH" || (!unit && anyWord("ph").test(words))) return "ph";
   if (AIR_QUALITY.test(words)) return "air_quality";
+  // Not how long the filter against it lasts, nor how much of it a kilowatt hour causes.
+  if (POLLUTANT.test(words) && !WEARING.test(words) && !/Wh|^[dhs]$|min/.test(unit))
+    return "pollutant";
+  // A flow in percent or without a unit says how strong it is, unless it is a temperature of it.
+  if (FLOW.test(words) && (unit === "" || unit === "%")) return "flow";
   if (unit === "%") {
     if (POSITION.test(words)) return "position";
     if (WEARING.test(words)) return "supply";
@@ -184,35 +211,79 @@ export function valueOf(entity: Entity): Value | undefined {
   if (domain !== "sensor" || entity.category === "config" || isTechnical(entity)) return undefined;
   if (deviceClass === "enum") {
     if (AIR_QUALITY.test(words)) return "air_quality";
+    if (OF_BATTERY.test(words) && !/charg/.test(words)) return undefined;
     if (STATUS.test(words) && !OTHER_DAY.test(words)) return "status";
     return MODE.test(words) ? "mode" : "report";
   }
   if (deviceClass === "battery") return "charge";
   // Air or water that went through, not what is in a tank.
   if (deviceClass === "volume" && entity.unit.endsWith("³")) return "usage";
-  return deviceClass ? (rankOf.has(deviceClass) ? deviceClass : undefined) : valueByUnit(entity);
+  if (isNoReading(entity)) return undefined;
+  if (rankOf.has(deviceClass)) return deviceClass;
+  // A class that few know, such as a newer one, still has a unit.
+  return entity.unit || !deviceClass ? valueByUnit(entity) : undefined;
 }
 
 /** How much people want to know such a value; the lowest number is the most wanted. */
 export const rankOfValue = (value: Value): number => rankOf.get(value) ?? WANTED.length;
 
-/** Of several values of one kind, what comes in or is used says more than a part or what is left. */
-const TELLING = anyWord(
-  "solar|production|produced|consumption|consumed|usage|import|imported|total|current|today|daily|" +
-    "power|toggle|ring|start|preset|mode|room|yield|machine_state|appliance_state|operating_state|" +
-    "content|remaining|available|charging_status|grid|filtration",
-);
-const MINOR = anyWord(
-  "export|exported|feed|returned|self|absolute|yesterday|last|lifetime|phase|l[123]|[abc]|" +
-    "(pv|mppt|string|channel|input)_?\\d+|\\d+|second|stop|pause|end|tomorrow|clear|reset|restart|identify|" +
-    "difference|power_energy|load_percentage|net|used|zone_?\\d+|hobzone\\d+|burner|ambient|t\\d+|tariff",
-);
+/** Of several entities of one kind, which one a device is there for; the lowest sum wins. */
+const WORTH: [RegExp, number][] = [
+  [anyWord("machine_state|appliance_state|operating_state|charging_state|charging_status"), -2],
+  [anyWord("charge_status|plant|heat_pump|device_state|content|internal"), -2],
+  [anyWord("today|daily|day|24h|24_hrs|sum_rain_24"), -2],
+  [anyWord("current|instant|total|power|remaining|available"), -1],
+  [anyWord("toggle|ring|start|preset|mode|room|grid|filtration"), -1],
+  [anyWord("stop|second|gust|ambient|light|load_percentage|high|low|lull"), 2],
+  [anyWord("phase|l[123]|[abc]|(pv|input|channel)_?\\d+|string_?[a-z\\d]+|\\d+|zone_?\\d+"), 2],
+  [anyWord("burner|net|last|yesterday|tomorrow|off_peak"), 2],
+  [anyWord("sleep|shift|driving|cooling|ac_in"), 2],
+  [anyWord("pause|end|clear|reset|restart|identify|resume"), 2],
+  [anyWord("export|exported|feed|returned|self|absolute"), 3],
+];
+/**
+ * What counts at a meter: the whole before a phase or a tariff, now and today before a longer time,
+ * and what is used or comes from the sun before what is stored or given away.
+ */
+const METER_WORTH: [RegExp, number][] = [
+  [/^charge_power$/, -2],
+  [anyWord("session"), -2],
+  [anyWord("instantaneous|real|all"), -1],
+  [
+    anyWord(
+      "load|house|home|building|consumption|consumed|usage|used|import|imported|solar|pv|" +
+        "photovoltaics|production|yield|generation|energy",
+    ),
+    -1,
+  ],
+  [anyWord("battery_(dis)?charge|charging|(dis)?charged|discharging|discharge|meter|ac|dc"), 1],
+  [anyWord("grid"), 2],
+  [anyWord("month|monthly|week|weekly|year|yearly|hour|minute|lifetime|bill|quarter"), 1],
+  [anyWord("tariff|t\\d+|peak|power_energy|difference|saved|off_grid|grid_off|bypass"), 2],
+  [anyWord("reverse|supplied|injection"), 3],
+];
 /** The first thing one presses. */
 const SWITCHING = anyWord("power|toggle_power|on");
-const weightOf = ({ words, domain }: Entity): number =>
-  (MINOR.test(words) ? 2 : 0) -
-  (TELLING.test(words) ? 1 : 0) -
-  (domain === "button" && SWITCHING.test(words) ? 1 : 0);
+const sumOf = (rules: [RegExp, number][], words: string): number =>
+  rules.reduce((sum, [named, by]) => sum + (named.test(words) ? by : 0), 0);
+
+/** Sorting asks for the same one again and again. */
+const weights = new WeakMap<Entity, number>();
+function weightOf(entity: Entity): number {
+  const known = weights.get(entity);
+  if (known !== undefined) return known;
+  const weight = worthOf(entity);
+  weights.set(entity, weight);
+  return weight;
+}
+
+function worthOf({ words, domain, deviceClass }: Entity): number {
+  const worth = sumOf(WORTH, words);
+  if (domain === "button") return worth - (SWITCHING.test(words) ? 1 : 0);
+  if (!METERED.includes(deviceClass)) return worth;
+  // Nothing but "power" is that of the whole device.
+  return worth + sumOf(METER_WORTH, words) - (words === deviceClass ? 2 : 0);
+}
 
 /** The best of several that say the same; the shortest key is that of the whole device. */
 export const byWorth = (a: Entity, b: Entity): number =>
@@ -226,13 +297,13 @@ export const byWorth = (a: Entity, b: Entity): number =>
 const NOT_AIR = anyWord(
   "water|tank|probe|outdoor|outside|exterior|supply|return|flow|inlet|outlet|brine|oven|cavity|" +
     "dew|dew_?point|heat_index|wind_chill|apparent|feels|battery|motor|coil|freezer|fridge|" +
-    "refrigerator|cabin|grill|food|boiler|dhw|pool|spa|cpu|collector|soil|surface|floor|exhaust|extract",
+    "refrigerator|cabin|grill|food|boiler|dhw|pool|spa|cpu|soil|floor|exhaust|extract",
 );
 /** What else a device measures whose own warmth, or that of water, its thermometer tells. */
 const WARM_THINGS = ["power", "energy", "energy_storage", "apparent_power", "ph", "current"];
 /** What a computer or a router measures, whose own warmth its thermometer tells. */
 export const COMPUTER_CLASSES = ["data_size", "data_rate"];
-const COMPUTER = anyWord("uptime|wan|lan|modem|sim|cpu|memory|ports?|operator|last_boot");
+const COMPUTER = anyWord("uptime|wan|lan|modem|cpu|memory|ports?|operator");
 const WARM_DOMAINS = ["light", "switch", "water_heater", "vacuum", "lawn_mower", "media_player"];
 
 /** Whether a thermometer measures the air around its device. */
@@ -341,26 +412,43 @@ const MAX_LISTED = 16;
 /** How far each further one of a kind goes back, so that ten temperatures leave room for others. */
 const REPEATED = 2;
 
-/** What a device offers besides what is shown already, the most useful in everyday life first. */
-export function everydayEntities(
-  hass: HomeAssistant,
-  entries: HassEntityRegistryEntry[],
-): string[] {
-  const ranked = entries
-    .flatMap((entry) => {
-      const entity = entityOf(hass, entry);
+/** Kinds of settings that one can change in a popup, besides those one operates. */
+const SET_DOMAINS = [...OPERATED, "date", "datetime", "update", "scene", "remote"];
+
+/** Settings of an installer and reports about the device itself, for those who look for them. */
+const isForSeekers = (entity: Entity): boolean =>
+  entity.category === "config"
+    ? SET_DOMAINS.includes(entity.domain)
+    : entity.domain === "sensor" && valueOf(entity) !== undefined;
+
+export interface Offered {
+  /** The most useful in everyday life first. */
+  listed: string[];
+  /** What else one can operate or read, in the same order. */
+  rest: string[];
+}
+
+/** What a device offers besides what is shown already. */
+export function everydayEntities(hass: HomeAssistant, entries: HassEntityRegistryEntry[]): Offered {
+  const entities = entries.map((entry) => entityOf(hass, entry));
+  const ranked = entities
+    .flatMap((entity) => {
       const rank = everydayRank(entity);
       return rank === undefined ? [] : [{ entity, rank }];
     })
     .sort((a, b) => a.rank - b.rank || byWorth(a.entity, b.entity));
   const counts = new Map<number, number>();
-  return ranked
+  const ids = ranked
     .map(({ entity, rank }) => {
       const before = counts.get(rank) ?? 0;
       counts.set(rank, before + 1);
       return { id: entity.id, rank: rank + before * REPEATED };
     })
     .sort((a, b) => a.rank - b.rank)
-    .slice(0, MAX_LISTED)
     .map(({ id }) => id);
+  const seldom = entities
+    .filter((entity) => everydayRank(entity) === undefined && isForSeekers(entity))
+    .sort(byWorth)
+    .map(({ id }) => id);
+  return { listed: ids.slice(0, MAX_LISTED), rest: [...ids.slice(MAX_LISTED), ...seldom] };
 }

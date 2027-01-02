@@ -6,7 +6,7 @@ import type { StyleBackground } from "../core/background";
 import { existingPages, PAGE_ICON, pagesOf, sortedPages, type Page } from "../core/bar";
 import {
   entityIdOf,
-  PAGE_FIELDS,
+  type PageField,
   validateConfig,
   viewPath,
   type FullHouseConfig,
@@ -56,6 +56,8 @@ import { form, partStyles, row, text, tool, type List, type Values } from "./set
 
 type MomentChanged = CustomEvent<{ moment: MomentConfig; isValid: boolean }>;
 
+/** The pages for administrators; what is good to know has its own name and is for everybody. */
+const NAMED_PAGES = ["development", "technology"] as const satisfies PageField[];
 const PARSERS: Record<string, (value: unknown) => unknown> = {
   title: text,
   name: text,
@@ -694,7 +696,7 @@ export class SettingsEditor extends LitElement {
     );
   }
 
-  /** Projects and Technology, only where the home has something of them or they were changed. */
+  /** The names of Projects and Technology, only where the home has something of them or they were changed. */
   private fieldPages(
     hass: HomeAssistant,
     config: FullHouseConfig,
@@ -702,7 +704,7 @@ export class SettingsEditor extends LitElement {
     const { names = {}, show_to_everyone } = config.topics ?? {};
     const isChanged = show_to_everyone === true || Object.keys(names).length > 0;
     const { fields } = discoveryFor(hass, config).fields;
-    const isFound = fields.some(({ name }) => (PAGE_FIELDS as readonly string[]).includes(name));
+    const isFound = fields.some(({ name }) => (NAMED_PAGES as readonly string[]).includes(name));
     if (!isChanged && !isFound) return nothing;
     return this.group(
       "topic_projects_technology",
@@ -711,7 +713,7 @@ export class SettingsEditor extends LitElement {
         ${form(
           hass,
           [
-            ...PAGE_FIELDS.map((name) => ({
+            ...NAMED_PAGES.map((name) => ({
               name,
               label: `field_${name}` as const,
               selector: { text: {} },
@@ -724,12 +726,12 @@ export class SettingsEditor extends LitElement {
             },
           ],
           {
-            ...Object.fromEntries(PAGE_FIELDS.map((name) => [name, names[name] ?? ""])),
+            ...Object.fromEntries(NAMED_PAGES.map((name) => [name, names[name] ?? ""])),
             show_to_everyone: show_to_everyone === true,
           },
           (changed) => {
             let next = config;
-            for (const name of PAGE_FIELDS)
+            for (const name of NAMED_PAGES)
               if (name in changed) next = nameField(next, name, String(changed[name] ?? ""));
             if ("show_to_everyone" in changed)
               next = showToEveryone(next, changed.show_to_everyone === true);

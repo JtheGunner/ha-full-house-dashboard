@@ -1,11 +1,12 @@
-/** What the pages Projects and Technology have in common. */
+/** What the pages of fields of life have in common: Projects, Technology, what is good to know. */
 import { relative } from "../ago";
 import type { FullHouseConfig, PageField } from "../config";
+import { NOTE_FIELDS } from "../discovery/notes";
 import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
 import { languageOf, t } from "../i18n";
-import { nameOfDevice } from "../names";
-import { isUnavailable } from "../state";
+import { nameOfDevice, nameOnDevice } from "../names";
+import { domainOf, isUnavailable, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
 
@@ -13,6 +14,7 @@ export const FIELD_TOPIC_ICONS: Record<FieldTopic, string> = {
   projects: "mdi:source-branch",
   technology: "mdi:server-network",
   projects_technology: "mdi:server-network",
+  good_to_know: "mdi:information-outline",
 };
 export const FIELD_TOPICS = Object.keys(FIELD_TOPIC_ICONS) as FieldTopic[];
 
@@ -20,12 +22,13 @@ export const isFieldTopic = (topic: unknown): topic is FieldTopic =>
   typeof topic === "string" && Object.hasOwn(FIELD_TOPIC_ICONS, topic);
 
 /** The fields that a page is about. */
-export const fieldsOf = (topic: FieldTopic): PageField[] =>
-  topic === "projects"
-    ? ["development"]
-    : topic === "technology"
-      ? ["technology"]
-      : ["development", "technology"];
+const FIELDS_OF: Record<FieldTopic, PageField[]> = {
+  projects: ["development"],
+  technology: ["technology"],
+  projects_technology: ["development", "technology"],
+  good_to_know: [...NOTE_FIELDS],
+};
+export const fieldsOf = (topic: FieldTopic): PageField[] => FIELDS_OF[topic];
 
 export const nameOfPageField = (
   hass: HomeAssistant,
@@ -39,15 +42,32 @@ export function nameOfFieldTopic(
   topic: FieldTopic,
 ): string {
   const fields = fieldsOf(topic);
+  // Three names would not fit, and each stands above its own part of the page.
+  if (topic === "good_to_know") return t(hass, "topic_good_to_know");
   if (fields.length > 1 && !fields.some((name) => config.topics?.names?.[name]))
     return t(hass, "topic_projects_technology");
   const names = fields.map((name) => nameOfPageField(hass, config, name));
   return new Intl.ListFormat(languageOf(hass)).format(names);
 }
 
-/** This keeps the dashboard of others tidy. It protects nothing. */
-export const maySeeFieldTopics = (hass: HomeAssistant, { topics }: FullHouseConfig): boolean =>
-  topics?.show_to_everyone === true || hass.user?.is_admin === true;
+/**
+ * Prices and the air outside concern everybody, servers only those who look after them. This keeps
+ * the dashboard of others tidy. It protects nothing.
+ */
+export const maySeeField = (
+  hass: HomeAssistant,
+  { topics }: FullHouseConfig,
+  name: PageField,
+): boolean =>
+  NOTE_FIELDS.some((field) => field === name) ||
+  topics?.show_to_everyone === true ||
+  hass.user?.is_admin === true;
+
+export const maySeeFieldTopic = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  topic: FieldTopic,
+): boolean => fieldsOf(topic).every((name) => maySeeField(hass, config, name));
 
 /** A line of these pages. */
 export interface FieldLine extends Line {
@@ -95,6 +115,29 @@ export function dayText(hass: HomeAssistant, date: Date, now: Date): string {
   return count < 60
     ? relative(hass, count, "day")
     : relative(hass, Math.round(count / 30), "month");
+}
+
+/** What an entity says: a time as the day it was. */
+function valueText(hass: HomeAssistant, id: string): string {
+  const state = hass.states[id];
+  const date = state?.attributes.device_class === "timestamp" ? new Date(state.state) : undefined;
+  return date && !Number.isNaN(date.getTime())
+    ? dayText(hass, date, new Date())
+    : stateText(hass, state);
+}
+
+/** The values of a device on one line. Of several, each has its name, and what is unknown none. */
+export function valuesText(hass: HomeAssistant, ids: string[]): string {
+  const known = ids.filter((id) => reportedState(hass, id) !== undefined);
+  const told = known.length > 0 ? known : ids.slice(0, 1);
+  return told
+    .map((id) => {
+      const text = valueText(hass, id);
+      // A switch alone would read as if the whole device was off.
+      const isNamed = told.length > 1 || domainOf(id) === "switch";
+      return isNamed ? `${nameOnDevice(hass, id)}: ${text}` : text;
+    })
+    .join(" · ");
 }
 
 export const isSilent = (hass: HomeAssistant, { probes }: Origin): boolean =>

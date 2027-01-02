@@ -4,7 +4,7 @@ import type { FieldName } from "../discovery/meanings";
 import { t } from "../i18n";
 import type { PairableLights } from "../light-pairs";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
-import { maySeeFieldTopics } from "../topics/field-pages";
+import { maySeeField } from "../topics/field-pages";
 import { roomName } from "../topics/security";
 import type { HomeAssistant } from "../types";
 import { alikeAmong, platformOf } from "./alike";
@@ -139,7 +139,7 @@ function sourceLines(context: Context): FoundLine[] {
     config.topics?.hide?.some((topic) => topic === name) === true;
   // Nobody is told of a page that they cannot open.
   const maySee = ({ name }: Field): boolean =>
-    !PAGE_FIELDS.some((field) => field === name) || maySeeFieldTopics(hass, config);
+    PAGE_FIELDS.every((field) => field !== name || maySeeField(hass, config, field));
   return discovery.fields.fields
     .filter((field) => ["clear", "accepted"].includes(field.status) && !isHidden(field))
     .filter(maySee)

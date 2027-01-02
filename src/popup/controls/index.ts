@@ -12,6 +12,7 @@ import { CoverControls } from "./cover-controls";
 import { FanControls } from "./fan-controls";
 import { FieldControls } from "./field-controls";
 import { HumidifierControls } from "./humidifier-controls";
+import { KeyControls } from "./key-controls";
 import { LightControls } from "./light-controls";
 import { LockControls } from "./lock-controls";
 import { MediaControls } from "./media-controls";
@@ -45,6 +46,7 @@ export const CONTROL_ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-mower-controls": MowerControls,
   "fh-alarm-controls": AlarmControls,
   "fh-button-controls": ButtonControls,
+  "fh-key-controls": KeyControls,
   "fh-run-controls": RunControls,
   "fh-select-controls": SelectControls,
   "fh-number-controls": NumberControls,

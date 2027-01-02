@@ -242,13 +242,13 @@ describe("fh-found-card", () => {
   it("counts the rest, which can be opened as well", async () => {
     const element = await show(connect(largeHome(), new Server()), { type });
     const rest = find(element, ".rest");
-    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 56 without one");
+    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 55 without one");
     rest.click();
     await element.updateComplete;
     expect(findAll(element, ".source").map(textOf)).toEqual([
       "repositories 1000 Add",
       "builds 500 Add",
-      "Without an integration 56 Add",
+      "Without an integration 55 Add",
       "servers 2 Add",
     ]);
   });
@@ -1018,7 +1018,6 @@ describe("fields of life and suggestions on fh-found-card", () => {
   );
   const SCALE = ["body_fat", "sleep"].map((key) => value("Scale", key));
   const POLLEN = [value("Station", "pollen")];
-  const MUSIC = [{ ...value("Music", "player", { service: true }), id: "media_player.music" }];
   const SERVER = [
     value("Server", "disk_free", { attributes: { device_class: "data_size" } }),
     value("Server", "cpu_load", { attributes: { unit_of_measurement: "%" } }),
@@ -1063,9 +1062,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
     await press(element, "Environment: Pool");
     expect(server.topics).toEqual({ sources: { Pool: "environment" } });
     expect(isPressed(element, "Environment: Pool")).toBe("true");
-    expect(visible(itemOf(element, "Pool"))).toMatch(
-      /^Pool Environment · Accepted, its page follows Show/,
-    );
+    expect(visible(itemOf(element, "Pool"))).toMatch(/^Pool Environment · Chosen by you Show/);
     await press(element, "Leave out: Pool");
     expect(server.topics).toEqual({ sources: { Pool: "leave_out" } });
     expect(isPressed(element, "Environment: Pool")).toBe("false");
@@ -1217,7 +1214,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await press(element, `Environment: ${GROUP}`);
       expect(saves(server)).toBe(1);
       expect(server.topics).toEqual({ sources: of("environment") });
-      expect(visible(itemOf(element, GROUP))).toContain("Environment · Accepted");
+      expect(visible(itemOf(element, GROUP))).toContain("Environment · Chosen by you");
       const next = await drawnAnew(element, server);
       expect(names(next)).toEqual(before);
       await press(next, `Leave out: ${GROUP}`);
@@ -1379,7 +1376,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await press(element, "Add: Two");
       await press(element, "Energy: Two");
       expect(findAll(element, "[role=alert]")).toHaveLength(0);
-      expect(visible(itemOf(element, "One, Two"))).toContain("Energy · Accepted");
+      expect(visible(itemOf(element, "One, Two"))).toContain("Energy · Chosen by you");
     });
 
     it("forgets that one of them was not saved once all of them were", async () => {
@@ -1501,12 +1498,12 @@ describe("fields of life and suggestions on fh-found-card", () => {
       expect(server.topics).toEqual({ sources: { mystery_Football: "media" } });
       expect(isPressed(element, "Media: mystery_Football")).toBe("true");
       expect(findAll(element, ".source").map(visible)).toEqual([
-        `mystery_Football 3 Add Media · Accepted, its page follows ${FIELD_BUTTONS}`,
+        `mystery_Football 3 Add Media · Chosen by you ${FIELD_BUTTONS}`,
         "mystery_other 1 Add",
       ]);
       await press(element, "Add: mystery_Football");
       expect(visible(findAll(element, ".source")[0]!)).toBe(
-        "mystery_Football Media · Accepted, its page follows 3 Add",
+        "mystery_Football Media · Chosen by you 3 Add",
       );
       const next = await drawnAnew(element, server);
       expect(findAll(next, ".source")).toHaveLength(2);
@@ -1536,8 +1533,9 @@ describe("fields of life and suggestions on fh-found-card", () => {
           attributes: { device_class: "power" },
         }),
       );
-      const FIVE = [...SCALE, ...METERS, ...POLLEN, ...MUSIC, ...POOL];
-      const WAITS = "Media · Other questions come first";
+      const BASIN = [value("Basin", "level", { attributes: { device_class: "volume_storage" } })];
+      const FIVE = [...SCALE, ...METERS, ...POLLEN, ...BASIN, ...POOL];
+      const WAITS = "Measures fill level, fits no topic · Other questions come first";
       const lineOf = (element: Element, name: string): HTMLElement =>
         findAll(element, ".source").find((line) => textOf(line).startsWith(name))!;
 
@@ -1545,17 +1543,17 @@ describe("fields of life and suggestions on fh-found-card", () => {
         const { element, server, hass } = await open(FIVE);
         expect(items(element)).toHaveLength(3);
         await openRest(element);
-        expect(visible(lineOf(element, "mystery_Music"))).toBe(`mystery_Music ${WAITS} 1 Add`);
+        expect(visible(lineOf(element, "mystery_Basin"))).toBe(`mystery_Basin ${WAITS} 1 Add`);
         expect(visible(lineOf(element, "mystery_Scale"))).toBe("mystery_Scale 2 Add");
-        await press(element, "Add: mystery_Music");
-        await press(element, "Media: mystery_Music");
-        expect(server.topics).toEqual({ sources: { mystery_Music: "media" } });
+        await press(element, "Add: mystery_Basin");
+        await press(element, "Environment: mystery_Basin");
+        expect(server.topics).toEqual({ sources: { mystery_Basin: "environment" } });
         window.history.replaceState(null, "", "/my-home/home");
         element.remove();
         window.history.replaceState(null, "", PAGE);
         const again = await show(hass, server.saved.strategy!);
-        expect(headings(again)).toContain("Without a page yet");
-        expect(names(again)).toContain("mystery_Music");
+        expect(headings(again)).toContain("Good to know");
+        expect(names(again)).toContain("mystery_Basin");
       });
 
       it("keeps its reason while the page is open, also when it is drawn anew", async () => {
@@ -1678,7 +1676,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await press(element, "Add: thing");
       await press(element, "Energy: thing");
       expect(server.topics!.sources).toEqual({ thing: "energy", mqtt: "media" });
-      expect(textOf(findAll(element, ".device")[0]!)).toContain("Energy · Accepted");
+      expect(textOf(findAll(element, ".device")[0]!)).toContain("Energy · Chosen by you");
     });
 
     it("has no button for what has only settings", async () => {

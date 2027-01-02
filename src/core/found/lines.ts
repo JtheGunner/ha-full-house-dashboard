@@ -17,7 +17,7 @@ import type { SourceChecks } from "../topics/presence";
 import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
-import { nameOfField } from "./field-choices";
+import { isPageField, nameOfField } from "./field-choices";
 import { fieldLines } from "./field-lines";
 import { presenceLines } from "./people";
 import {
@@ -410,10 +410,7 @@ function hiddenLine({ hass, config }: Context, topic: TopicName | PageField): Fo
   return {
     key: `hidden ${topic}`,
     group: "left_out",
-    name:
-      topic === "development" || topic === "technology"
-        ? nameOfField(hass, config, topic)
-        : placeName(hass, config, topic),
+    name: isPageField(topic) ? nameOfField(hass, config, topic) : placeName(hass, config, topic),
     text,
     icon: "mdi:eye-off-outline",
     kind: `hidden ${topic}`,
@@ -435,7 +432,8 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
         !index.rated.has(id) &&
         !index.doubts.has(id) &&
         !discovery.people.includes(id) &&
-        !discovery.presence.asked.includes(id),
+        !discovery.presence.asked.includes(id) &&
+        !discovery.presence.companions.some((companion) => companion.id === id),
     )
     .map((id) => ({
       key: `none ${id}`,

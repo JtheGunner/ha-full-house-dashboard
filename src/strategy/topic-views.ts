@@ -3,7 +3,7 @@ import { UNASSIGNED_ICON } from "../cards/unassigned-card";
 import { TODAY_ICON } from "../core/bar";
 import type { FullHouseConfig } from "../core/config";
 import type { Discovery } from "../core/discovery/discovery";
-import type { FieldTopic } from "../core/discovery/field-topics";
+import { hasPage, type FieldTopic } from "../core/discovery/field-topics";
 import type { Tile } from "../core/discovery/layout";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
@@ -71,7 +71,7 @@ export const topicViews = (
 ): GeneratedView[] => [
   ...(today ? [todayView(hass, config)] : []),
   ...tiles.map((tile) => topicView(hass, config, tile)),
-  ...fieldTiles.map(({ topic }) => fieldView(hass, config, topic)),
+  ...fieldTiles.filter(hasPage).map(({ topic }) => fieldView(hass, config, topic)),
   // Where most have no area, the home view itself shows them.
   ...(unassigned.entities.length > 0 && !unassigned.isMost
     ? [unassignedView(hass, config, unassigned.entities)]

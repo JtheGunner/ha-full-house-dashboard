@@ -1,5 +1,5 @@
 import { viewPath, type FullHouseConfig, type PageField, type TopicName } from "./config";
-import type { FieldTopic } from "./discovery/field-topics";
+import { hasPage, type FieldTopic } from "./discovery/field-topics";
 import type { Layout, Tile } from "./discovery/layout";
 import { t } from "./i18n";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
@@ -7,7 +7,7 @@ import {
   FIELD_TOPIC_ICONS,
   FIELD_TOPICS,
   fieldsOf,
-  maySeeFieldTopics,
+  maySeeFieldTopic,
   nameOfFieldTopic,
 } from "./topics/field-pages";
 import { TOPIC_LOOKS } from "./topics/summary";
@@ -56,7 +56,7 @@ export function pagesOf(
       path: TOPIC_PATHS[topic],
       icon: TOPIC_LOOKS[topic].icon,
     })),
-    ...fieldTiles.map(({ topic }) => ({
+    ...fieldTiles.filter(hasPage).map(({ topic }) => ({
       title: nameOfFieldTopic(hass, config, topic),
       path: TOPIC_PATHS[topic],
       icon: FIELD_TOPIC_ICONS[topic],
@@ -108,15 +108,16 @@ export function pagesInBar(
   hass: HomeAssistant,
   config: FullHouseConfig,
   pages: Page[],
-  hasPage: (path: string) => boolean,
+  isThere: (path: string) => boolean,
 ): Page[] {
   const isLeftOut = (path: string): boolean =>
     path !== HOME_PATH && config.bar?.hide?.includes(path) === true;
-  const shown = existingPages(config, pages, hasPage).filter(
-    (page) =>
-      isVisible(page, hass) &&
-      !isLeftOut(page.path) &&
-      (fieldTopicAt(page.path) === undefined || maySeeFieldTopics(hass, config)),
+  const maySee = (path: string): boolean => {
+    const topic = fieldTopicAt(path);
+    return topic === undefined || maySeeFieldTopic(hass, config, topic);
+  };
+  const shown = existingPages(config, pages, isThere).filter(
+    (page) => isVisible(page, hass) && !isLeftOut(page.path) && maySee(page.path),
   );
   return shown.length < 2
     ? []

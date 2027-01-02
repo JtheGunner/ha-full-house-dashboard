@@ -21,7 +21,7 @@ export type Suggestion =
 export const MAX_SUGGESTIONS = 3;
 
 /** The most important first; the others are clear and never a question. */
-const ORDER: FieldName[] = ["health", "energy", "environment", "media"];
+const ORDER: FieldName[] = ["health", "energy", "environment"];
 /** Of these, only the current day counts. */
 const DAILY: FieldName[] = ["activity", "health"];
 const DAY = 24 * 3_600_000;

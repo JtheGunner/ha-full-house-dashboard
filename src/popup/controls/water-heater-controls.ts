@@ -6,6 +6,13 @@ import { formatDegrees } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 import { controlStyles, DeviceControls } from "./base-controls";
 
+/** Whether a switch or another mode than "off" turns the device on. */
+function canWake(state: HassEntityState): boolean {
+  const { operation_list: modes } = state.attributes;
+  const hasMode = Array.isArray(modes) && modes.some((mode) => mode !== "off");
+  return supports(state, WATER_HEATER.TURN_ON) || (supports(state, WATER_HEATER.MODE) && hasMode);
+}
+
 /** Target temperature, mode and away mode of a water heater; its switch is in the header. */
 export class WaterHeaterControls extends DeviceControls {
   static override styles = [
@@ -37,13 +44,7 @@ export class WaterHeaterControls extends DeviceControls {
       this.fixedTarget(hass, state, canSetTarget),
       !canSetTarget && now ? this.row(now, "", nothing) : nothing,
       supports(state, WATER_HEATER.MODE)
-        ? this.choice(
-            t(hass, "mode"),
-            operation_list,
-            operation_mode ?? state.state,
-            this.attributeText(state, "operation_mode"),
-            (mode) => this.call("set_operation_mode", { operation_mode: mode }),
-          )
+        ? this.modes(hass, state, operation_list, operation_mode ?? state.state)
         : nothing,
       supports(state, WATER_HEATER.AWAY)
         ? this.buttons(
@@ -62,13 +63,33 @@ export class WaterHeaterControls extends DeviceControls {
     ];
   }
 
-  /** Stays while the device is off or reports no target, only faint, so that nothing below moves. */
+  /** A list to choose from; a single mode that is not active is a button, for it may turn it on. */
+  private modes(
+    hass: HomeAssistant,
+    state: HassEntityState,
+    modes: unknown,
+    current: unknown,
+  ): TemplateResult | typeof nothing {
+    const text = this.attributeText(state, "operation_mode");
+    const pick = (mode: string): void => this.call("set_operation_mode", { operation_mode: mode });
+    if (!Array.isArray(modes) || modes.length !== 1)
+      return this.choice(t(hass, "mode"), modes, current, text, pick);
+    const only = String(modes[0]);
+    if (only === String(current)) return nothing;
+    const button = { key: only, icon: "mdi:power", label: text(only), action: () => pick(only) };
+    return this.buttons([button], true);
+  }
+
+  /**
+   * Stays while the device is off or reports no target, only faint, so that nothing below moves.
+   * Where neither a switch nor a mode turns the device on, a new target is the only way to do so.
+   */
   private target(hass: HomeAssistant, state: HassEntityState, note: string): TemplateResult {
     const { temperature: reported, min_temp: min, max_temp: max } = state.attributes;
     const hasLimits = typeof min === "number" && typeof max === "number" && min < max;
     const value =
       typeof reported === "number" ? this.pending.value("temperature", reported) : undefined;
-    const isIdle = value === undefined || !hasLimits || state.state === "off";
+    const isIdle = value === undefined || !hasLimits || (state.state === "off" && canWake(state));
     const caption = t(hass, "target_temperature");
     const send = (temperature: number): void => {
       this.pending.choose("temperature", temperature);

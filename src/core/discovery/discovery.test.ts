@@ -54,6 +54,8 @@ describe("discoveryOf", () => {
     const status = {
       ...machine("server", "miele")[0]!,
       id: "sensor.server",
+      // With the words of an oven, the door would settle it.
+      attributes: { device_class: "enum", options: ["running", "paused", "stopped"] },
     };
     const relay = { id: "switch.relay", device: "server" };
     const serverDoor = { ...contact("server")[0]!, id: "binary_sensor.server_door" };

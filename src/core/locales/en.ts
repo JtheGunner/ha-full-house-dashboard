@@ -346,6 +346,8 @@ export const en = {
   door_contact_silent: "Contact not reachable",
   without_area: "Other",
   topic_projects_technology: "Projects and technology",
+  /** The tile and the page with prices, meters, the air outside, warnings and wishes for films. */
+  topic_good_to_know: "Good to know",
   // The pages Projects and Technology, up to `show_to_everyone_note`. Projects are those of
   // software. First headings.
   title_month: "This month",
@@ -502,7 +504,7 @@ export const en = {
   // The name of the moment area while none of its rules applies.
   moment_otherwise: "At home",
   // The button in its head that opens a popup with the content that did not fit.
-  moment_show_all: "Show all",
+  show_all: "Show all",
   // What the button with the dots does, for a screen reader. The area shows one content of several
   // of the day: {place} is the number of the one that is shown, {count} is how many there are.
   moment_next: "Show what comes next ({place} of {count})",
@@ -594,6 +596,10 @@ export const en = {
   // In place of the events of any days, also past ones.
   no_events: "No events",
   no_calendar_selected: "No calendar is selected",
+  // On the page of Today, above the next day for each kind of waste.
+  waste_collection: "Waste collection",
+  // Above the next bus or train of each stop or connection.
+  departures: "Departures",
   // One calendar or several.
   calendars_unreadable: "Cannot be read: {names}",
   // Two times, or two dates with their times.
@@ -721,6 +727,10 @@ export const en = {
   found_events: "Calendar",
   found_tasks: "To-do list",
   found_person: "Person",
+  // What stands beside the people because it has a tracker; an animal is mostly a pet.
+  found_vehicle: "Vehicle",
+  found_animal: "Animal",
+  found_tracker: "Tracker",
   found_chosen: "Chosen by you",
   found_read_left: "Read as what is left",
   found_read_used: "Read as what is used up",
@@ -800,6 +810,12 @@ export const en = {
   found_contacts: { one: "{count} contact", other: "{count} contacts" },
   found_socket_list: { one: "{count} socket", other: "{count} sockets" },
   found_people: { one: "{count} person", other: "{count} people" },
+  // Kinds of waste with a date of their own.
+  found_collections: { one: "{count} collection", other: "{count} collections" },
+  // Stops or connections of public transport.
+  found_departures: { one: "{count} connection", other: "{count} connections" },
+  // Vehicles, animals and others that stand beside the people.
+  found_trackers: { one: "{count} tracker", other: "{count} trackers" },
   found_devices: { one: "{count} device", other: "{count} devices" },
   found_entities: { one: "{count} entity", other: "{count} entities" },
   further_values: { one: "{count} further value", other: "{count} further values" },

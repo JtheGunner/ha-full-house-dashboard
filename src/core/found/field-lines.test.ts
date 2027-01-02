@@ -45,14 +45,12 @@ const WATCH = deviceNamed("Watch", [sensor("watch", "steps"), sensor("watch", "h
 const SCALE = deviceNamed("Scale", [sensor("scale", "body_fat"), sensor("scale", "sleep")]);
 const AIR = ["pollen", "uv_index", "carbon_intensity"].flatMap((key) =>
   many(2, (index) => ({
-    ...sensor("air", key, { service: true }),
+    ...sensor("air", key),
     id: `sensor.station_${index}_${key}`,
     device: `station_${index}`,
   })),
 );
-const POLLEN = ["pollen_birch", "pollen_grass"].map((key) =>
-  sensor("pollen", key, { service: true }),
-);
+const POLLEN = ["pollen_birch", "pollen_grass"].map((key) => sensor("pollen", key));
 const SERVER = [
   sensor("server", "disk_free", { attributes: { device_class: "data_size" } }),
   sensor("server", "cpu_load", { attributes: { unit_of_measurement: "%" } }),
@@ -141,9 +139,9 @@ describe("the lines of fields", () => {
   it("list each source of an accepted field", () => {
     const topics: TopicsConfig = { fields: { environment: "show" }, sources: { pool: "energy" } };
     expect(others([...AIR, ...POLLEN, ...POOL], topics)).toEqual([
-      "shown: Pool | Energy · Accepted, its page follows [leave_out]",
-      "shown: Air network | Environment · Accepted, its page follows [leave_out]",
-      "shown: Pollen count | Environment · Accepted, its page follows [leave_out]",
+      "shown: Pool | Energy · Chosen by you [leave_out]",
+      "shown: Air network | Environment · Chosen by you [leave_out]",
+      "shown: Pollen count | Environment · Chosen by you [leave_out]",
     ]);
   });
 
@@ -236,7 +234,7 @@ describe("the lines of fields", () => {
     };
     const here = at([...AIR, ...POLLEN], topics);
     expect(written(here)).toEqual([
-      "shown: Pollen count | Environment · Accepted, its page follows [leave_out]",
+      "shown: Pollen count | Environment · Chosen by you [leave_out]",
       "left_out: Environment | Left out by you [show]",
     ]);
     const back = press(here, "Environment", "show");
@@ -391,7 +389,7 @@ describe("a choice about a field", () => {
     const without = press(accepted, "Air network", "leave_out");
     expect(without.config.topics!.sources).toEqual({ mystery_air: "leave_out" });
     expect(written(without)).toEqual([
-      "shown: Pollen count | Environment · Accepted, its page follows [leave_out]",
+      "shown: Pollen count | Environment · Chosen by you [leave_out]",
       "left_out: Air network | Left out by you [show]",
     ]);
     expect(press(without, "Air network", "show").config).toEqual(accepted.config);
@@ -437,7 +435,7 @@ describe("a choice about a field", () => {
     expect(says(withField)).toBe("Left out with its field");
     const again = press({ ...withField, lines: start.lines }, "Pollen count", "show");
     expect(again.config.topics!.sources).toEqual({ mystery_pollen: "environment" });
-    expect(says(again)).toBe("Environment · Accepted, its page follows");
+    expect(says(again)).toBe("Environment · Chosen by you");
   });
 
   it("calls nothing useful that is no suggestion", () => {
@@ -456,9 +454,7 @@ describe("a choice about a field", () => {
     const start = at(POOL);
     const into = press(start, "Pool", "field_environment");
     expect(into.config.topics).toEqual({ sources: { pool: "environment" } });
-    expect(written(into)).toEqual([
-      "shown: Pool | Environment · Accepted, its page follows [leave_out]",
-    ]);
+    expect(written(into)).toEqual(["shown: Pool | Environment · Chosen by you [leave_out]"]);
   });
 
   it("lets a field without a source disappear", () => {
@@ -511,9 +507,7 @@ describe("many devices of one integration", () => {
   it("are put into a field with one entry", () => {
     const into = press(at(METERS), "Flat meters", "field_environment");
     expect(into.config.topics).toEqual({ sources: { mystery_meters: "environment" } });
-    expect(written(into)).toEqual([
-      "shown: Flat meters | Environment · Accepted, its page follows [leave_out]",
-    ]);
+    expect(written(into)).toEqual(["shown: Flat meters | Environment · Chosen by you [leave_out]"]);
   });
 
   it("are one entry when everything is left out", () => {
@@ -633,9 +627,7 @@ describe("alike devices of a carrier", () => {
     const into = press(at(carried(4)), "MQTT · 4 devices", "field_environment");
     expect(into.config.topics).toEqual({ sources: sources(4, "environment") });
     expect(written(into)).toHaveLength(4);
-    expect(written(into)[0]).toBe(
-      "shown: Meter 1 | Environment · Accepted, its page follows [leave_out]",
-    );
+    expect(written(into)[0]).toBe("shown: Meter 1 | Environment · Chosen by you [leave_out]");
   });
 
   it("are all left out with everything else, but not what was decided meanwhile", () => {

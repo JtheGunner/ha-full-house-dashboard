@@ -2,7 +2,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import { checkOptions, requireOption } from "../core/card-options";
 import { fieldTileFor, type FieldTopic } from "../core/discovery/field-topics";
 import { t } from "../core/i18n";
-import { FIELD_TOPICS, maySeeFieldTopics } from "../core/topics/field-pages";
+import { FIELD_TOPICS, maySeeFieldTopic } from "../core/topics/field-pages";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { hiddenStyles, setHidden } from "./hiding";
@@ -76,12 +76,7 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
     if (!hass || !config?.for_field_topics) return;
     setHidden(
       this,
-      !this.preview &&
-        !(
-          this.isLookKnown &&
-          maySeeFieldTopics(hass, this.dashboard) &&
-          this.hasTile(hass, config.for_field_topics)
-        ),
+      !this.preview && !(this.isLookKnown && this.hasTile(hass, config.for_field_topics)),
     );
   }
 
@@ -89,7 +84,11 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
   private hasTile(hass: HomeAssistant, topics: true | FieldTopic[]): boolean {
     const discovery = this.discovery(hass);
     const wanted = topics === true ? FIELD_TOPICS : topics;
-    return wanted.some((topic) => fieldTileFor(discovery, topic) !== undefined);
+    return wanted.some(
+      (topic) =>
+        maySeeFieldTopic(hass, this.dashboard, topic) &&
+        fieldTileFor(discovery, topic) !== undefined,
+    );
   }
 
   protected override render(): TemplateResult {

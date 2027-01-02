@@ -165,7 +165,7 @@ describe("findFields", () => {
 
   it("takes one meter of the house", () => {
     const grid = { key: "grid_import", deviceClass: "energy", unit: "kWh" };
-    expect(names(fieldsOf([sensor("meter", "in", grid)]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([sensor("meter", "in", grid)]))).toEqual(["energy clear"]);
   });
 
   it("counts only devices, but lists what has none", () => {
@@ -178,7 +178,7 @@ describe("findFields", () => {
     const fields = fieldsOf([meter("one"), meter("two"), meter("three"), ...helpers]);
     expect(fieldOf(fields, "energy").sources).toHaveLength(5);
     const grid = { ...helper("grid"), key: "grid_import" };
-    expect(names(fieldsOf([grid]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([grid]))).toEqual(["energy clear"]);
   });
 
   it("does not count what only detects power", () => {
@@ -200,7 +200,7 @@ describe("findFields", () => {
     expect(names(fieldsOf(plug))).toEqual([]);
     expect(names(fieldsOf([...plug, meter("one"), meter("two")]))).toEqual(["energy open"]);
     const setting = single("switch", "p1", undefined, { platform, category: "config" });
-    expect(names(fieldsOf([counter("p1"), setting]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([counter("p1"), setting]))).toEqual(["energy clear"]);
   });
 
   it("recognises what a service plays", () => {
@@ -208,7 +208,7 @@ describe("findFields", () => {
       fieldsOf([
         single("media_player", "music", undefined, { platform: "mystery_music", service }),
       ]);
-    expect(names(player(true))).toEqual(["media open"]);
+    expect(names(player(true))).toEqual(["media clear"]);
     expect(names(player(false))).toEqual([]);
   });
 
@@ -345,7 +345,7 @@ describe("findFields", () => {
       of("meter", "gas", "gas"),
       of("meter", "water", "water"),
     ]);
-    expect(names(house)).toEqual(["energy open"]);
+    expect(names(house)).toEqual(["energy clear"]);
     expect(house.candidates).toEqual([]);
     const pump = [
       of("pump", "power", "power"),
@@ -469,12 +469,12 @@ describe("findFields", () => {
         [{ key: "movie_requests" }, { key: "tv_requests" }, { key: "open_issues" }],
       ],
     ])("is %s", (_, field, values) => {
-      expect(names(told(...values))).toEqual([`${field} open`]);
+      expect(names(told(...values))).toEqual([`${field} clear`]);
     });
 
     it("leaves a temperature alone, and carbon is no price", () => {
       expect(names(told({ key: "flow", deviceClass: "temperature", unit: "°C" }))).toEqual([]);
-      expect(names(told({ key: "intensity", unit: "gCO2eq/kWh" }))).toEqual(["environment open"]);
+      expect(names(told({ key: "intensity", unit: "gCO2eq/kWh" }))).toEqual(["environment clear"]);
     });
 
     it("knows software that is built by its last build", () => {

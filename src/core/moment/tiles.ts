@@ -28,6 +28,7 @@ import {
   type KindName,
 } from "../state";
 import type { Events } from "../topics/event-store";
+import { dueCollections } from "../topics/dates";
 import { nextOne, shortWhen } from "../topics/events";
 import { LIGHTS_ICON, litList, litNow } from "../topics/lit-now";
 import { machineOf } from "../topics/machine";
@@ -180,11 +181,15 @@ const todayPage = ({ hasPage }: TileContext): TileTap | undefined =>
 /** The next event, with its title as name; else why there is none to name. */
 function eventsTile(context: TileContext): MomentTile | undefined {
   const { hass, config, events, now } = context;
-  if (calendarsOf(context).length === 0) return undefined;
+  const collections = sourcesOfToday(context)?.collections;
+  const hasCalendar = calendarsOf(context).length > 0;
+  if (!hasCalendar && !collections) return undefined;
   // A calendar that answers later could have an earlier event.
-  const isLoading = events.state === "loading";
+  const state = hasCalendar ? events.state : "ready";
+  const isLoading = state === "loading";
   const chosen = entityIdSet(config.topics?.show);
-  const next = isLoading ? undefined : nextOne(hass, events.events, now, chosen);
+  const all = [...events.events, ...dueCollections(hass, collections, now)];
+  const next = isLoading ? undefined : nextOne(hass, all, now, chosen);
   const quiet = {
     loading: "moment_loading",
     failed: "moment_calendar_unreadable",
@@ -194,7 +199,7 @@ function eventsTile(context: TileContext): MomentTile | undefined {
     id: "events",
     icon: "mdi:calendar",
     name: next?.title ?? t(hass, "today"),
-    state: next ? shortWhen(hass, next, now) : t(hass, quiet[events.state]),
+    state: next ? shortWhen(hass, next, now) : t(hass, quiet[state]),
     isActive: false,
     tap: todayPage(context),
   };

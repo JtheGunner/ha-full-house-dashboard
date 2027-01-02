@@ -2,7 +2,7 @@ import { entityIdSet, type FullHouseConfig, type TopicName, type TopicsConfig } 
 import { WITH_A_SPEAKER, type Home, type Room } from "../home-model";
 import type { AbilityName } from "./abilities";
 import type { FieldTile } from "./field-topics";
-import { makesSteam } from "./appliance";
+import { makesSteam, vehicleIn } from "./appliance";
 import type { Fact, Inventory, Thing } from "./inventory";
 import { isCooler } from "./program";
 import type { Rated } from "./rating";
@@ -18,8 +18,18 @@ export interface Tile extends TopicItems {
   topic: "household" | "security" | "home";
 }
 
+/** Sensors that tell days or times of one thing. */
+export type DatedSource = Pick<Rated, "entities" | "about">;
+
 export interface Layout {
-  today?: { calendars: string[]; lists: string[] };
+  today?: {
+    calendars: string[];
+    lists: string[];
+    /** Collections of waste that no calendar of the same device tells. */
+    collections?: DatedSource[];
+    /** Departures, by stop or connection. */
+    departures?: DatedSource[];
+  };
   /** The dashboard is edited by hand and has no card for today any more. */
   isTodayGone?: boolean;
   /** The tiles are those of a dashboard that is edited by hand, not what the home would get. */
@@ -30,6 +40,8 @@ export interface Layout {
   fieldTiles: FieldTile[];
   /** Everybody whom the user did not leave out, whatever topics there are. */
   people: string[];
+  /** Vehicles, animals and others with a tracker, which stand with the people but are none. */
+  companions: string[];
   /**
    * Devices of the kinds that belong into rooms, but that no room shows: without an area, or in one
    * that is no room. Services do not count. `isMost` when fewer than half of all such devices have
@@ -51,7 +63,7 @@ const HOUSEHOLD: AbilityName[] = ["program", "cleans", "wears", "care"];
 const SECURITY: AbilityName[] = ["opens", "guards", "danger"];
 /** One device with such an ability is enough for a topic. */
 const ENOUGH_ALONE: AbilityName[] = ["guards", "danger"];
-const TODAY: AbilityName[] = ["events", "tasks"];
+const TODAY: AbilityName[] = ["events", "tasks", "collection", "departure"];
 const LARGE_FROM = 2;
 /** How many devices say how important a topic is; more of them do not make it more important. */
 const BEST_COUNT = 5;
@@ -83,7 +95,10 @@ export const topicItems = (rated: Rated[], topics: TopicsConfig = {}): TopicItem
 });
 
 /** Decides what the home view shows of everything that was found. */
-export function decide(rated: Rated[], context: Context): Omit<Layout, "fieldTiles"> {
+export function decide(
+  rated: Rated[],
+  context: Context,
+): Omit<Layout, "fieldTiles" | "companions"> {
   const { inventory, home, screens, topics = {}, rooms } = context;
   const { household, security } = topicItems(rated, topics);
   const tiles = tilesOf(household, security, home);
@@ -152,22 +167,41 @@ const devicesIn = (room: Room): string[] => [
   ...room.openings,
 ];
 
-/** The calendars and lists that Today shows, or would show if the topic was not hidden. */
+/** What Today shows, or would show if the topic was not hidden. */
 export function todaySources(rated: Rated[], topics: TopicsConfig = {}): Layout["today"] {
   const of = (ability: AbilityName): Rated[] =>
     itemsIn(rated, { ...topics, hide: [] }, "today", [ability]);
-  return todayOf(of("events"), of("tasks"), topics);
+  const events = of("events");
+  const withCalendar = new Set(events.map(({ thing }) => thing));
+  const dates = {
+    collections: of("collection").filter(({ thing }) => !withCalendar.has(thing)),
+    departures: of("departure"),
+  };
+  return todayOf(events, of("tasks"), dates, topics);
 }
 
-function todayOf(events: Rated[], tasks: Rated[], topics: TopicsConfig): Layout["today"] {
+function todayOf(
+  events: Rated[],
+  tasks: Rated[],
+  { collections, departures }: { collections: Rated[]; departures: Rated[] },
+  topics: TopicsConfig,
+): Layout["today"] {
   const chosen = entityIdSet(topics.show);
   const isOwn = ({ thing, entities }: Rated): boolean =>
     thing.facts.some(
       ({ id, platform }) => entities.includes(id) && (platform !== DEFAULT_LIST || chosen.has(id)),
     );
-  if (events.length === 0 && !tasks.some(isOwn)) return undefined;
+  const dated = collections.length + departures.length;
+  if (events.length === 0 && dated === 0 && !tasks.some(isOwn)) return undefined;
   const idsOf = (items: Rated[]): string[] => items.flatMap(({ entities }) => entities);
-  return { calendars: idsOf(events), lists: idsOf(tasks) };
+  const sourcesOf = (items: Rated[]): DatedSource[] =>
+    items.map(({ entities, about }) => ({ entities, ...(about && { about }) }));
+  return {
+    calendars: idsOf(events),
+    lists: idsOf(tasks),
+    ...(collections.length > 0 && { collections: sourcesOf(collections) }),
+    ...(departures.length > 0 && { departures: sourcesOf(departures) }),
+  };
 }
 
 function peopleOf({ things }: Inventory, topics: TopicsConfig): string[] {
@@ -184,7 +218,10 @@ function unassignedOf(
   screens: ReadonlySet<string>,
   rooms: FullHouseConfig["rooms"],
 ): Layout["unassigned"] {
-  const inRooms = idsInRooms(home);
+  const inRooms = new Set([
+    ...idsInRooms(home),
+    ...home.rooms.flatMap(({ readings = [] }) => readings),
+  ]);
   // A lamp that is one light with its switch is no device of its own.
   const lamps = new Set(Object.values(home.lightPairs));
   const devices = things
@@ -203,8 +240,11 @@ function unassignedOf(
  * What a room could show of a thing. A service, such as an internet radio, is nothing one could put
  * into a room.
  */
-function roomDevicesOf({ facts, isService }: Thing): Fact[] {
+function roomDevicesOf({ facts, isService, isDevice }: Thing): Fact[] {
   if (isService) return [];
+  const vehicle = isDevice ? vehicleIn(facts) : undefined;
+  // A vehicle is one card, whatever one can open or switch in it.
+  if (vehicle) return facts.filter(({ id }) => id === vehicle.values[0]);
   // The zones of a fridge and the steam of a coffee machine heat or cool no room.
   const isOfAppliance = ({ domain, key }: Fact): boolean =>
     ["climate", "water_heater"].includes(domain) && (isCooler(facts) || makesSteam(key));

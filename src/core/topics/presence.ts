@@ -1,8 +1,11 @@
-import { sourcesOf, type Person, type Presence } from "../discovery/people";
+import { wordsOf } from "../discovery/dates";
+import { sourcesOf, type Companion, type Person, type Presence } from "../discovery/people";
+import { tellsPlace } from "../discovery/tracked";
 import { asTitle, t } from "../i18n";
-import { friendlyName } from "../names";
-import { domainOf, reportedState, stateText } from "../state";
+import { friendlyName, nameOfDevice } from "../names";
+import { domainOf, lookOf, reportedState, stateText } from "../state";
 import type { HassEntityState, HomeAssistant } from "../types";
+import type { Line } from "./household";
 
 export const DAY = 24 * 3_600_000;
 /** How far back a source is looked at. */
@@ -201,3 +204,62 @@ export function whereaboutsText(
   if (own && own.isHome === source.isHome) return stateText(hass, hass.states[id]);
   return asTitle(t(hass, is === "home" ? "at_home" : "away"));
 }
+
+/** One line for each person. */
+export const peopleLines = (hass: HomeAssistant, everyone: Whereabouts[]): Line[] =>
+  everyone.map((whereabouts) => {
+    const { id } = whereabouts.person;
+    return {
+      entity: id,
+      name: friendlyName(hass.states[id], id),
+      text: whereaboutsText(hass, whereabouts),
+      icon: lookOf(hass.states[id]).icon,
+    };
+  });
+
+export const COMPANION_ICONS: Record<Companion["kind"], string> = {
+  vehicle: "mdi:car",
+  animal: "mdi:paw",
+  tracker: "mdi:tag-outline",
+};
+
+/** What stands beside the people and belongs to the same device as an entity. */
+export const companionWith = (
+  hass: HomeAssistant,
+  { presence }: { presence: Pick<Presence, "companions"> },
+  entityId: string,
+): Companion | undefined => {
+  const device = hass.entities[entityId]?.device_id;
+  return device ? presence.companions.find(({ thing }) => thing === device) : undefined;
+};
+
+/** Whether an entity would say where a vehicle or an animal is, in its state, past or attributes. */
+export const hidesPlace = (
+  hass: HomeAssistant,
+  discovery: { presence: Pick<Presence, "companions"> },
+  entityId: string,
+): boolean =>
+  companionWith(hass, discovery, entityId) !== undefined &&
+  (tellsPlace({ domain: domainOf(entityId), key: wordsOf(hass, entityId) }) ||
+    hass.states[entityId]?.attributes.latitude !== undefined);
+
+/** At home or away and nothing else, because everybody in the home reads it: no zone, no place. */
+export function companionText(hass: HomeAssistant, id: string): string {
+  const isHome = meansHome(id, reportedState(hass, id));
+  if (isHome === undefined) return t(hass, "not_sure");
+  return asTitle(t(hass, isHome ? "at_home" : "away"));
+}
+
+/** The vehicles and animals beside the people. */
+export const companionLines = (
+  hass: HomeAssistant,
+  { presence }: { presence: Pick<Presence, "companions"> },
+): Line[] =>
+  presence.companions
+    .filter(({ isShown }) => isShown)
+    .map(({ id, kind }) => ({
+      entity: id,
+      name: nameOfDevice(hass, id),
+      text: companionText(hass, id),
+      icon: COMPANION_ICONS[kind],
+    }));

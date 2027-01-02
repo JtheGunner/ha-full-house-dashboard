@@ -16,7 +16,7 @@ import { CLIMATE, COVER, FAN, MEDIA } from "../core/features";
 import type { TopicsConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
 import type { FullHouseSwitch } from "../components/switch";
-import { cardStyles } from "./base-card";
+import { cardStyles, homeOf } from "./base-card";
 import type { EntityCard } from "./entity-card";
 
 const hass = (): HomeAssistant =>
@@ -519,17 +519,53 @@ describe("what one presses, chooses or sets", () => {
     ["input_button.bell", "unknown", NAMED, "button.press", "press"],
     ["scene.evening", "unknown", NAMED, "button.press", "turn_on"],
   ])("%s runs with one tap", async (id, state, attributes, selector, service) => {
-    const home = fixtureHass({}, [{ id, state, attributes }]);
+    const home = fixtureHass({}, [{ id, state, attributes, key: "ring" }]);
     const calls = recordCalls(home);
     const element = await card(home, id);
     find(element, selector).click();
     expect(calls).toMatchObject([{ domain: id.split(".")[0], service, data: { entity_id: id } }]);
   });
 
-  it("leaves a button that resets something to the popup, which asks", async () => {
-    const id = "button.factory_reset";
-    const element = await card(fixtureHass({}, [{ id, attributes: NAMED }]), id);
+  it.each([
+    ["resets something", "button.factory_reset", "factory_reset"],
+    ["says in no way what it does", "button.tor_auf", undefined],
+  ])("leaves a button that %s to the popup, which asks", async (_, id, key) => {
+    const element = await card(fixtureHass({}, [{ id, key, attributes: NAMED }]), id);
     expect(findAll(element, "button.press")).toEqual([]);
+  });
+
+  it("presses a helper at once, which never says what it does", async () => {
+    const id = "input_button.licht_aus";
+    const element = await card(fixtureHass({}, [{ id, attributes: NAMED }]), id);
+    expect(findAll(element, "button.press")).toHaveLength(1);
+  });
+
+  it("stands for all keys of a remote control, which are in its popup", async () => {
+    const pressed = new Date(Date.now() - 5 * 60_000).toISOString();
+    const key = (name: string, state = "unknown"): FixtureEntity => ({
+      id: `button.den_${name}`,
+      key: name,
+      state,
+      area: "den",
+      device: "remote",
+    });
+    const home = fixtureHass({ den: "Den" }, [key("up"), key("down", pressed), key("left")]);
+    const [lead] = Object.keys(homeOf(home, { type: "" }).readings);
+    const element = await card(home, lead!);
+    expect(findAll(element, "button.press")).toEqual([]);
+    expect(textOf(find(element, ".label"))).toContain("5 minutes ago");
+  });
+
+  it("changes no setting in passing on the card of a device that has only settings", async () => {
+    const setting = { category: "config", area: "den", device: "panel" } as const;
+    const home = fixtureHass({ den: "Den" }, [
+      { id: "number.panel_volume", key: "volume", state: "3", attributes: level, ...setting },
+      { id: "select.panel_mode", key: "mode", state: "Eco", attributes: choice, ...setting },
+    ]);
+    const [lead] = Object.keys(homeOf(home, { type: "" }).readings);
+    const element = await card(home, lead!);
+    expect(findAll(element, ".control")).toEqual([]);
+    expect(textOf(find(element, ".label"))).not.toBe("");
   });
 
   it("says in words when a button was pressed", async () => {

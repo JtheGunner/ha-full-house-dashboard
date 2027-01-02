@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APPLIANCES, UNKNOWN_WORDS } from "../../../test/homes/appliances";
-import { levelMeaning, programState, timeMeaning } from "./words";
+import { levelMeaning, machineState, namesWork, programState, timeMeaning } from "./words";
 
 describe("programState", () => {
   it.each([
@@ -28,6 +28,19 @@ describe("programState", () => {
   ])("%s means %s", (word, meaning) => expect(programState(word)).toBe(meaning));
 
   it("does not guess", () => expect(programState("superheating")).toBeUndefined());
+
+  it.each([
+    ["tumbling", "running"],
+    ["self_clean_dehydrating", "running"],
+    ["charging", undefined],
+    ["cable_missing", undefined],
+    ["paused", "paused"],
+  ])("means %s of a machine as %s", (word, meaning) => expect(machineState(word)).toBe(meaning));
+
+  it("tells a work from a device that is only on", () =>
+    expect(
+      ["washing", "tumbling", "running", "heating", "charging", "off"].filter(namesWork),
+    ).toEqual(["washing", "tumbling"]));
 
   it("takes the resting state of a machine for off, so that it does not call for the user", () =>
     expect(programState("stop")).toBe("off"));
@@ -78,7 +91,7 @@ describe("levelMeaning", () => {
     ["black_level", "%", "left"],
     ["salt_level", "%", "left"],
     ["food_level", "%", "left"],
-    ["waste_drawer", "%", "used"],
+    ["waste_box", "%", "used"],
     ["hot_water_tank_level", "%", undefined],
     ["rain_tank", "%", undefined],
     ["drum_remaining_pages", "p", undefined],

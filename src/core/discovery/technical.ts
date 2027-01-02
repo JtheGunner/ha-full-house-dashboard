@@ -24,18 +24,45 @@ const WIRELESS = ["wifi", "wlan", "ssid"];
 const LINES = ["wan", "dsl", "ftth", "internet"];
 const FILTERS = ["dns", "firewall", "queries"];
 /** What only a device of the network switches or asks for. */
-const OPERATED = [...WIRELESS, "poe", "vpn", "wireguard", "upnp", "reconnect"];
+const OPERATED = [...WIRELESS, "poe", "vpn", "wireguard", "upnp", "reconnect", "ether"];
+/** What only a device of the network tells of. */
+const NETWORK = ["clients", "uplink", "wan", "vlan", "vpn", "wireguard", "dhcp", "nat", "packets"];
 /** How long an answer takes, which one reads where the network is watched. */
 const ANSWERS = ["ping", "latency", "jitter", "response", "rtt"];
 const ROOM_LEFT = ["used", "remaining", "free", "total", "quota"];
 /** What could be at most, or what the line itself could do, is not what goes through it. */
-const AT_MOST = ["max", "limit", "link", "phy"];
+const AT_MOST = ["max", "maximum", "peak", "highest", "limit", "link", "phy", "bandwidth", "plc"];
+/** What has gone through since ever says nothing about now. */
+const COUNTED = ["total", "alltime", "overall", "lifetime", "session"];
+/** What a technician looks up once. */
+const ODD = [
+  "id",
+  "rsrq",
+  "sinr",
+  "rsrp",
+  "snr",
+  "ip",
+  "ipv4",
+  "ipv6",
+  "mac",
+  "fan",
+  "gpu",
+  "swap",
+];
+const STATES = ["status", "state", "connection", "connected"];
+/** What a device of everyday life measures, whose network is only a part of it. */
+const EVERYDAY_CLASSES = [
+  ...["energy", "humidity", "carbon_dioxide", "pm25", "gas", "water", "moisture", "ph", "volume"],
+  ...["energy_storage", "irradiance", "precipitation", "volume_storage", "illuminance"],
+];
 /** So many are seen on the page and in the popup. */
 const MAX_ENTITIES = 8;
 
 interface Item {
   fact: Fact;
   words: ReadonlySet<string>;
+  /** Without a key, the end of the id says what is not worth showing. */
+  ending: string;
 }
 
 const wordsOf = ({ key }: Fact): ReadonlySet<string> =>
@@ -54,7 +81,11 @@ const ofClass =
 export function technicalOf(thing: Pick<Thing, "facts" | "isService">): Technical | undefined {
   const { facts, isService } = thing;
   if (facts.some(isOfEverydayLife)) return undefined;
-  const items = facts.map((fact): Item => ({ fact, words: wordsOf(fact) }));
+  const items = facts.map((fact): Item => ({
+    fact,
+    words: wordsOf(fact),
+    ending: fact.key ? "" : (fact.id.split("_").at(-1) ?? ""),
+  }));
   const found =
     partOf(items) ??
     networkOf(items, isService) ??
@@ -65,8 +96,9 @@ export function technicalOf(thing: Pick<Thing, "facts" | "isService">): Technica
   return { kind: found.kind, entities: [...new Set(ids)].slice(0, MAX_ENTITIES) };
 }
 
-const isOfEverydayLife = ({ domain, deviceClass, unit, options }: Fact): boolean =>
+const isOfEverydayLife = ({ domain, deviceClass, unit, options, category }: Fact): boolean =>
   EVERYDAY_DOMAINS.includes(domain) ||
+  (domain === "sensor" && !category && EVERYDAY_CLASSES.includes(deviceClass)) ||
   (domain === "sensor" && deviceClass === "battery" && unit === "%") ||
   options.includes("printing");
 
@@ -87,8 +119,11 @@ function networkOf(items: Item[], isService: boolean): Telling | undefined {
   const filters = items.filter(
     (item) => isSensor(item) && hasAny(item, FILTERS) && (isMain(item) || item.fact.unit !== ""),
   );
-  const guests = items.filter(
-    (item) => isMain(item) && isSensor(item) && item.words.has("clients"),
+  const told = items.filter(
+    (item) =>
+      isMain(item) &&
+      (isSensor(item) || isBinary(item)) &&
+      (hasAny(item, NETWORK) || isIpOfLine(item)),
   );
   const answers = items.filter(
     (item) =>
@@ -102,31 +137,65 @@ function networkOf(items: Item[], isService: boolean): Telling | undefined {
   const states = items.filter((item) => isMain(item) && isSensor(item) && isUpOrDown(item.fact));
   const watched = isService ? [...connections.filter(isMain), ...states] : [];
   const isNetwork =
-    [lines, rates, operated, filters, guests, answers, watched].some((list) => list.length > 0) ||
+    [lines, rates, operated, filters, told, answers, watched].some((list) => list.length > 0) ||
     signals.length > 1;
   if (!isNetwork) return undefined;
-  const now = rates.filter((item) => isMain(item) && !hasAny(item, AT_MOST));
-  const amounts = items.filter((item) => isMain(item) && ofClass("data_size")(item));
+  const now = rates.filter((item) => isMain(item) && isNow(item));
+  const main = items.filter((item) => isMain(item) && isSensor(item));
+  const shares = filters.filter(({ fact }) => fact.unit === "%");
+  const switches = items.filter(({ fact }) => fact.domain === "switch");
+  const telling = [
+    lines,
+    connections.filter(isMain),
+    // A router has one connection that counts; of several without a word for it, none does.
+    connections.length === 1 ? connections : [],
+    watched,
+    main.filter((item) => item.fact.unit === "" && isNow(item) && hasAny(item, STATES)),
+    shares,
+    switches.filter(({ fact }) => fact.key === "protection"),
+    told.filter((item) => item.words.has("clients")),
+    switches.filter((item) => item.words.has("guest")),
+    loadsOf(items),
+    now,
+    operated,
+    answers,
+    // The share says it better than how many there were.
+    shares.length > 0 ? [] : filters,
+    switches.filter(isMain),
+    main.filter(
+      (item) =>
+        isNow(item) &&
+        !rates.includes(item) &&
+        !filters.includes(item) &&
+        (!isCounter(item) || item.words.has("usage") || item.ending === "usage"),
+    ),
+  ];
+  // Where it tells nothing else, a limit still says what it is.
   return {
     kind: "network",
-    telling: [
-      lines,
-      connections.filter(isMain),
-      // A router has one connection that counts; of several without a word for it, none does.
-      connections.length === 1 ? connections : [],
-      watched,
-      operated,
-      items.filter((item) => item.fact.domain === "switch" && isMain(item)),
-      guests,
-      filters,
-      answers,
-      now,
-      amounts,
-      items.filter((item) => isMain(item) && isSensor(item) && !rates.includes(item)),
-      rates.filter((item) => !now.includes(item)),
-    ],
+    telling: telling.some((list) => list.length > 0) ? telling : [rates, main],
   };
 }
+
+const NOT_NOW = [...AT_MOST, ...COUNTED, ...ODD];
+const isNow = (item: Item): boolean => !hasAny(item, NOT_NOW) && !NOT_NOW.includes(item.ending);
+const isCounter = ({ fact }: Item): boolean =>
+  fact.stateClass === "total_increasing" || fact.deviceClass === "data_size";
+const isIpOfLine = (item: Item): boolean =>
+  item.words.has("ip") && hasAny(item, ["external", "public", "wan"]);
+/** How busy it is: the processor, then the memory. */
+const loadsOf = (items: Item[]): Item[] =>
+  [
+    ["cpu", "processor", "load"],
+    ["memory", "ram"],
+  ].flatMap((words) =>
+    items
+      .filter(
+        (item) =>
+          isSensor(item) && item.fact.unit === "%" && hasAny(item, words) && !hasAny(item, ODD),
+      )
+      .slice(0, 1),
+  );
 
 const TIMES = ["ms", "s"];
 const isUpOrDown = ({ options }: Fact): boolean =>
@@ -175,7 +244,9 @@ function computerOf(items: Item[]): Telling | undefined {
   // A fan in the household tells its speed as something to read, and has one.
   const isBoard =
     !has(isMain) && items.filter(isFanOfAny).length > 1 && has(isTemperature) && has(isFan);
-  if (!canShutDown && !(has(isFan) && has(isStart)) && !isBoard) return undefined;
+  // A device of the network that tells how busy it is and since when it runs, and nothing else.
+  const isBusy = loadsOf(items).length > 0 && has(isStart);
+  if (!canShutDown && !isBusy && !(has(isFan) && has(isStart)) && !isBoard) return undefined;
   const updates = items
     .filter(({ fact }) => fact.domain === "update")
     .sort((a, b) => a.fact.key.length - b.fact.key.length);
@@ -183,8 +254,11 @@ function computerOf(items: Item[]): Telling | undefined {
     kind: "computer",
     telling: [
       items.filter((item) => isBinary(item) && ofClass("problem")(item)),
+      loadsOf(items),
       items.filter(isTemperature),
-      items.filter((item) => isMain(item) && isSensor(item)),
+      items.filter(
+        (item) => isMain(item) && isSensor(item) && !hasAny(item, ODD) && !isCounter(item),
+      ),
       updates,
     ],
   };

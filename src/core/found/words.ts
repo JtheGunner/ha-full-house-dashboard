@@ -23,6 +23,12 @@ const ABILITIES: Record<AbilityName, { text: LocaleKey; things: LocaleKey; icon:
   care: { text: "found_care", things: "found_plants", icon: "mdi:flower-outline" },
   events: { text: "found_events", things: "found_calendars", icon: "mdi:calendar-outline" },
   tasks: { text: "found_tasks", things: "found_lists", icon: "mdi:format-list-checks" },
+  collection: {
+    text: "waste_collection",
+    things: "found_collections",
+    icon: "mdi:trash-can-outline",
+  },
+  departure: { text: "departures", things: "found_departures", icon: "mdi:bus-clock" },
   person: { text: "found_person", things: "found_people", icon: "mdi:account-outline" },
 };
 

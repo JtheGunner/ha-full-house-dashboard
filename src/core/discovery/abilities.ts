@@ -2,6 +2,7 @@ import { entityIdSet, type TopicsConfig } from "../config";
 import { DANGER_CLASSES, LEADING_DOMAINS, OPENING_CLASSES } from "../home-model";
 import type { Fact, Inventory, Thing } from "./inventory";
 import { CLEANING_DOMAINS, isCooler, programIn, type ProgramParts } from "./program";
+import { trackedKindOf } from "./tracked";
 import { levelOf } from "./wear";
 
 export type { ProgramParts } from "./program";
@@ -17,6 +18,8 @@ export type AbilityName =
   | "care"
   | "events"
   | "tasks"
+  | "collection"
+  | "departure"
   | "person";
 
 export interface WearPart {
@@ -34,6 +37,8 @@ export interface Found {
   entities: string[];
   program?: ProgramParts;
   parts?: WearPart[];
+  /** Sensors beside a date that say more about it: what is fetched, or the line and where it goes. */
+  about?: string[];
   /** What the user had to answer for this; each part that wears out says so itself. */
   asked?: Question;
 }
@@ -168,7 +173,7 @@ function programOf({ facts }: Thing, { leftOut, shown }: AnsweredIds): Findings 
 function openingsOf({ facts }: Thing, { shown }: AnsweredIds): Findings {
   const main = facts.filter(({ category }) => !category);
   // The lock or window contact of a thermostat or a car is a function of that device.
-  const isBuilding = !isCooler(facts);
+  const isBuilding = !isCooler(facts) && trackedKindOf(facts) !== "vehicle";
   if (main.some(({ domain }) => LEADING_DOMAINS.includes(domain) && !DOOR_DOMAINS.includes(domain)))
     return nothing();
   const contacts = main.filter(

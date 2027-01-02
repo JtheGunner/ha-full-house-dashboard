@@ -52,7 +52,6 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "cooking",
     "cooking_in_progress",
     "proofing",
-    "cooling",
     "cool_down",
     "temperature_stabilization",
     "melting",
@@ -74,22 +73,17 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "spin",
     "draining",
     "drain",
-    "filling",
     "weighing",
     "brewing",
     "grinding",
     "baking",
     "roasting",
-    "grilling",
-    "frying",
-    "steaming",
   ],
   paused: [
     "pause",
     "paused",
     "user_paused",
     "pausing",
-    "on_hold",
     "delay_paused",
     "smart_grid_pause",
     "rinse_hold",
@@ -102,7 +96,6 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "delayedstart",
     "smart_delay",
     "waiting_to_start",
-    "waiting_for_start",
     "waiting",
     "reserved",
     "scheduled",
@@ -110,7 +103,6 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "delayed_start",
     "delay_start",
     "scheduled_start",
-    "start_delayed",
   ],
   finished: [
     "finished",
@@ -122,7 +114,6 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "program_ended",
     "running_end",
     "end_of_cycle",
-    "end_of_program",
     "ended",
     "cook_complete",
     "cleaning_is_done",
@@ -174,6 +165,7 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
 const VAGUE_RUNNING = [
   "active",
   "busy",
+  "cooling",
   "heating",
   "heating_up",
   "warming",
@@ -191,7 +183,7 @@ export type TimeMeaning = "remaining" | "end";
 
 const TIMES: Record<TimeMeaning, string[]> = {
   remaining: ["remaining", "remain", "left"],
-  end: ["finish", "completion", "end", "ends", "eta"],
+  end: ["finish", "completion", "end", "eta"],
 };
 /** Such a time is over: `last_cycle_end`. */
 const PAST = "last";
@@ -243,10 +235,10 @@ const NO_PART = [...LEVELS.left, ...LEVELS.used, ...LEVELS.measure].filter(
 
 /** What is used up and refilled. Its level in percent is what is left, unless the key says else. */
 const CONSUMABLE =
-  /(^|_)(ink|toner|cartridge|salt|rinse_?aid|detergent|softener|cleanser|power_?dis[ck]|twin_dos|litter|food_(level|container|bowl|hopper|storage|low|empty)|low_food|kibble|hopper|desiccant|deodorizer|pellets?|(fabric|rinse|dish)_(softener|agent|soap)|(coffee|milk|bean|beans|clean|clean_water|water)_(container|tank|box|level)|clean_fluid)(_|$)/;
+  /(^|_)(ink|toner|cartridge|salt|rinse_?aid|detergent|softener|power_?disk|twin_dos|food_(level|container|storage|low|empty)|low_food|pellets?|rinse_agent|(coffee|milk|clean|clean_water|water)_(container|tank|box|level)|clean_fluid)(_|$)/;
 /** Containers that fill up. */
 const WASTE =
-  /(^|_)(waste|dirty|used_water|grounds?|drip|dust)_(\w+_)?(box|bin|tank|drawer|container|tray|level)(_|$)|(^|_)(dustbin|bin|waste)(_|$)/;
+  /(^|_)(waste|dirty|used_water|dust)_(\w+_)?(box|bin|tank|container|tray|level)(_|$)|(^|_)(dustbin|bin|waste)(_|$)/;
 /** What a printer lacks, beside its ink. */
 const PAPER = /(^|_)paper(_|$)/;
 /** A tank that heats or stores, whose level is no supply of a device. */
@@ -255,27 +247,16 @@ const OTHER_TANK = /(^|_)(hot|heating|rain|rainwater|fuel|oil|gas)(_|$)/;
 const INK_COLORS = ["black", "cyan", "magenta", "yellow"];
 
 const CONDITIONS = {
-  fine: ["good", "ok", "okay", "normal", "off", "sufficient", "no_problem"],
-  due: [
-    "buy",
-    "change",
-    "replace",
-    "replace_soon",
-    "low",
-    "empty",
-    "nearly_empty",
-    "missing",
-    "present",
-    "problem",
-    "dirty",
-  ],
+  fine: ["good", "ok", "normal", "off", "sufficient"],
+  due: ["buy", "change", "replace", "low", "empty", "missing", "present", "problem", "dirty"],
 };
 
 const COOLER =
-  /(^|_)(fridge|freezer|refrigerator|ice_?maker|crisper|super_?(cool|cooling|freeze|freezing|frost))(_|$)/;
+  /(^|_)(fridge|freezer|refrigerator|ice_?maker|super_?(cool|cooling|freeze|freezing|frost))(_|$)/;
 /** A device with such a part runs as long as it is cold. */
-const HEATING = /(^|_)(heat_?pump|compressor|dhw|defrosting)(_|$)/;
-const ENERGY_STORES = ["battery", "charge", "charging", "charger", "ups", "backup"];
+const HEATING =
+  /(^|_)(heat_?pump|compressor|dhw|defrost|defrosting|brine|legionella|heating_circuit|supply_air)(_|$)/;
+const ENERGY_STORES = ["battery", "charge", "charging", "charger", "backup"];
 /** Also words for the states of a container or a virtual machine. */
 const COMPUTER_WORDS = [
   "cpu",
@@ -293,7 +274,6 @@ const COMPUTER_WORDS = [
   "migrate",
   "exited",
   "dead",
-  "crashed",
   "download",
   "upload",
   "queue",
@@ -324,6 +304,35 @@ export function programState(word: string): ProgramState | undefined {
 /** Whether a word for running is one that only a program has. */
 export const startsProgram = (word: string): boolean =>
   programState(word) === "running" && !VAGUE_RUNNING.includes(plain(word));
+
+/** What something does that is no work: it goes somewhere, is charged or is not ready. */
+const NO_WORK =
+  /(^|_)((dis|re)?charging|waiting|pausing|stopping|shutting|sleeping|returning|homing|mapping|connecting|updating|initializing|booting|downloading|seeding|setting|missing|warning)(_|$)/;
+/** Runs, without a word for what it does. */
+const PLAIN_RUNNING =
+  /^(running|run|in_use|working|starting|ending|started|in_progress|in_operation|processing)$/;
+/** What only a machine in a kitchen or a laundry does. */
+const HOUSEWORK =
+  /(^|_)(cook|bake|brew|roast|rinse|spin|cooking|baking|brewing|roasting|rinsing|spinning)(_|$)/;
+
+/**
+ * Whether a word says that something works. Makers name what their machine does as they like, but
+ * nearly all of them with such a form: `ironing`, `self_clean_dehydrating`.
+ */
+const soundsActive = (word: string): boolean =>
+  /(^|_)[a-z]{3,}ing(_|$)/.test(plain(word)) && !NO_WORK.test(plain(word));
+
+/** What a word means for a machine that is known to be one; there, one that is unknown counts. */
+export const machineState = (word: string): ProgramState | undefined =>
+  programState(word) ?? (soundsActive(word) ? "running" : undefined);
+
+/** Whether a word names a work that comes to an end, and not only that something is on. */
+export const namesWork = (word: string): boolean =>
+  programState(word) === undefined
+    ? soundsActive(word)
+    : startsProgram(word) && !PLAIN_RUNNING.test(plain(word));
+export const namesHousework = (word: string): boolean =>
+  HOUSEWORK.test(plain(word)) && machineState(word) === "running";
 
 const hasWord = (key: string, words: string[]): boolean =>
   key.split("_").some((word) => words.includes(word));

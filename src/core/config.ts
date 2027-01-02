@@ -65,7 +65,9 @@ export interface ViewConfig {
 const TOPIC_NAMES = ["today", "household", "security"] as const;
 export type TopicName = (typeof TOPIC_NAMES)[number];
 /** The fields of life with a page of their own. */
-export const PAGE_FIELDS = ["development", "technology"] as const satisfies FieldName[];
+export const PAGE_FIELDS = [
+  ...["development", "technology", "energy", "environment", "media"],
+] as const satisfies FieldName[];
 export type PageField = (typeof PAGE_FIELDS)[number];
 
 const FIELD_CHOICES = ["show", "leave_out"] as const;

@@ -165,9 +165,9 @@ describe("the decision", () => {
         "unsure",
         "  sensor.alpha: is_program",
         "  sensor.beta: is_program",
-        "field media: open · 1 sources, 1 things",
+        "field media: clear · 1 sources, 1 things",
         "sockets: switch.washer_plug switch.dryer_plug",
-        "rest: 1000 repositories, 500 builds, 56 ?, 2 servers",
+        "rest: 1000 repositories, 500 builds, 55 ?, 2 servers",
       ]
     `);
   });

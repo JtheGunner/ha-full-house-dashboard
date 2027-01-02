@@ -88,11 +88,11 @@ describe("suggestionsOf", () => {
     const of = (config?: FullHouseConfig) => keysOf(everything, { config });
     expect(of()).toEqual(["field health", "field energy", "field environment"]);
     let config = chooseField(configOf(), "health", "leave_out");
-    expect(of(config)).toEqual(["field energy", "field environment", "field media"]);
+    expect(of(config)).toEqual(["field energy", "field environment", "source pool"]);
     for (const name of ["energy", "environment"] as const)
       config = chooseField(config, name, "show");
-    expect(of(config)).toEqual(["field media", "source pool", "source tank"]);
-    expect(of(chooseSource(config, "pool", "leave_out"))).toEqual(["field media", "source tank"]);
+    expect(of(config)).toEqual(["source pool", "source tank"]);
+    expect(of(chooseSource(config, "pool", "leave_out"))).toEqual(["source tank"]);
   });
 
   it("offers nothing to somebody who is no administrator", () => {
@@ -111,10 +111,6 @@ describe("suggestionsOf", () => {
   });
 
   it("offers nothing that is shown elsewhere", () => {
-    const radio = all(media, { area: "kitchen" });
-    const lamp = single("light", "lamp", "kitchen");
-    expect(keysOf([lamp, ...media])).toEqual(["field media"]);
-    expect(keysOf([lamp, ...radio])).toEqual([]);
     const change = (discovery: Discovery) => ({ ...discovery, shown: new Set([pool[0]!.id]) });
     expect(keysOf([...pool, ...tank], { change })).toEqual(["source tank"]);
   });

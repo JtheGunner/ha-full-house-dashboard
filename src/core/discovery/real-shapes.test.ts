@@ -697,7 +697,7 @@ describe("diagnostics that form a server", () => {
     const meter = device("cellar", "mystery_cellar", [
       ["grid_import", 4, { device_class: "energy", unit_of_measurement: "kWh" }],
     ]);
-    expect(fieldsIn([...nas([40]), ...meter])).toEqual(["energy open"]);
+    expect(fieldsIn([...nas([40]), ...meter])).toEqual(["energy clear"]);
   });
 });
 

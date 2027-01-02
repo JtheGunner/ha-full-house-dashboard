@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import { buildHome, type Room } from "../home-model";
+import { trackedDevice } from "./appliance";
 import { discoveryOf } from "./discovery";
 
 interface Kind {
@@ -135,6 +136,20 @@ describe("an appliance in its room", () => {
         part("switch.night_light"),
       ],
     ],
+    [
+      "a feeder that says only when",
+      "sensor.last_fed",
+      [part("sensor.last_fed", { deviceClass: "timestamp" })],
+    ],
+    [
+      "a feeder that weighs the animal",
+      "sensor.food_level",
+      [
+        part("sensor.weight", { deviceClass: "weight", unit: "kg" }),
+        part("sensor.food_level", { unit: "%" }),
+        battery,
+      ],
+    ],
     ["a feeder with one button", "button.feed", [part("button.feed"), battery]],
   ])("is led by what says the most of %s", (_, expected, entities) =>
     expect(leads(...entities)).toEqual([expected]),
@@ -144,5 +159,68 @@ describe("an appliance in its room", () => {
     const weight = part("sensor.weight", { deviceClass: "weight", unit: "kg" });
     expect(leads(weight, battery)).toEqual([]);
     expect(roomWith(warm("temperature")).temperature).toBe("sensor.device_temperature");
+  });
+});
+
+describe("a vehicle", () => {
+  const charge = part("sensor.battery_level", { deviceClass: "battery", unit: "%" });
+  const fuel = part("sensor.fuel_level", { unit: "%" });
+  const range = part("sensor.range", { deviceClass: "distance", unit: "km" });
+  const odometer = part("sensor.odometer", { deviceClass: "distance", unit: "km" });
+  const place = part("device_tracker.location", { category: "diagnostic" });
+  const street = part("sensor.address");
+  const REST = [
+    odometer,
+    part("climate.cabin"),
+    part("cover.trunk", { deviceClass: "door" }),
+    part("lock.doors"),
+    part("binary_sensor.window", { deviceClass: "window" }),
+    warm("outside"),
+    place,
+    street,
+  ];
+
+  it("is one card with its charge, its fuel and its range", () => {
+    const entities = [range, ...REST, fuel, charge];
+    const room = roomWith(...entities);
+    const lead = "sensor.device_battery_level";
+    expect(room).toMatchObject({ climates: [], covers: [], devices: [], openings: [] });
+    expect([room.temperature, room.readings]).toEqual([undefined, [lead]]);
+    const { readings } = buildHome(fixtureHass({ room: "Room" }, [lamp, ...entities]), {
+      type: "",
+    });
+    expect(readings[lead]).toEqual([lead, "sensor.device_fuel_level", "sensor.device_range"]);
+  });
+
+  it.each<[string, FixtureEntity[], string]>([
+    ["its odometer", [odometer, place, street], "sensor.device_odometer"],
+    [
+      "its lock",
+      [part("sensor.vin"), part("lock.doors"), place, part("button.honk")],
+      "lock.device_doors",
+    ],
+  ])("is led by %s where it tells no charge", (_, entities, lead) =>
+    expect(roomWith(...entities).readings).toEqual([lead]),
+  );
+
+  it.each([undefined, "garage"])("without a room is one line, in the area %s", (area) => {
+    const entities = [charge, range, ...REST].map((entity) => ({ ...entity, area }));
+    const hass = fixtureHass({ room: "Room", garage: "Garage" }, [lamp, ...entities]);
+    const config = { type: "" };
+    const home = buildHome(hass, config);
+    expect(discoveryOf(hass, config, home).layout.unassigned.entities).toEqual([
+      "sensor.device_battery_level",
+    ]);
+    expect(home.readings["sensor.device_battery_level"]).toHaveLength(2);
+  });
+
+  it("knows what would give its place away", () => {
+    const hass = fixtureHass({ room: "Room" }, [charge, ...REST]);
+    const device = trackedDevice(hass, "sensor.device_battery_level");
+    expect([device?.kind, [...device!.places], device?.controls]).toEqual([
+      "vehicle",
+      ["device_tracker.device_location", "sensor.device_address"],
+      ["climate.device_cabin", "lock.device_doors"],
+    ]);
   });
 });

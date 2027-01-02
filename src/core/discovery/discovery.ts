@@ -11,6 +11,7 @@ import {
   type Question,
   type WearPart,
 } from "./abilities";
+import { findDates } from "./dates";
 import { fieldItemsOf, fieldTilesOf, type FieldItems } from "./field-topics";
 import { entitiesOf, findFields, type Fields } from "./fields";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
@@ -121,7 +122,8 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const browsers = browsersOf(hass, topics);
   // As if the user had hidden them, so that nothing here ever counts them.
   const inventory = takeInventory(hass, [...(config.hide ?? []), ...browsers]);
-  const { found, doubts } = understand(inventory, topics);
+  const { found: understood, doubts } = understand(inventory, topics);
+  const found = [...understood, ...findDates(hass, inventory)];
   const leftOut = entityIdSet(topics?.leave_out);
   const dismissed = doubts
     .filter(({ entity }) => leftOut.has(entity))
@@ -159,6 +161,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
         rooms: config.rooms,
       }),
       fieldTiles: fieldTilesOf(fieldItems),
+      companions: presence.companions.filter(({ isShown }) => isShown).map(({ id }) => id),
     },
     items: topicItems(rated, topics),
     fieldItems,
@@ -199,7 +202,7 @@ function restOf(
   { things }: Inventory,
   found: Found[],
   doubts: Doubt[],
-  { persons, asked, dismissed }: Presence,
+  { persons, asked, dismissed, companions }: Presence,
   { fields }: Fields,
 ): Discovery["rest"] {
   const known = new Set([
@@ -208,6 +211,7 @@ function restOf(
     ...persons.flatMap(sourcesOf),
     ...asked,
     ...dismissed,
+    ...companions.map(({ id }) => id),
     // An open field may be no question at the moment, and then nothing else on the page has it.
     ...fields
       .filter(({ status }) => status !== "open")

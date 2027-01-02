@@ -2,16 +2,9 @@
 import type { Connection, Keeper, Server, Storage, Technology } from "../discovery/field-topics";
 import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
-import {
-  domainOf,
-  formatPercent,
-  isUnavailable,
-  reportedNumber,
-  reportedState,
-  stateText,
-} from "../state";
+import { formatPercent, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
-import { dayText, silentIds, silentLines, type FieldLine, type Figure } from "./field-pages";
+import { silentIds, silentLines, valuesText, type FieldLine, type Figure } from "./field-pages";
 import { faultLine } from "./projects";
 
 /** From here on, a storage is nearly full. */
@@ -300,24 +293,18 @@ const KEEPER_ICONS: Record<Keeper["kind"], string> = {
   backup: "mdi:backup-restore",
 };
 
-/** Routers, watched addresses, the backup: what each says first. A tap lists the rest. */
+/** Routers, watched addresses, the backup: what counts of each. A tap lists the rest. */
 export function keeperLines(hass: HomeAssistant, { keepers, origins }: Technology): FieldLine[] {
   const silent = silentIds(hass, origins);
-  return keepers.flatMap(({ kind, entities }): FieldLine[] => {
+  return keepers.flatMap(({ kind, entities, headline }): FieldLine[] => {
     const entity = entities.find((id) => reportedState(hass, id) !== undefined) ?? entities[0];
     if (entity === undefined || silent.has(entity)) return [];
-    const state = hass.states[entity];
-    const date = state?.attributes.device_class === "timestamp" ? new Date(state.state) : undefined;
-    const text =
-      date && !Number.isNaN(date.getTime())
-        ? dayText(hass, date, new Date())
-        : stateText(hass, state);
+    const isTold = headline.some((id) => reportedState(hass, id) !== undefined);
     return [
       {
         entity,
         name: nameOfDevice(hass, entity),
-        // A switch alone would read as if the whole device was off.
-        text: domainOf(entity) === "switch" ? `${nameOnDevice(hass, entity)}: ${text}` : text,
+        text: valuesText(hass, isTold ? headline : [entity]),
         icon: KEEPER_ICONS[kind],
         opens: entities.length > 1 ? entities : entity,
       },

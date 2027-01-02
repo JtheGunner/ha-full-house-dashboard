@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { largeHome } from "../../test/homes/large-home";
 import {
@@ -37,6 +37,7 @@ import { EMPTY_CONFIG } from "../cards/base-card";
 import type { EntityCard } from "../cards/entity-card";
 import { takeDetailsRequest, type EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
+import type { KeyControls } from "./controls/key-controls";
 import type { ButtonControls } from "./controls/press-controls";
 import type { UpkeepControls } from "./controls/upkeep-controls";
 import type { PopupEditor } from "./editor/popup-editor";
@@ -401,6 +402,7 @@ describe("fh-popup", () => {
     ["unlocks", { id: "button.door_unlock" }],
     ["restarts", { id: "button.door_again", attributes: { device_class: "restart" } }],
     ["resets", { id: "input_button.door_reset" }],
+    ["says in no way what it does", { id: "button.tor_auf" }],
   ])("never offers a button that %s without asking first", async (_, button) => {
     const id = button.id!;
     const calls: string[] = [];
@@ -408,7 +410,7 @@ describe("fh-popup", () => {
       ...fixtureHass({}, [
         { id: "binary_sensor.door", state: "off", device: "door" },
         { ...button, id, state: "unknown", device: "door" },
-        { id: "button.door_chime", state: "unknown", device: "door" },
+        { id: "button.door_chime", key: "chime", state: "unknown", device: "door" },
       ]),
       callService: async (domain, service) => void calls.push(`${domain}.${service}`),
     };
@@ -425,6 +427,124 @@ describe("fh-popup", () => {
     find(controls, "button").click();
     await controls.updateComplete;
     expect(calls).toEqual([]);
+  });
+
+  const many = Array.from({ length: 20 }, (_, index) => ({
+    id: `switch.door_${index}`,
+    key: `output_${index}`,
+    state: "off",
+    device: "door",
+  }));
+  const listed = (popup: FullHousePopup): string[] =>
+    findAll<EmbeddedCard>(popup, "fh-embedded-card")
+      .map(({ config }) => config!)
+      .filter(({ type }) => type === "entities")
+      .flatMap(({ entities }) => entities as string[]);
+
+  it("starts with a few functions of the device and shows all after a tap", async () => {
+    const hass = fixtureHass({}, [
+      { id: "binary_sensor.door", state: "off", device: "door" },
+      { id: "number.door_offset", key: "offset", category: "config", state: "1", device: "door" },
+      {
+        id: "text.door_code",
+        key: "code",
+        category: "config",
+        state: "4711",
+        attributes: { mode: "password" },
+        device: "door",
+      },
+      ...many,
+    ]);
+    const popup = await open(hass, { entityId: "binary_sensor.door" });
+    expect(listed(popup)).toHaveLength(16);
+    const all = find(popup, "button.all");
+    expect(textOf(all)).toBe("Show all");
+    expect(all.getAttribute("aria-expanded")).toBe("false");
+    all.click();
+    await popup.updateComplete;
+    expect(listed(popup)).toHaveLength(21);
+    expect(listed(popup)).toContain("number.door_offset");
+    // Home Assistant's own row would hold the secret.
+    expect(listed(popup)).not.toContain("text.door_code");
+    expect(find<EntityCard>(popup, "fh-entity-card").config!.entity).toBe("text.door_code");
+    expect(textOf(find(popup, "button.all"))).toBe("Show less");
+    find(popup, "button.all").click();
+    await popup.updateComplete;
+    expect(listed(popup)).toHaveLength(16);
+  });
+
+  it("offers nothing more where all is listed", async () => {
+    const hass = fixtureHass({}, [
+      { id: "binary_sensor.door", state: "off", device: "door" },
+      ...many.slice(0, 3),
+    ]);
+    const popup = await open(hass, { entityId: "binary_sensor.door" });
+    expect(listed(popup)).toHaveLength(3);
+    expect(findAll(popup, "button.all")).toHaveLength(0);
+  });
+
+  it("lists the other settings at once in the popup of a setting", async () => {
+    const setting = { category: "config", device: "panel" } as const;
+    const hass = fixtureHass({}, [
+      { id: "select.panel_mode", key: "power_on", state: "Eco", ...setting },
+      { id: "number.panel_offset", key: "offset", state: "1", ...setting },
+    ]);
+    const popup = await open(hass, { entityId: "select.panel_mode" });
+    expect(listed(popup)).toEqual(["number.panel_offset"]);
+    expect(findAll(popup, "button.all")).toHaveLength(0);
+  });
+
+  describe("the keys of a remote control", () => {
+    const calls: string[] = [];
+    const remote = (): HomeAssistant => ({
+      ...fixtureHass({}, [
+        { id: "button.den_up", key: "up", state: "unknown", device: "den" },
+        { id: "button.den_down", key: "down", state: "2026-01-02T10:00:00+00:00", device: "den" },
+        { id: "button.den_factory", key: "factory_reset", state: "unknown", device: "den" },
+        {
+          id: "button.den_again",
+          category: "config",
+          key: "sync",
+          state: "unknown",
+          device: "den",
+        },
+        { id: "sensor.den_power", state: "1", device: "den" },
+      ]),
+      callService: async (domain, service, data) =>
+        void calls.push(`${domain}.${service} ${String(data?.entity_id)}`),
+    });
+    beforeEach(() => void (calls.length = 0));
+    const pad = async (popup: FullHousePopup): Promise<KeyControls> => {
+      const keys = find<KeyControls>(popup, "fh-key-controls");
+      await keys.updateComplete;
+      return keys;
+    };
+
+    it("stand side by side, and only the risky one asks first", async () => {
+      const keys = await pad(await open(remote(), { entityId: "button.den_up" }));
+      expect(keys.keys).toEqual(["button.den_up", "button.den_down", "button.den_factory"]);
+      const [up, , factory] = findAll(keys, "button");
+      up!.click();
+      factory!.click();
+      await keys.updateComplete;
+      expect(calls).toEqual(["button.press button.den_up"]);
+      findAll(keys, "button")[2]!.click();
+      expect(calls).toEqual(["button.press button.den_up", "button.press button.den_factory"]);
+    });
+
+    it("stand together in the popup of another part too, not as single rows", async () => {
+      const popup = await open(remote(), { entityId: "sensor.den_power" });
+      expect((await pad(popup)).keys).toHaveLength(3);
+      expect(listed(popup)).not.toContain("button.den_up");
+    });
+
+    it("are none where nothing can be pressed", async () => {
+      const popup = await open(remote(), {
+        entityId: "sensor.den_power",
+        isReadOnly: true,
+      });
+      expect(findAll(popup, "fh-key-controls")).toHaveLength(0);
+    });
   });
 
   it("adds own content in the same frame", async () => {
@@ -1754,5 +1874,41 @@ describe("all that a device offers, in its popup", () => {
     ]);
     const popup = await open(hass, { entityId: "event.knob", isReadOnly: true });
     expect(findAll(popup, "fh-event-controls")).toHaveLength(1);
+  });
+});
+
+describe("the popup of a vehicle", () => {
+  const of = (id: string, key: string, rest: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    id,
+    key,
+    device: "car",
+    ...rest,
+  });
+  const car = fixtureHass({}, [
+    of("sensor.car_charge", "battery_level", { attributes: { device_class: "battery" } }),
+    of("sensor.car_odometer", "odometer", { attributes: { device_class: "distance" } }),
+    of("climate.car", "cabin", { state: "off" }),
+    of("cover.car_boot", "trunk", { state: "closed" }),
+    of("lock.car", "doors", { state: "locked" }),
+    of("switch.car_charging", "charging", { state: "off" }),
+    ...["left", "right", "rear", "wheel", "mirror", "screen", "horn", "lamp", "fan", "pump"].map(
+      (key) => of(`switch.car_${key}`, `seat_${key}`, { state: "off" }),
+    ),
+    of("device_tracker.car", "location", { state: "not_home" }),
+    of("sensor.car_address", "address", { state: "Somewhere 1" }),
+  ]);
+
+  it("leads to its controls, asks before it opens, and never says where it is", async () => {
+    const popup = await open(car, { entityId: "sensor.car_charge" });
+    const own = findAll<EntityCard>(popup, "fh-entity-card").map(
+      (card) => (card as unknown as { config: { entity: string } }).config.entity,
+    );
+    expect(own.sort()).toEqual(["climate.car", "cover.car_boot", "lock.car"]);
+    const rows = findAll<EmbeddedCard>(popup, "fh-embedded-card").flatMap(
+      ({ config }) => (config?.entities as string[] | undefined) ?? [],
+    );
+    expect(rows).toContain("switch.car_charging");
+    const all = JSON.stringify([...rows, ...own, everythingIn(popup)]);
+    expect(all).not.toMatch(/device_tracker|address|Somewhere/);
   });
 });

@@ -27,6 +27,7 @@ import { navigate, TOPIC_PATHS } from "../core/navigate";
 import type { SavedSettings } from "../core/saved-dashboard";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import { besideDate } from "../core/topics/beside-date";
+import { watchedDates } from "../core/topics/dates";
 import { watchEvents } from "../core/topics/event-store";
 import { dayOf, formatDay } from "../core/topics/events";
 import {
@@ -45,7 +46,7 @@ import {
   unsureOpenings,
 } from "../core/topics/security";
 import { canHaveHints, watchedForHints } from "../core/topics/hints";
-import { isFieldTopic, maySeeFieldTopics } from "../core/topics/field-pages";
+import { isFieldTopic, maySeeFieldTopic } from "../core/topics/field-pages";
 import { fieldNeeds, watchedOfField } from "../core/topics/field-summary";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
@@ -427,7 +428,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   protected override watched(hass: HomeAssistant): string[] {
     const { calendars = [], lists = [] } = this.today(hass) ?? {};
-    return [...calendars, ...lists, ...this.watchedForChips(hass)];
+    const dates = watchedDates(this.today(hass)?.collections);
+    return [...calendars, ...lists, ...dates, ...this.watchedForChips(hass)];
   }
 
   private watchedForChips(hass: HomeAssistant): string[] {
@@ -745,15 +747,15 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     return chips;
   }
 
-  /** The tiles of Projects and Technology that the user sees on this dashboard. */
+  /** The tiles of fields of life that the user sees on this dashboard. */
   private fieldTiles(hass: HomeAssistant): FieldTile[] {
     const answer = this.isAutomatic ? "unknown" : this.answer;
-    if (!maySeeFieldTopics(hass, this.dashboard)) return [];
     const discovery = this.discovery(hass);
     const saved = typeof answer === "object" ? answer.byHand?.fieldTopics : undefined;
-    return saved
+    const tiles = saved
       ? [...saved].filter(isFieldTopic).flatMap((topic) => fieldTileFor(discovery, topic) ?? [])
       : discovery.layout.fieldTiles;
+    return tiles.filter(({ topic }) => maySeeFieldTopic(hass, this.dashboard, topic));
   }
 
   /** "All good" must not stand above a tile that says that something needs the user. */
@@ -802,12 +804,13 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const discovery = this.discovery(hass);
     const everyone = everybodyIn(hass, discovery, this.presence.checks);
     const isReserved = everyone.some(({ is }) => is === "checking");
-    const text = whoIsHome(
-      hass,
-      isReserved ? everybodyIn(hass, discovery, () => STEADY) : everyone,
-    );
+    const who = whoIsHome(hass, isReserved ? everybodyIn(hass, discovery, () => STEADY) : everyone);
+    // Vehicles and animals count for nothing that is said, but the list of them needs a way to it.
+    const hasCompanions = discovery.layout.companions.length > 0;
+    const text = who ?? (hasCompanions ? t(hass, "people") : undefined);
+    const target: PopupTarget | undefined = hasCompanions ? { people: true } : undefined;
     const icon = everyone.length === 1 ? "mdi:account-outline" : "mdi:account-multiple-outline";
-    return text ? [{ name: "people", icon, text, isReserved }] : [];
+    return text ? [{ name: "people", icon, text, isReserved, target }] : [];
   }
 
   /** Stays without a light on and keeps its width, so that switching one never moves the rooms. */

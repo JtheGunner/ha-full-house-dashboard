@@ -113,3 +113,46 @@ describe("technicalOf", () => {
     ]);
   });
 });
+
+describe("what a device of the network says first", () => {
+  const keys = (entities: FixtureEntity[]): string[] =>
+    told(entities)!.entities.map((id) => id.split(".box_")[1]!);
+
+  it("is whether it is there, then who uses it, then how busy it is", () => {
+    expect(
+      keys(
+        box([
+          ["download", 3, RATE],
+          ["cpu_load", 7, PERCENT],
+          ["guest_wifi", "off", {}, "switch"],
+          ["connected_clients", 12],
+          ["wan_status", "on", CONNECTED, "binary_sensor"],
+        ]),
+      ),
+    ).toEqual(["wan_status", "connected_clients", "guest_wifi", "cpu_load", "download"]);
+  });
+
+  it("is no counter, no limit and nothing that only a technician looks up", () => {
+    expect(
+      keys(
+        box([
+          ["wan_status", "on", CONNECTED, "binary_sensor"],
+          ["download", 3, RATE],
+          ["max_download", 100, RATE],
+          ["link_speed", 1000, RATE],
+          ["total_received", 900, GB],
+          ["sinr", 12],
+        ]),
+      ),
+    ).toEqual(["wan_status", "download"]);
+  });
+
+  it("is the share of what a filter blocked instead of how many there were", () => {
+    const values: Value[] = [
+      ["dns_queries", 900, { unit_of_measurement: "queries" }],
+      ["dns_queries_blocked_ratio", 12, PERCENT],
+      ["protection", "on", {}, "switch"],
+    ];
+    expect(keys(service(values))).toEqual(["dns_queries_blocked_ratio", "protection"]);
+  });
+});

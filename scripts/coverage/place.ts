@@ -21,6 +21,8 @@ export interface PopupReport {
   hasSwitch: boolean;
   /** What else it lists of the device. */
   lists: string[];
+  /** What it lists after one more tap, on "Show all". */
+  rest: string[];
   calls: Call[];
   error?: string;
 }
@@ -73,6 +75,10 @@ export const homeWith = (device: TestDevice): HomeAssistant =>
     ...fixtureOf(device),
   ]);
 
+interface DatedSource {
+  entities: string[];
+}
+
 const CONFIG = { type: "custom:full-house" as const };
 
 export function placesOf(hass: HomeAssistant): Pick<DeviceReport, "places" | "doubts"> {
@@ -104,15 +110,30 @@ export function placesOf(hass: HomeAssistant): Pick<DeviceReport, "places" | "do
   for (const item of discovery.items.household) add(`household:${item.ability}`, item.entities);
   for (const item of discovery.items.security) add(`security:${item.ability}`, item.entities);
   const { today, people, unassigned } = discovery.layout;
-  add("today", [...(today?.calendars ?? []), ...(today?.lists ?? [])]);
-  add("people", people);
+  // An older version has neither dates nor companions. The dates of the test devices are long over,
+  // so this counts what stands there while they are current: of departures only the next one.
+  const { collections = [], departures = [] } = (today ?? {}) as Record<string, DatedSource[]>;
+  const { companions = [] } = discovery.layout as { companions?: string[] };
+  add("today", [
+    ...(today?.calendars ?? []),
+    ...(today?.lists ?? []),
+    ...collections.flatMap(({ entities }) => entities),
+    ...departures.map(({ entities }) => entities[0]),
+  ]);
+  add("people", [...people, ...companions]);
   add("unassigned", unassigned.entities);
-  for (const field of discovery.fields.fields)
+  const onPages = pageEntitiesOf(discovery, hass);
+  for (const field of discovery.fields.fields) {
+    // Of what has a page, only its lines are seen; a question is about everything.
+    const isOnPage = ["clear", "accepted"].includes(field.status) && onPages.has(field.name);
     for (const source of field.sources)
-      add(`field:${field.name}:${field.status}`, [
-        ...source.values.flatMap(({ entities }) => entities),
-        ...source.faults,
-      ]);
+      add(
+        `field:${field.name}:${field.status}`,
+        isOnPage
+          ? onPages.get(field.name)!
+          : [...source.values.flatMap(({ entities }) => entities), ...source.faults],
+      );
+  }
   for (const source of discovery.fields.candidates)
     add(
       "candidate",
@@ -122,6 +143,81 @@ export function placesOf(hass: HomeAssistant): Pick<DeviceReport, "places" | "do
     places,
     doubts: discovery.doubts.map(({ entity, question }) => ({ entity, question })),
   };
+}
+
+/** What the lines of the pages have, by field. Loose, because an older version has less of it. */
+interface PageItems {
+  development: {
+    projects: Record<string, unknown>[];
+    accounts: Record<string, unknown>[];
+    others: string[];
+  };
+  technology: {
+    servers: Record<"cpu" | "memory" | "status" | "running", string | undefined>[];
+    services: string[];
+    storages: { id: string; free?: string; isListed: boolean }[];
+    lines: Record<string, unknown>[];
+    keepers?: { headline?: string[]; entities: string[] }[];
+    faults: { id: string; fault: string }[];
+    others: string[];
+  };
+  notes?: { field: string; headline: string[]; warnings: string[] }[];
+}
+
+/**
+ * What a page says of each field on its lines, not what it only reads for them and not what a tap
+ * opens. A device counts also where it alone is too little for a page of its own.
+ */
+function pageEntitiesOf(
+  { fieldItems }: { fieldItems: unknown },
+  hass: HomeAssistant,
+): Map<string, (string | undefined)[]> {
+  const { development, technology, notes } = fieldItems as PageItems;
+  const { projects, accounts } = development;
+  const idIn = (value: unknown): string[] =>
+    (Array.isArray(value) ? value : [value]).flatMap((item) =>
+      typeof item === "string" ? item : ((item as { id?: string } | undefined)?.id ?? []),
+    );
+  const named = (items: Record<string, unknown>[], names: string[]): string[] =>
+    items.flatMap((item) => names.flatMap((name) => idIn(item[name])));
+  const isActive = ({ id, fault }: { id: string; fault: string }): boolean =>
+    hass.states[id]?.state === fault;
+  const pages = new Map<string, (string | undefined)[]>([
+    [
+      "development",
+      [
+        ...named(projects, ["commits", "solved", "open", "critical", "pulls", "builds", "active"]),
+        ...named(accounts, ["commits", "solved"]),
+        ...development.others,
+      ],
+    ],
+    [
+      "technology",
+      [
+        ...technology.servers.flatMap(({ cpu, memory }) => [cpu, memory]),
+        ...technology.services,
+        ...technology.storages
+          .filter(({ isListed }) => isListed)
+          .flatMap(({ id, free }) => [id, free]),
+        ...named(technology.lines, ["down", "up", "latency", "others", "unclear"]),
+        ...(technology.keepers ?? []).flatMap(({ headline, entities }) => headline ?? entities),
+        ...technology.faults.filter(isActive).map(({ id }) => id),
+        ...technology.others,
+      ],
+    ],
+  ]);
+  if (notes)
+    for (const field of ["energy", "environment", "media"])
+      pages.set(
+        field,
+        notes
+          .filter((note) => note.field === field)
+          .flatMap(({ headline, warnings }) => [
+            ...headline,
+            ...warnings.filter((id) => isActive({ id, fault: "on" })),
+          ]),
+      );
+  return pages;
 }
 
 const CONTROLS = /^fh-.*-controls$/;
@@ -169,6 +265,13 @@ export async function popupOf(hass: HomeAssistant, entityId: string): Promise<Po
     popup.open(CONFIG, { entityId });
     await popup.updateComplete;
     const root = popup.shadowRoot!;
+    await settle(root);
+    const lists = listedIn(root, entityId);
+    const all = root.querySelector<HTMLElement>("button.all");
+    all?.click();
+    await settle(root);
+    const rest = listedIn(root, entityId).filter((id) => !lists.includes(id));
+    all?.click();
     await settle(root);
     const panels = [...within(root)].filter(
       (element) => CONTROLS.test(element.localName) && !element.hasAttribute("hidden"),
@@ -242,7 +345,8 @@ export async function popupOf(hass: HomeAssistant, entityId: string): Promise<Po
       controls: panels.map(({ localName }) => localName),
       labels: [...new Set(labels.filter(Boolean))],
       hasSwitch: toggle !== null,
-      lists: listedIn(root, entityId),
+      lists,
+      rest,
       calls: unique(calls),
     };
   } finally {
@@ -277,7 +381,10 @@ function listedIn(root: ShadowRoot, entityId: string): string[] {
     const all = [...(config?.entities ?? []), ...(config?.entity ? [config.entity] : [])];
     return all.map((item) => (typeof item === "string" ? item : item.entity));
   });
-  return [...new Set(ids)].filter((id) => id !== entityId);
+  const keys = [...root.querySelectorAll("fh-key-controls")].flatMap(
+    (pad) => (pad as Element & { keys?: string[] }).keys ?? [],
+  );
+  return [...new Set([...ids, ...keys])].filter((id) => id !== entityId);
 }
 
 function unique(calls: Call[]): Call[] {
@@ -302,7 +409,7 @@ export async function reportOf(device: TestDevice): Promise<DeviceReport> {
       try {
         report.popups[entityId] = await popupOf(hass, entityId);
       } catch (error) {
-        const none = { controls: [], labels: [], hasSwitch: false, lists: [], calls: [] };
+        const none = { controls: [], labels: [], hasSwitch: false, lists: [], rest: [], calls: [] };
         report.popups[entityId] = { ...none, error: String(error) };
       }
     }

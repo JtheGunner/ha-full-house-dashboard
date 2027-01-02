@@ -18,6 +18,25 @@ const value = (
   ...extra,
 });
 
+describe("a device that has only settings", () => {
+  const setting = (id: string, extra: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    id,
+    key: id.split(".")[1]!,
+    category: "config",
+    ...extra,
+  });
+
+  it("has a card, led by what people set most", () => {
+    expect(readings([setting("number.offset"), setting("select.mode")])).toEqual(["select.mode"]);
+  });
+
+  it("has none for a lone setting, which belongs to another device, nor for its own upkeep", () => {
+    const restart = setting("button.again", { attributes: { device_class: "restart" } });
+    expect(readings([setting("number.offset")])).toEqual([]);
+    expect(readings([setting("number.offset"), restart])).toEqual([]);
+  });
+});
+
 describe("the values that stand for a device", () => {
   it.each<[string, FixtureEntity[], string[]]>([
     [
