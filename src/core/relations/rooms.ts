@@ -1,49 +1,104 @@
-/** Which motion sensors are in the same room, from when they see somebody. */
-import { countShared, slotsOn, timesOn } from "./moments";
-import type { Recording, Relation, Steps } from "./types";
+/** Which motion sensors are in the same room, from how people walk and from the light. */
+import { type Brightness, brightnessOf, isUnusualWith, jumpsWith } from "./brightness";
+import { MAX_ON_MS } from "./moments";
+import { type Clues, isSureOfRoom, likelihoodOfRoom } from "./room-model";
+import type { Change, Recording, Relation, Steps } from "./types";
+import { walkingOf } from "./walking";
 
 /** With fewer, chance decides. */
 const MIN_TIMES_ON = 20;
-/** Two neighbouring rooms reach less, unless somebody keeps walking between them. */
-const MIN_ALIKE = 0.3;
-/** How much more alike the best has to be than the second best. */
-const MIN_LEAD = 1.5;
 
 const SENSES: readonly string[] = ["motion", "occupancy"];
 
-/**
- * For each sensor the one most like it: the time both see somebody, divided by the root of the
- * product of both times. It is shown only if each is the best for the other, or if it is far ahead.
- */
-export function* findRooms({ start, end, entities, history }: Recording): Steps<Relation[]> {
-  const sensors: { id: string; device: string | null; slots: number[] }[] = [];
+interface Sensor {
+  id: string;
+  device: string | null;
+  /** When it went on, from the start of the recording. */
+  times: number[];
+  onFor: number;
+  light: Brightness | undefined;
+}
+
+/** When somebody came into sight and for how long; a sensor that hangs tells nothing. */
+function sightingsOf(
+  changes: readonly Change[],
+  { start, end }: Recording,
+): Pick<Sensor, "times" | "onFor"> {
+  const times: number[] = [];
+  let onFor = 0;
+  for (const [index, [at, value]] of changes.entries()) {
+    if (value !== 1 || changes[index - 1]?.[1] === 1) continue;
+    const spell = (changes[index + 1]?.[0] ?? end) - at;
+    if (spell > MAX_ON_MS) continue;
+    times.push(at - start);
+    onFor += spell;
+  }
+  return { times, onFor };
+}
+
+/** One sensor for each device: several values of one device are always in the same room. */
+function* sensorsOf(recording: Recording): Steps<Sensor[]> {
+  const { start, end, entities, history } = recording;
+  const sensors = new Map<string, Sensor>();
   for (const { id, kind, device } of entities) {
-    const changes = history[id] ?? [];
-    if (!SENSES.includes(kind) || timesOn(changes) < MIN_TIMES_ON) continue;
-    sensors.push({ id, device, slots: slotsOn(changes, start, end) });
+    if (!SENSES.includes(kind)) continue;
+    const sightings = sightingsOf(history[id] ?? [], recording);
+    yield;
+    const known = sensors.get(device ?? id);
+    if (sightings.times.length < MIN_TIMES_ON || (known && known.onFor >= sightings.onFor))
+      continue;
+    const meter = entities.find(
+      (other) => device !== null && other.device === device && other.kind === "illuminance",
+    );
+    const levels = (meter && history[meter.id]) ?? [];
+    const light =
+      known?.light ??
+      brightnessOf(
+        levels.map(([at, value]): Change => [at - start, value]),
+        end - start,
+      );
+    sensors.set(device ?? id, { id, device, ...sightings, light });
     yield;
   }
-  const ranked = new Map<string, { id: string; alike: number }[]>();
-  for (const one of sensors) {
-    const others: { id: string; alike: number }[] = [];
-    for (const other of sensors) {
-      if (other === one || (one.device && other.device === one.device)) continue;
-      const shared = countShared(one.slots, other.slots);
-      const alike = shared / (Math.sqrt(one.slots.length * other.slots.length) || 1);
-      others.push({ id: other.id, alike });
+  return [...sensors.values()];
+}
+
+/** For each sensor the one that is most likely in its room, and whether that is sure enough. */
+export function* findRooms(recording: Recording): Steps<Relation[]> {
+  const { start, end, entities, history } = recording;
+  const sensors = yield* sensorsOf(recording);
+  const doors = entities
+    .filter(({ kind }) => kind === "contact")
+    // The first value only tells how the door was before.
+    .flatMap(({ id }) => (history[id] ?? []).slice(1))
+    .filter(([, value]) => !Number.isNaN(value))
+    .map(([at]) => at - start)
+    .sort((a, b) => a - b);
+  const times = sensors.map((sensor) => sensor.times);
+  const walking = yield* walkingOf(times, doors, end - start);
+
+  const best = sensors.map(() => ({ other: -1, likelihood: 0 }));
+  for (const [a, one] of sensors.entries()) {
+    for (const [b, other] of sensors.slice(0, a).entries()) {
+      const clues: Clues = {
+        sameEnd: walking.sameEnd[a]![b]!,
+        sameNeighbours: walking.sameNeighbours[a]![b]!,
+        together: walking.together[a]![b]!,
+        noDoor: walking.noDoor[a]![b]!,
+        unusualLight: one.light && other.light ? isUnusualWith(one.light, other.light) : NaN,
+        lightJumps: one.light && other.light ? jumpsWith(one.light, other.light) : NaN,
+      };
+      const likelihood = likelihoodOfRoom(clues);
+      if (likelihood > best[a]!.likelihood) best[a] = { other: b, likelihood };
+      if (likelihood > best[b]!.likelihood) best[b] = { other: a, likelihood };
       yield;
     }
-    ranked.set(
-      one.id,
-      others.sort((a, b) => b.alike - a.alike),
-    );
   }
-  return sensors.flatMap(({ id }) => {
-    const [best, second] = ranked.get(id)!;
-    if (!best || best.alike === 0) return [];
-    const isMutual = ranked.get(best.id)![0]?.id === id;
-    const lead = best.alike / (second?.alike || best.alike / 10);
-    const shown = best.alike >= MIN_ALIKE && (isMutual || lead >= MIN_LEAD);
-    return [{ relation: "same_room" as const, a: id, b: best.id, confidence: best.alike, shown }];
+  return sensors.flatMap(({ id }, index): Relation[] => {
+    const { other, likelihood } = best[index]!;
+    const partner = sensors[other];
+    if (!partner) return [];
+    const shown = isSureOfRoom(likelihood);
+    return [{ relation: "same_room", a: id, b: partner.id, confidence: likelihood, shown }];
   });
 }

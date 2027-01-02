@@ -247,8 +247,8 @@ describe("what the browser keeps", () => {
     ["[]"],
     ["{}"],
     [JSON.stringify({ algorithm: 0, relations: [], entities: [], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 1, relations: [{}], entities: [], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 1, relations: [], entities: [1], calculatedAt: END })],
+    [JSON.stringify({ algorithm: 2, relations: [{}], entities: [], calculatedAt: END })],
+    [JSON.stringify({ algorithm: 2, relations: [], entities: [1], calculatedAt: END })],
     [JSON.stringify({ algorithm: 1, relations: [], entities: [], calculatedAt: END + 1 })],
   ])("counts for nothing when it is %s", async (kept) => {
     localStorage.setItem(KEY, kept);
@@ -322,47 +322,51 @@ describe("a large home", () => {
     expect(block).toBeLessThan(limit(20));
   });
 
-  it("never blocks the main thread for long, also with meters that change every few seconds", async () => {
-    vi.useRealTimers();
-    const meters = [0, 1, 2, 3].map((index) => ({
-      id: `sensor.power_${index}`,
-      attributes: { device_class: "power" },
-    }));
-    const { hass } = server([...roomsWithSensors(15), ...meters]);
-    const days = Array.from({ length: 7 }, (_, day) => END - (7 - day) * DAY);
-    // Worked out before, because only the work of the page counts.
-    const answers = new Map(
-      days.map((from) => [
-        from,
-        Object.fromEntries(
-          Object.keys(hass.states).map((id) => [
-            id,
-            id.startsWith("sensor.power")
-              ? Array.from({ length: 20_000 }, (_, row) => ({
-                  s: String(row % 50),
-                  lu: from / 1000 + row * 4,
-                }))
-              : rowsOf(id, pastOf(id, 200), from, from + DAY),
-          ]),
-        ),
-      ]),
-    );
-    const callWS = async ({ start_time, entity_ids }: Question) => {
-      const ofDay = answers.get(Date.parse(start_time))!;
-      return Object.fromEntries(entity_ids.map((id) => [id, ofDay[id]]));
-    };
-    const later = setTimeout;
-    // The rests between two questions would only make the test long.
-    vi.stubGlobal("setTimeout", (run: () => void, ms = 0) => later(run, ms > 1000 ? ms : 0));
-    const store = await open();
-    const block = await longestBlock(async () => {
-      vi.spyOn(Date, "now").mockReturnValue(END);
-      store.forgetRelations();
-      const done = new Promise<void>((resolve) => store.onRelations(resolve));
-      store.askForRelations({ ...hass, callWS: callWS as unknown as HomeAssistant["callWS"] });
-      await done;
-    });
-    expect(store.relationsOf(hass)).not.toHaveLength(0);
-    expect(block).toBeLessThan(limit(50));
-  }, PATIENCE_MS);
+  it(
+    "never blocks the main thread for long, also with meters that change every few seconds",
+    async () => {
+      vi.useRealTimers();
+      const meters = [0, 1, 2, 3].map((index) => ({
+        id: `sensor.power_${index}`,
+        attributes: { device_class: "power" },
+      }));
+      const { hass } = server([...roomsWithSensors(15), ...meters]);
+      const days = Array.from({ length: 7 }, (_, day) => END - (7 - day) * DAY);
+      // Worked out before, because only the work of the page counts.
+      const answers = new Map(
+        days.map((from) => [
+          from,
+          Object.fromEntries(
+            Object.keys(hass.states).map((id) => [
+              id,
+              id.startsWith("sensor.power")
+                ? Array.from({ length: 20_000 }, (_, row) => ({
+                    s: String(row % 50),
+                    lu: from / 1000 + row * 4,
+                  }))
+                : rowsOf(id, pastOf(id, 200), from, from + DAY),
+            ]),
+          ),
+        ]),
+      );
+      const callWS = async ({ start_time, entity_ids }: Question) => {
+        const ofDay = answers.get(Date.parse(start_time))!;
+        return Object.fromEntries(entity_ids.map((id) => [id, ofDay[id]]));
+      };
+      const later = setTimeout;
+      // The rests between two questions would only make the test long.
+      vi.stubGlobal("setTimeout", (run: () => void, ms = 0) => later(run, ms > 1000 ? ms : 0));
+      const store = await open();
+      const block = await longestBlock(async () => {
+        vi.spyOn(Date, "now").mockReturnValue(END);
+        store.forgetRelations();
+        const done = new Promise<void>((resolve) => store.onRelations(resolve));
+        store.askForRelations({ ...hass, callWS: callWS as unknown as HomeAssistant["callWS"] });
+        await done;
+      });
+      expect(store.relationsOf(hass)).not.toHaveLength(0);
+      expect(block).toBeLessThan(limit(50));
+    },
+    PATIENCE_MS,
+  );
 });

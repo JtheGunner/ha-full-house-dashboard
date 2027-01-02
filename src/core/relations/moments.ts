@@ -4,7 +4,7 @@ import type { Change } from "./types";
 export const SLOT_MS = 5_000;
 
 /** Nobody is seen for longer without a break; a sensor that is on for longer hangs. */
-const MAX_ON_MS = 16 * 3_600_000;
+export const MAX_ON_MS = 16 * 3_600_000;
 
 /** The slots, ascending, in which something was on. A sensor that hangs tells nothing. */
 export function slotsOn(changes: readonly Change[], start: number, end: number): number[] {
