@@ -77,17 +77,29 @@ function assumedLine({ hass, config }: RoomContext, room: AssumedRoom): FoundLin
   };
 }
 
+const namedArea = (hass: HomeAssistant, config: FullHouseConfig, id: string): NamedArea => ({
+  id,
+  name: roomName(hass, config, id) ?? id,
+});
+
+const otherAreas = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  areaIds: readonly string[],
+): NamedArea[] =>
+  areasInOrder(hass, config)
+    .filter(({ area_id }) => !areaIds.includes(area_id))
+    .map(({ area_id }) => namedArea(hass, config, area_id));
+
 /** The past leaves several rooms open, so the user is asked which of them it is. */
 function askedLine({ hass, config }: RoomContext, room: AskedRoom): FoundLine {
   const { deviceId, entityId, areaIds } = room;
-  const named = (id: string): NamedArea => ({ id, name: roomName(hass, config, id) ?? id });
-  const others = areasInOrder(hass, config).flatMap(({ area_id }) =>
-    areaIds.includes(area_id) ? [] : [named(area_id)],
-  );
+  const likely = areaIds.map((id) => namedArea(hass, config, id));
+  const others = otherAreas(hass, config, areaIds);
   const isLeft = isRefused(config, deviceId);
   const question = t(hass, "found_room_asked");
   return {
-    ...roomLine(hass, { deviceId, choice: { likely: areaIds.map(named), others } }, entityId),
+    ...roomLine(hass, { deviceId, choice: { likely, others } }, entityId),
     group: isLeft ? "left_out" : "rooms",
     text: isLeft ? t(hass, "found_room_refused") : question,
     shared: question,
@@ -117,8 +129,9 @@ function rememberedLine(
   });
   if (answer === false) return [line({ deviceId }, "left_out", t(hass, "found_room_refused"))];
   if (device.area_id !== answer) return [];
-  const room = roomName(hass, config, answer) ?? "";
-  return [line({ deviceId, areaId: answer }, "rooms", t(hass, "found_room_stored", { room }))];
+  const { id, name } = namedArea(hass, config, answer);
+  const choice = { likely: [{ id, name }], others: otherAreas(hass, config, [id]) };
+  return [line({ deviceId, choice }, "rooms", t(hass, "found_room_stored", { room: name }))];
 }
 
 /** What all lines about a room have. */

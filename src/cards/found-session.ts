@@ -1,5 +1,5 @@
 import { Refusal } from "../core/answer";
-import { answerAgain, storeRoom } from "../core/assumed-rooms";
+import { answerAgain, storedRoom, storeRoom } from "../core/assumed-rooms";
 import type { FullHouseConfig } from "../core/config";
 import { saveSettings, SaveError } from "../core/dashboard-store";
 import type { Discovery } from "../core/discovery/discovery";
@@ -289,7 +289,8 @@ export class FoundSession {
    * Gives a device another area in Home Assistant. It leaves the one that this page gave it, then the
    * settings remember the answer, then it enters the new one: wherever that breaks off, the settings
    * never name another area than Home Assistant has, which would look like one of somebody else.
-   * What applied before is asked when it is its turn, because an earlier answer may have failed.
+   * What applied before is asked when it is its turn, because an earlier answer may have failed or
+   * somebody else may have given it an area, which is never touched.
    */
   private async move(
     hass: HomeAssistant,
@@ -298,20 +299,23 @@ export class FoundSession {
   ): Promise<void> {
     const track = this.tracks.get(deviceId) ?? this.trackOf(hass, deviceId);
     const answer = this.configBefore(made)?.assumed_rooms?.[deviceId];
-    const from = track.now;
-    // Somebody else has given it an area since the answer.
-    if (from !== null && ![answer, fromId, areaId].includes(from))
-      throw new Error(t(hass, "found_settled"));
+    const from = await storedRoom(hass, deviceId);
+    const ofOthers = (): Refusal => new Refusal(t(hass, "found_settled"));
+    if (from !== null && ![answer, fromId, areaId].includes(from)) throw ofOthers();
     const write = (id: string | null): Promise<void> =>
       track.change(id, () => storeRoom(hass, deviceId, id));
-    // Without a last answer of Home Assistant it may have an area that is not known here.
-    const isElsewhere = (id: string | false | null | undefined): boolean =>
-      typeof id === "string" && id !== areaId;
-    const isLeaving = isElsewhere(from) || isElsewhere(answer);
+    /** Saving takes a moment, in which somebody else can have given it an area. */
+    const enter = async (id: string): Promise<void> => {
+      const now = await storedRoom(hass, deviceId);
+      if (now === id) return;
+      if (now !== null) throw ofOthers();
+      await write(id);
+    };
+    const isLeaving = from !== null && from !== areaId;
     const putBack = async (): Promise<void> => {
-      if (!isLeaving || from === null) return;
+      if (!isLeaving) return;
       // If that fails, it is in no area, and the line says that the earlier answer is not there yet.
-      await write(from).catch((reason: unknown) =>
+      await enter(from).catch((reason: unknown) =>
         console.warn("Full House: a device could not be put back into its room", reason),
       );
     };
@@ -328,7 +332,7 @@ export class FoundSession {
       file = error;
     }
     try {
-      if (areaId !== null) await write(areaId);
+      if (areaId !== null) await enter(areaId);
     } catch (error) {
       if (error instanceof Refusal) {
         if (file || (await this.saysAgain(hass, deviceId, answer))) await putBack();

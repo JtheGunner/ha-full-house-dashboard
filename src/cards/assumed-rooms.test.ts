@@ -68,13 +68,18 @@ async function open(
       ((call: Call) => { error: unknown; isDone: boolean } | undefined) | undefined,
   };
   const late: (() => void)[] = [];
-  const setArea = (area_id: string | null): void => {
+  const showArea = (area_id: string | null): void => {
     const { hass } = element;
     const lost = { ...hass!.devices.lost!, area_id };
     element.hass = { ...hass!, devices: { ...hass!.devices, lost } };
   };
   const callWS = (async (call: Call) => {
     await Promise.resolve();
+    if (call.type === "config/device_registry/list")
+      return [
+        { id: "stairs", area_id: "hall" },
+        { id: "lost", area_id: server.area },
+      ];
     if (call.type !== "lovelace/config") server.sent.push(structuredClone(call));
     if (server.failure[call.type]) throw server.failure[call.type];
     if (call.type === "lovelace/config") return { strategy: structuredClone(server.saved) };
@@ -83,14 +88,16 @@ async function open(
       const broken = server.onUpdate?.(call);
       if (broken && !broken.isDone) throw broken.error;
       server.area = call.area_id;
-      const apply = (): void => setArea(call.area_id!);
+      const apply = (): void => showArea(call.area_id!);
       if (isLate) late.push(apply);
       else apply();
       if (broken) throw broken.error;
     }
     return null;
   }) as HomeAssistant["callWS"];
-  const hass = { ...fixtureHass(areas, entities), user: { is_admin: isAdmin }, callWS };
+  const fixture = fixtureHass(areas, entities);
+  server.area = fixture.devices.lost?.area_id;
+  const hass = { ...fixture, user: { is_admin: isAdmin }, callWS };
   const element: FoundCard = await mount<FoundCard>("fh-found-card", {
     hass,
     config: { type: "", dashboard: server.saved },
@@ -100,6 +107,11 @@ async function open(
     await element.updateComplete;
   };
   await settle();
+  /** As somebody else does it. */
+  const setArea = (area_id: string | null): void => {
+    server.area = area_id;
+    showArea(area_id);
+  };
   const press = async (label: string): Promise<void> => {
     find<HTMLButtonElement>(element, `button[aria-label="${label}: Lost"]`).click();
     await settle();
@@ -374,14 +386,14 @@ describe("a room that was accepted", () => {
     store.relations = [];
   });
 
-  it("stays with both answers after a reload, and can be taken back", async () => {
+  it("stays with its room and no room after a reload, and can be taken back", async () => {
     const { server, press, text, pressed } = await open(
       { assumed_rooms: { lost: "hall" } },
       { entities: moved },
     );
     expect(text()).toBe("Entered in Home Assistant: Hall");
     expect(pressed()).toEqual(["true", "false"]);
-    await press("Not there");
+    await press("No room");
     expect(server.sent[0]).toMatchObject({ device_id: "lost", area_id: null });
     expect(server.saved.assumed_rooms).toEqual({ lost: false });
     expect(text()).toBe("No room is assumed");
@@ -392,10 +404,10 @@ describe("a room that was accepted", () => {
       { assumed_rooms: { lost: "hall" } },
       { entities: moved, isLate: true },
     );
-    await press("Not there");
+    await press("No room");
     await update();
     expect(text()).toBe("No room is assumed");
-    await press("Enter in Home Assistant");
+    await press("Hall");
     expect(text()).toBe("Not in Home Assistant yet: Hall");
     await update();
     expect(text()).toBe("Entered in Home Assistant: Hall");
@@ -590,10 +602,10 @@ describe("a sensor whose past leaves several rooms open", () => {
       element.remove();
       window.history.replaceState(null, "", "/again/topic-found");
       const again = await openHome(saved, { entities: entitiesIn(area) });
-      await again.press(area ? "Not there" : "No room");
+      await again.press("No room");
       expect(again.server.saved.assumed_rooms).toEqual({ lost: false });
       expect(again.server.area ?? null).toBeNull();
-      expect(areasSent(again.server.sent)).toEqual([null]);
+      expect(areasSent(again.server.sent)).toEqual(area ? [null] : []);
     },
   );
 
@@ -716,6 +728,54 @@ describe("a sensor whose past leaves several rooms open", () => {
     await quick(element, "Hall");
     await press("No room");
     expect(areasSent(server.sent)).toEqual(["bath", null, "hall"]);
+  });
+
+  it("goes to any other room also after the page was loaded again", async () => {
+    store.relations = [];
+    const { element, server, press, text, buttons, pressed } = await openHome(
+      { assumed_rooms: { lost: "bath" } },
+      { entities: entitiesIn("bath") },
+    );
+    expect(text()).toBe("Entered in Home Assistant: Bath");
+    expect(buttons()).toEqual(["Bath: Lost", "Another room: Lost", "No room: Lost"]);
+    expect(pressed()).toEqual(["true", "false", "false"]);
+    await press("Another room");
+    expect(findAll(element, ".answers button").map((it) => textOf(it).trim())).toEqual([
+      "Attic",
+      "Hall",
+      "Kitchen",
+      "Study",
+    ]);
+    await press("Hall");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
+    expect(server.area).toBe("hall");
+  });
+
+  it.each([["No room"], ["Hall"]])(
+    "never takes away an area of somebody else that the page does not show yet: %s",
+    async (label) => {
+      const { server, press, problem } = await openHome();
+      for (const room of ["Bath", "Hall", "Bath"]) await press(room);
+      const sent = server.sent.length;
+      server.area = "kitchen";
+      await press(label);
+      expect(problem()).toContain("Settled by another choice");
+      expect(server.area).toBe("kitchen");
+      expect(server.sent).toHaveLength(sent);
+    },
+  );
+
+  it("leaves an area alone that somebody sets while the answer is being saved", async () => {
+    const { server, press } = await openHome();
+    await press("Bath");
+    server.onUpdate = ({ area_id }) => {
+      if (area_id === null) queueMicrotask(() => (server.area = "kitchen"));
+      return undefined;
+    };
+    await press("Hall");
+    expect(server.area).toBe("kitchen");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "bath" });
+    expect(areasSent(server.sent)).toEqual(["bath", null]);
   });
 
   it("carries out quick answers one after the other", async () => {

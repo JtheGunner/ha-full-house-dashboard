@@ -9,7 +9,7 @@ import { kindOfClass } from "./relations/senses";
 import type { Relation } from "./relations/types";
 import { changeSettings } from "./settings-edit";
 import { domainOf } from "./state";
-import type { HomeAssistant } from "./types";
+import type { HassDevice, HomeAssistant } from "./types";
 
 /** Areas by the id of the device, or of a single entity that is one light with another. */
 export type AssumedAreas = Readonly<Record<string, string>>;
@@ -216,14 +216,28 @@ export async function storeRoom(
   deviceId: string,
   areaId: string | null,
 ): Promise<void> {
-  if (!hass.callWS) throw new Error(t(hass, "no_connection"));
-  const question = {
+  await askRegistry(hass, {
     type: "config/device_registry/update",
     device_id: deviceId,
     area_id: areaId,
-  };
+  });
+}
+
+/** The area that a device has in Home Assistant at this moment, which the page may not know yet. */
+export async function storedRoom(hass: HomeAssistant, deviceId: string): Promise<string | null> {
+  const devices = await askRegistry(hass, { type: "config/device_registry/list" });
+  if (!Array.isArray(devices)) throw new Error(t(hass, "no_answer"));
+  const device = (devices as HassDevice[]).find(({ id }) => id === deviceId);
+  return device?.area_id ?? null;
+}
+
+async function askRegistry(
+  hass: HomeAssistant,
+  question: Record<string, unknown> & { type: string },
+): Promise<unknown> {
+  if (!hass.callWS) throw new Error(t(hass, "no_connection"));
   try {
-    await answerOf(hass.callWS<unknown>(question), () => new Error(t(hass, "no_answer")));
+    return await answerOf(hass.callWS<unknown>(question), () => new Error(t(hass, "no_answer")));
   } catch (error) {
     if (isRefusal(error)) throw new Refusal(messageOf(error), { cause: error });
     if (error instanceof Error) throw error;
