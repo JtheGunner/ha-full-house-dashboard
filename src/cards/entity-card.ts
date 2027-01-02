@@ -63,6 +63,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   static override properties = {
     ...FullHouseCard.properties,
     pill: { type: Boolean, reflect: true },
+    lightCount: { attribute: false },
   };
 
   static override styles = [
@@ -204,6 +205,9 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   /** Set by a list that shows its devices as a row of flat pieces. */
   declare pill: boolean | undefined;
 
+  /** Set by a list that shows the lights of this group behind it: how many there are. */
+  declare lightCount: number | undefined;
+
   private readonly pending = new PendingValues(this);
 
   constructor() {
@@ -297,7 +301,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       ? ""
       : readings
         ? readingsText(hass, last ? [last] : readings)
-        : stateText(hass, state);
+        : this.stateWithCount(hass, state);
     return html`<div class=${surface} style=${accent}>
       <span class="icon"><ha-icon .icon=${config.icon || lookOf(state).icon}></ha-icon></span>
       <button class="text cover" @click=${(event: Event) => this.tap(event)}>
@@ -307,6 +311,12 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       ${isPill ? this.mainAction(hass, state, name) : this.switchOf(hass, state, name)}
       ${control === nothing ? nothing : html`<div class="control">${control}</div>`}
     </div>`;
+  }
+
+  private stateWithCount(hass: HomeAssistant, state: ShownState | undefined): string {
+    const text = stateText(hass, state);
+    const { lightCount: count } = this;
+    return count ? `${text} · ${t(hass, "count_lights", { count })}` : text;
   }
 
   /** One tap must not cut a running program off; the popup has a button that asks. */

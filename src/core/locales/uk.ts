@@ -53,6 +53,12 @@ export const uk: Locale = {
     many: "{count} світильників увімкнено",
     other: "{count} світильника ввімкнено",
   },
+  count_lights: {
+    one: "{count} світильник",
+    few: "{count} світильники",
+    many: "{count} світильників",
+    other: "{count} світильника",
+  },
   title_lights_on: {
     one: "Світло ввімкнено",
     few: "Світло ввімкнено",

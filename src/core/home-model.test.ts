@@ -18,6 +18,7 @@ import {
   lowBatteries,
   presenceSensors,
 } from "./home-model";
+import { lightsAfterGroups, roomGroups } from "./room-groups";
 
 const config = { type: "custom:full-house" };
 const cls = (device_class: string): Record<string, unknown> => ({ device_class });
@@ -138,6 +139,22 @@ describe("lights", () => {
     expect(room.lights).toEqual(["light.group", "light.floor_lamp"]);
     expect(room.lightMembers).toEqual({ "light.group": ["light.bulb_1", "light.bulb_2"] });
   });
+  it("keeps hidden lights of a group and those of other rooms off its room", () => {
+    const inside = ["light.bulb_1", "light.bulb_2", "light.left_out", "light.hall"];
+    const hass = fixtureHass({ living: "Living room", hall: "Hall" }, [
+      { id: "light.bulb_1", area: "living" },
+      { id: "light.bulb_2", area: "living", hidden: true },
+      { id: "light.left_out", area: "living" },
+      { id: "light.hall", area: "hall" },
+      { id: "light.group", area: "living", attributes: { entity_id: inside } },
+      { id: "light.other_group", area: "living", attributes: { entity_id: ["light.hall"] } },
+    ]);
+    const { rooms } = buildHome(hass, { ...config, hide: ["light.left_out"] });
+    const room = rooms.find(({ id }) => id === "living")!;
+    const listed = roomGroups(room)[0]!.entities;
+    expect(listed).toEqual(["light.group", "light.bulb_1", "light.other_group"]);
+    expect([...lightsAfterGroups(rooms, listed)]).toEqual([["light.group", 1]]);
+  });
   it("does the same for a group that an integration has taken over", () => {
     const room = living([
       { id: "light.bulb_1" },
@@ -213,6 +230,7 @@ describe("a lamp and its switch", () => {
       ]);
       expect(rooms[0]!.lights).toEqual(["light.group"]);
       expect(rooms[0]!.lightMembers["light.group"]).toEqual(["light.shelf", switchId]);
+      expect(roomGroups(rooms[0]!)[0]!.entities).toEqual(["light.group", "light.shelf", switchId]);
     },
   );
 

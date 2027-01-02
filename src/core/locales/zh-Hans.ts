@@ -28,6 +28,7 @@ export const zhHans: Locale = {
   count_problems: { other: "{count} 个问题" },
   title_problems: { other: "问题" },
   lights_on: { other: "{count} 盏灯亮着" },
+  count_lights: { other: "{count} 盏灯" },
   title_lights_on: { other: "亮着的灯" },
   count_open: { other: "{count} 处开着" },
   title_open: "开着",

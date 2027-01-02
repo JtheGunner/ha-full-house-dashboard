@@ -636,7 +636,7 @@ entities:
 full_name: true
 ```
 
-While the list is empty, the card asks you to choose devices. With `robots: true` it follows [`topics`](#topics) and `hide`, and is empty without a robot, or says so where there is no machine either; the page of Household uses it together with `machines: true`, which the visual editor does not offer. A list with `entities` always shows exactly these devices.
+While the list is empty, the card asks you to choose devices. With `robots: true` it follows [`topics`](#topics) and `hide`, and is empty without a robot, or says so where there is no machine either; the page of Household uses it together with `machines: true`, which the visual editor does not offer. A list with `entities` always shows exactly these devices. Where lights of a group of a room directly follow it in the list, its card says how many.
 
 ### Active now card
 

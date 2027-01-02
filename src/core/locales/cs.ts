@@ -48,6 +48,12 @@ export const cs: Locale = {
     many: "{count} světla svítí",
     other: "{count} světel svítí",
   },
+  count_lights: {
+    one: "{count} světlo",
+    few: "{count} světla",
+    many: "{count} světla",
+    other: "{count} světel",
+  },
   title_lights_on: {
     one: "Rozsvícené světlo",
     few: "Rozsvícená světla",

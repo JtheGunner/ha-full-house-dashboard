@@ -4,8 +4,8 @@ import { entityIdOf } from "../core/config";
 import { machinesOf } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
 import { languageOf, t } from "../core/i18n";
-import { withoutDoubles } from "../core/light-pairs";
-import { roomGroups } from "../core/room-groups";
+import { shownId, withoutDoubles } from "../core/light-pairs";
+import { lightsAfterGroups, roomGroups } from "../core/room-groups";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { deviceCards, deviceListStyles, machineCards, type DeviceItem } from "./device-list";
@@ -104,13 +104,16 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
     const [machines, items] = [this.machines(hass), this.items(hass)];
     if (machines.length + items.length === 0)
       return config.entities ? notice(hass, "devices_missing") : this.withoutRobots(hass);
+    const home = this.home(hass);
+    const ids = items.map((item) => shownId(home, entityIdOf(item)));
+    const lightCounts = lightsAfterGroups(home.rooms, ids);
     return html`<div class="devices">
       ${machineCards(
         hass,
         this.ownDashboard,
         machines.map(({ program }) => program!.state),
       )}
-      ${deviceCards(hass, this.ownDashboard, items, config.full_name)}
+      ${deviceCards(hass, this.ownDashboard, items, config.full_name, false, lightCounts)}
     </div>`;
   }
 }

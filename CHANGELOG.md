@@ -72,6 +72,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The rooms have new colours, unless you have chosen your own.
 - A card added by hand takes the style and settings of the dashboard it is on.
 - A room tile without a page for its room opens a popup with the devices of the room.
+- The page of a room shows the lights of a group right behind it, each with its own switch and slider, and the card of the group says how many there are. Before, they were only in the popup of the group. Tiles and chips still count a group as one light. A dashboard after "Take control" keeps the lists it has.
 - A room tile whose room is missing, gone or has nothing to show now says so, and so does the header of a room that is gone. An empty device list asks for devices.
 - A header card added by hand changes Home Assistant's bar at the top only on a dashboard with settings of this project. Before, it did so on every dashboard.
 - The background runs to the upper edge of the screen, behind the menus in Home Assistant's bar at the top. Before, it ended below the bar with a straight edge.

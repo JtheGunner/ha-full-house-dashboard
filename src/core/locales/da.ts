@@ -28,6 +28,7 @@ export const da: Locale = {
   count_problems: { one: "{count} problem", other: "{count} problemer" },
   title_problems: { one: "Problem", other: "Problemer" },
   lights_on: { one: "{count} lampe tændt", other: "{count} lamper tændt" },
+  count_lights: { one: "{count} lampe", other: "{count} lamper" },
   title_lights_on: { one: "Tændt lampe", other: "Tændte lamper" },
   count_open: { one: "{count} åben", other: "{count} åbne" },
   title_open: "Åbent",
