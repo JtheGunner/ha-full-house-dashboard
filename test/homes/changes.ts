@@ -105,6 +105,7 @@ export function renamed(hass: HomeAssistant): { hass: HomeAssistant; back: Map<s
         id,
         name: `Name ${id}`,
         area_id: maybe(area, entry.area_id),
+        ...(entry.via_device_id && { via_device_id: device(entry.via_device_id) }),
       })),
       areas: rekey(hass.areas, area, (_, id) => ({ area_id: id, name: `Name ${id}` })),
     },

@@ -303,6 +303,7 @@ export const es: Locale = {
   figure_open: "Incidencias abiertas",
   figure_solved: "Incidencias resueltas",
   figure_solved_week: "Incidencias resueltas en 7 días",
+  figure_of_projects: { one: "{known} de {count} proyecto", other: "{known} de {count} proyectos" },
   commits_month: { one: "{count} commit este mes", other: "{count} commits este mes" },
   commits_week: { one: "{count} commit en 7 días", other: "{count} commits en 7 días" },
   tickets_open: { one: "{count} incidencia abierta", other: "{count} incidencias abiertas" },

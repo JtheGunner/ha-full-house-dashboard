@@ -8,6 +8,7 @@ import {
 } from "../../test/fixture";
 import { browser } from "../../test/homes/parts";
 import { limit } from "../../test/speed";
+import type { TopicsConfig } from "./config";
 import {
   browsersOf,
   buildHome,
@@ -356,6 +357,34 @@ it("reads a device of many sensors without a delay", () => {
     return performance.now() - start;
   });
   expect(Math.min(...times)).toBeLessThan(limit(20));
+});
+
+it("takes no temperature for that of a room from what the user gave to health", () => {
+  const thermometer = (rest: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    id: "sensor.patch_temperature",
+    device: "patch",
+    platform: "mystery_patch",
+    area: "bedroom",
+    attributes: { device_class: "temperature" },
+    ...rest,
+  });
+  const of = (sources: TopicsConfig["sources"], ...entities: FixtureEntity[]): unknown =>
+    buildHome(
+      fixtureHass({ bedroom: "Bedroom" }, [{ id: "light.lamp", area: "bedroom" }, ...entities]),
+      { type: "custom:full-house", topics: { sources } },
+    ).rooms[0]!.temperature;
+  for (const choice of ["health", "activity"] as const) {
+    expect(of({ patch: choice }, thermometer()), choice).toBeUndefined();
+    expect(of({ mystery_patch: choice }, thermometer()), choice).toBeUndefined();
+    // Without a device, the entity stands for itself.
+    expect(of({ mystery_patch: choice }, thermometer({ device: undefined }))).toBeUndefined();
+  }
+  // The choice about a device wins over the one about its integration, as everywhere.
+  expect(of({ mystery_patch: "health", patch: "environment" }, thermometer())).toBe(
+    "sensor.patch_temperature",
+  );
+  expect(of({ mystery_patch: "environment" }, thermometer())).toBe("sensor.patch_temperature");
+  expect(of({ mystery_other: "health" }, thermometer())).toBe("sensor.patch_temperature");
 });
 
 it("takes no temperature of a body for that of a room", () => {

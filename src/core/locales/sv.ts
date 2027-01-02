@@ -300,6 +300,7 @@ export const sv: Locale = {
   figure_open: "Öppna ärenden",
   figure_solved: "Lösta ärenden",
   figure_solved_week: "Lösta ärenden på 7 dagar",
+  figure_of_projects: { one: "{known} av {count} projekt", other: "{known} av {count} projekt" },
   commits_month: {
     one: "{count} commit den här månaden",
     other: "{count} commits den här månaden",

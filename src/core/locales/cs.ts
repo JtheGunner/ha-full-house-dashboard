@@ -375,6 +375,12 @@ export const cs: Locale = {
   figure_open: "Otevřené požadavky",
   figure_solved: "Vyřešené požadavky",
   figure_solved_week: "Požadavky vyřešené za 7 dní",
+  figure_of_projects: {
+    one: "{known} z {count} projektu",
+    few: "{known} z {count} projektů",
+    many: "{known} z {count} projektu",
+    other: "{known} z {count} projektů",
+  },
   commits_month: {
     one: "{count} commit tento měsíc",
     few: "{count} commity tento měsíc",
