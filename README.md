@@ -88,14 +88,17 @@ Next to the rooms, the home view shows what concerns the whole home. Each topic 
 | 🛡️  | **Security**     | Windows, doors, locks, alarm systems, detectors for smoke, water and gas, and who is at home                                            |
 | 🌿  | **Projects**     | Failed builds, critical tickets, open pull requests and the projects you worked on last, from a code host and an issue tracker together |
 | 🖥️  | **Technology**   | Servers, storage that is nearly full, and the speed of your connection                                                                  |
-| 💡  | **Good to know** | Prices, meters, the air outside, warnings and wishes for films, for everybody                                                           |
+| ⚡  | **Energy**       | What comes from the grid and the sun now, the price of electricity, the last seven days and what uses most, for everybody               |
+| 💡  | **Good to know** | Single prices and meters, the air outside, warnings and wishes for films, for everybody                                                 |
 | 🚶  | **Activity**     | Your steps today, the last seven days, your sleep, pulse and weight, from a watch, a phone or a scale. Only you see them                |
 
 The dashboard looks at what a device can do, never at its name, so it works in every language. Under **What was found**, at the end of each of these pages, it gives the reason for every decision. One tap corrects it. [How it decides](docs/configuration.md#topics)
 
 Projects and Technology are for administrators until you show them to everybody. [Projects and Technology](docs/configuration.md#projects-and-technology). Activity is there only for the person whom the values are about: [Activity](docs/configuration.md#activity).
 
-It also recognises sensors about energy, media and the environment. Where it cannot know whether you want them, it asks on the same page, with at most three questions at a time. [Fields and suggestions](docs/configuration.md#fields-and-suggestions)
+Energy has its page where a meter of the grid is recognised or there are three values such as a price, a solar system or a device that measures. With less, it stands under "Good to know". [Energy and Good to know](docs/configuration.md#good-to-know)
+
+The dashboard also recognises sensors about energy, media and the environment. Where it cannot know whether you want them, it asks on the same page, with at most three questions at a time. [Fields and suggestions](docs/configuration.md#fields-and-suggestions)
 
 > [!NOTE]
 > The socket of a washing machine gets no switch on its card, because one tap would stop the program. Its popup asks before it switches off.

@@ -339,6 +339,24 @@ describe("topics", () => {
       expect(sections(page)).toEqual(["fh-field-page-card"]);
     });
 
+    it("come after energy, which has a page where the home has a meter", () => {
+      const meter = single("sensor", "meter", undefined, {
+        key: "grid_power",
+        attributes: { device_class: "power", unit_of_measurement: "W" },
+      });
+      const views = viewsOf([...CODE, meter]);
+      expect(tiles(views)).toEqual(["energy", "projects"]);
+      const page = views.find(({ path }) => path === "topic-energy")!;
+      expect(page).toMatchObject({ title: "Energy", icon: "mdi:lightning-bolt-outline" });
+      expect(sections(page)).toEqual(["fh-energy-page-card"]);
+      const bar = everything(CONFIG, fixtureHass(AREAS, [...CODE, meter]))
+        .views[0]!.sections.flatMap(({ cards }) => cards)
+        .find(isBar)!;
+      expect(bar.pages).toContainEqual(
+        expect.objectContaining({ title: "Energy", path: "topic-energy" }),
+      );
+    });
+
     it("stay where they are when the moment area is switched on", () => {
       const entities = [...MACHINES, ...DOORS, ...CODE, ...SERVER];
       const [without, withArea] = [

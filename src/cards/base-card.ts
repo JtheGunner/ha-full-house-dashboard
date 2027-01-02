@@ -11,6 +11,7 @@ import {
 import { retryPictures } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
+import { withEnergyListed } from "../core/discovery/field-topics";
 import { isHiddenValue } from "../core/discovery/personal";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
 import { buildHome, presenceSensors, roomOf, type Home, type Room } from "../core/home-model";
@@ -356,15 +357,19 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   }
 
   private readonly onAnswer = (): void => {
-    if (this.isAutomatic) return;
-    this.isAnswerNew = true;
-    this.requestUpdate();
+    if (!this.isAutomatic) this.redraw();
   };
 
   /** Only without an answer, what is on the page counts. */
   private readonly onOffer = (): void => {
     if (!this.isAutomatic && this.answer === "unknown") this.onAnswer();
   };
+
+  /** Draws the card with a new answer, also where a `hass` that changes nothing arrives first. */
+  redraw(): void {
+    this.isAnswerNew = true;
+    this.requestUpdate();
+  }
 
   setConfig(config: C): void {
     this.config = config;
@@ -433,7 +438,10 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   }
 
   protected discovery(hass: HomeAssistant): Discovery {
-    return discoveryFor(hass, this.dashboard);
+    const discovery = discoveryFor(hass, this.dashboard);
+    const answer = this.isAutomatic ? undefined : this.answer;
+    const byHand = typeof answer === "object" ? answer.byHand : undefined;
+    return byHand && !byHand.fieldTopics.has("energy") ? withEnergyListed(discovery) : discovery;
   }
 
   /** Before the settings are known, one that is left out would come and go, so only dangers count. */

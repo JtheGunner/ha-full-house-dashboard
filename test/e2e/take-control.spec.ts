@@ -9,6 +9,7 @@ import {
   savePlainDashboard,
 } from "./support/dashboards";
 import { deviceOf } from "./support/devices";
+import { WITHOUT_SUPPLIER } from "./support/energy";
 import { expect, test, type Press } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
@@ -179,7 +180,9 @@ test("a suggestion can be decided after taking control", async ({
   homeAssistant,
 }) => {
   // Else the question whose the watch is would be among the first three.
-  const owned = await ownerOfWatch(homeAssistant, "person.ben");
+  const owner = await ownerOfWatch(homeAssistant, "person.ben");
+  // With the supplier of electricity, it would be clear that energy is shown.
+  const owned = { ...owner, sources: WITHOUT_SUPPLIER };
   await saveDashboard(homeAssistant, dashboard.slice(1), { topics: owned });
   await page.goto(`${dashboard}/home`);
   await takeControl(page, press);
@@ -207,7 +210,10 @@ test("a suggestion can be decided after taking control", async ({
     .toEqual({
       ...owned,
       fields: { energy: "show" },
-      sources: { [await deviceOf(homeAssistant, "sensor.pool_ph")]: "leave_out" },
+      sources: {
+        ...WITHOUT_SUPPLIER,
+        [await deviceOf(homeAssistant, "sensor.pool_ph")]: "leave_out",
+      },
     });
   expect((await saved(homeAssistant, dashboard)).views).toEqual(before.views);
 
@@ -268,6 +274,7 @@ test("a page is renamed after taking control, on its tile and in the bar", async
     en.today,
     en.topic_household,
     en.topic_security,
+    en.field_energy,
     en.field_development,
     en.field_technology,
     "Garden",

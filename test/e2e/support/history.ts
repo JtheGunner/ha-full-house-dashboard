@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 
 const QUESTION = "history/history_during_period";
+/** What the page of energy waits for. */
+export const ENERGY_PREFS = "energy/get_prefs";
+export const DAY_SUMS = "recorder/statistics_during_period";
 
 interface Message {
   id?: number;
@@ -13,33 +16,42 @@ const messagesIn = (text: string): Message[] => {
   return Array.isArray(content) ? content : [content];
 };
 
-/** Holds back what Home Assistant knows about the past until `release` is called. */
-export async function holdHistory(page: Page): Promise<{ release: () => void }> {
-  let isHeld = true;
-  const questions = new Set<number>();
-  const waiting: (() => void)[] = [];
+/** Holds back what Home Assistant answers to a question, each until `release` is called for it. */
+export async function holdAnswers(
+  page: Page,
+  ...held: string[]
+): Promise<{ release: (question: string) => void }> {
+  const released = new Set<string>();
+  const questions = new Map<number, string>();
+  const waiting: { question: string; send: () => void }[] = [];
   await page.routeWebSocket(/\/api\/websocket/, (socket) => {
     const server = socket.connectToServer();
     socket.onMessage((message) => {
       for (const { id, type } of messagesIn(String(message)))
-        if (type === QUESTION && id !== undefined) questions.add(id);
+        if (type && held.includes(type) && id !== undefined) questions.set(id, type);
       server.send(message);
     });
     server.onMessage((message) => {
-      if (!isHeld) return socket.send(message);
       for (const answer of messagesIn(String(message))) {
         const send = (): void => socket.send(JSON.stringify(answer));
-        if (answer.id !== undefined && questions.has(answer.id)) waiting.push(send);
+        const question = questions.get(answer.id ?? -1);
+        if (question && !released.has(question)) waiting.push({ question, send });
         else send();
       }
     });
   });
   return {
-    release: () => {
-      isHeld = false;
-      for (const send of waiting.splice(0)) send();
+    release: (question) => {
+      released.add(question);
+      for (const item of waiting) if (item.question === question) item.send();
     },
   };
+}
+
+/** Holds back what Home Assistant knows about the past until `release` is called. */
+export async function holdHistory(page: Page): Promise<{ release: () => void }> {
+  const { release } = await holdAnswers(page, QUESTION);
+  return { release: () => release(QUESTION) };
 }
 
 export interface Row {

@@ -9,7 +9,7 @@ const relatives = new Map<string, Intl.RelativeTimeFormat>();
 
 /** Such as "3 days ago", or a word such as "yesterday" where the language has one. */
 export function relative(
-  hass: HomeAssistant,
+  hass: Parameters<typeof languageOf>[0],
   value: number,
   unit: Intl.RelativeTimeFormatUnit,
 ): string {

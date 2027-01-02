@@ -15,12 +15,7 @@ import { t, type LocaleKey } from "../core/i18n";
 import { loadedNames } from "../core/integration-names";
 import { nameOfTopic } from "../core/page-names";
 import { modeOf, styleOf } from "../core/tokens";
-import {
-  FIELD_TOPICS,
-  maySeeFieldTopic,
-  type FieldLine,
-  type Figure,
-} from "../core/topics/field-pages";
+import { FIELD_TOPICS, maySeeFieldTopic, type FieldLine } from "../core/topics/field-pages";
 import { noteLines, noteNeeds } from "../core/topics/notes";
 import { watchedOfField } from "../core/topics/field-summary";
 import {
@@ -45,21 +40,13 @@ import { reportedState } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard } from "./base-card";
 import type { FieldCardConfig } from "./field-card";
+import { fieldList, fieldListStyles, MAX_LINES, type Opener } from "./field-list";
+import { columnStyles, figureStyles, figuresOf } from "./field-styles";
 import { headingStyles, listHeading } from "./heading-card";
 import { lineListStyles, SteadyLines } from "./line-list";
 
-/** A list has no more lines than these, with the one that opens the rest. */
-const MAX_LINES = 5;
 /** So many where more than two integrations have a list each. */
 const MAX_LINES_OF_MANY = 3;
-
-/** A line that opens others. */
-interface Opener {
-  id: string;
-  name: string;
-  icon: string;
-  lines: FieldLine[];
-}
 
 /** A part of an integration, with what stands above it. */
 interface Part {
@@ -95,23 +82,10 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     cardStyles,
     headingStyles,
     lineListStyles,
+    fieldListStyles,
+    columnStyles,
+    figureStyles,
     css`
-      .columns {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-        align-items: start;
-        gap: var(--fh-gap) calc(var(--fh-gap) * 2);
-      }
-      .column {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--fh-gap);
-      }
-      .note {
-        margin: 0 4px;
-        font-size: 14px;
-        line-height: 1.35;
-      }
       /* Below the name of an integration, in place of a heading. */
       .caption {
         margin: 0 4px;
@@ -126,65 +100,10 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       h3 + .caption {
         margin-top: -4px;
       }
-      .figures {
-        display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 1fr);
-        margin: 0;
-        padding: 14px 6px;
-      }
-      .figures > div {
-        display: flex;
-        flex-direction: column-reverse;
-        justify-content: flex-end;
-        padding: 0 10px;
-      }
-      .figures > div + div {
-        border-inline-start: 1px solid var(--fh-line);
-      }
-      /* Four in one row would leave no space for their names on a phone. */
-      .figures.four {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        row-gap: 14px;
-      }
-      .figures.four > :nth-child(odd) {
-        border-inline-start: 0;
-      }
-      dd {
-        margin: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 24px;
-        line-height: 1.2;
-        font-weight: var(--fh-weight-title);
-        letter-spacing: -0.02em;
-      }
-      dt {
-        font-size: 13px;
-        line-height: 1.35;
-        color: var(--fh-text-soft);
-        overflow-wrap: break-word;
-      }
       /* It changes only by the day, and its end is what the heading speaks of. */
       .line .label {
         white-space: normal;
         overflow-wrap: break-word;
-      }
-      .arrow {
-        display: grid;
-        place-items: center;
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        --mdc-icon-size: 22px;
-        color: var(--fh-text);
-        background: var(--fh-control);
-        transition: transform 0.2s;
-      }
-      [aria-expanded="true"] .arrow {
-        transform: rotate(180deg);
       }
     `,
   ];
@@ -244,7 +163,9 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     if (!maySeeFieldTopic(hass, this.dashboard, config.topic))
       return html`<p class="note">${t(hass, "admins_only")}</p>`;
     const tile = this.tile(hass);
-    if (!tile) return html`<div class="surface empty">${t(hass, "found_none")}</div>`;
+    // Energy has a card of its own for its page.
+    if (!tile || tile.energy)
+      return html`<div class="surface empty">${t(hass, "found_none")}</div>`;
     const named = loadedNames(hass, this);
     const { development, technology, notes } = tile;
     const isShared = config.topic === "projects_technology";
@@ -376,7 +297,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     };
     return {
       ...(figures.length > 0 && {
-        figures: { title: t(hass, title), content: this.figures(figures) },
+        figures: { title: t(hass, title), content: figuresOf(figures) },
       }),
       ...(lines.length > 0 && {
         list: {
@@ -384,7 +305,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
             first.length > 0
               ? t(hass, "title_recently_active")
               : nameOfTopic(hass, this.dashboard, "development"),
-          content: this.list(hass, shown, [opener]),
+          content: this.list(shown, [opener]),
         },
       }),
     };
@@ -437,7 +358,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
                   : html`${heading("title_internet")}
                     ${
                       lines.length === 1
-                        ? this.figures(connectionFigures(hass, lines[0]!))
+                        ? figuresOf(connectionFigures(hass, lines[0]!))
                         : this.short(
                             hass,
                             "lines",
@@ -455,19 +376,6 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
           : nothing
       }
     </div>`;
-  }
-
-  /** Large numbers side by side, each above what it counts. */
-  private figures(figures: Figure[]): TemplateResult {
-    return html`<dl class="surface figures ${figures.length > 3 ? "four" : ""}">
-      ${figures.map(
-        ({ value, label }) =>
-          html`<div>
-            <dt>${label}</dt>
-            <dd>${value}</dd>
-          </div>`,
-      )}
-    </dl>`;
   }
 
   /** What only the user put there. */
@@ -510,7 +418,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     const space = MAX_LINES - own.length;
     const shown = lines.length > space ? lines.slice(0, space - 1) : lines;
     const hidden = lines.slice(shown.length);
-    return this.list(hass, shown, [
+    return this.list(shown, [
       {
         id,
         name: t(hass, "more_entries", { count: hidden.length }),
@@ -521,62 +429,16 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     ]);
   }
 
-  private list(hass: HomeAssistant, lines: FieldLine[], openers: Opener[]): TemplateResult {
-    const items = (some: FieldLine[]): unknown =>
-      repeat(
-        some,
-        ({ key, entity }) => key ?? entity,
-        (line) => html`<li>${this.line(hass, line)}</li>`,
-      );
-    return html`<ul class="surface" role="list">
-      ${items(lines)}
-      ${repeat(
-        openers.filter((opener) => opener.lines.length > 0),
-        ({ id }) => id,
-        ({ id, name, icon, lines: hidden }) => {
-          const isOpen = this.opened.has(id);
-          return html`<li>
-              <button class="line" aria-expanded=${isOpen} @click=${() => this.toggle(id)}>
-                <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
-                <span class="name">${name}</span>
-                <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
-              </button>
-            </li>
-            ${isOpen ? items(hidden) : nothing}`;
-        },
-      )}
-    </ul>`;
+  private list(lines: FieldLine[], openers: Opener[]): TemplateResult {
+    return fieldList(lines, openers, {
+      opened: this.opened,
+      toggle: (id) => this.toggle(id),
+      open: (target) => this.popup(target),
+    });
   }
 
   private toggle(id: string): void {
     if (!this.opened.delete(id)) this.opened.add(id);
     this.requestUpdate();
-  }
-
-  private line(hass: HomeAssistant, line: FieldLine): TemplateResult {
-    const { name, text, icon, level, isWarning } = line;
-    const content = html`<span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
-      <span>
-        <span class="name">${name}</span>
-        <span class="label">${text}</span>
-      </span>
-      ${
-        // The text says the level as well.
-        level === undefined
-          ? nothing
-          : html`<span class="level" aria-hidden="true">
-              <span style="width: ${Math.min(100, Math.max(0, level))}%"></span>
-            </span>`
-      }`;
-    const style = `line ${isWarning ? "warning" : ""}`;
-    return line.opens === false
-      ? html`<div class=${style}>${content}</div>`
-      : html`<button class=${style} @click=${() => this.open(line)}>${content}</button>`;
-  }
-
-  /** The popup only shows as well, because a slip on a server costs too much. */
-  private open({ entity, opens, name, icon }: FieldLine): void {
-    if (Array.isArray(opens)) this.popup({ title: name, icon, readings: opens });
-    else this.popup({ entityId: opens || entity, isReadOnly: true });
   }
 }

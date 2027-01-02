@@ -158,9 +158,13 @@ function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): Ge
   });
 }
 
-/** The card itself says to others that the page is for administrators. */
+/** The fields whose page has a card of its own. */
+const PAGE_CARDS: Partial<Record<FieldTopic, string>> = { energy: "custom:fh-energy-page-card" };
+
+/** The card itself says to others that a page is for administrators. */
 function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTopic): GeneratedView {
   const title = nameOfPage(hass, config, topic);
+  const own = PAGE_CARDS[topic];
   return subview({
     config,
     title,
@@ -168,7 +172,11 @@ function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTop
     icon: FIELD_TOPIC_ICONS[topic],
     header: titleOnly(title),
     sections: [
-      wide({ type: "custom:fh-field-page-card", dashboard: config, topic }),
+      wide(
+        own
+          ? { type: own, dashboard: config }
+          : { type: "custom:fh-field-page-card", dashboard: config, topic },
+      ),
       foundLink(config),
     ],
   });

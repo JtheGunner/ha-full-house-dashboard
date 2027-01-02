@@ -137,6 +137,12 @@ describe("shownDashboard", () => {
     expect((await answered({ views: [{ cards: [header] }] })).byHand!.hasToday).toBe(hasToday);
   });
 
+  it("knows the page of energy by its card", async () => {
+    const cards = [{ type: "custom:fh-energy-page-card" }];
+    const { byHand } = await answered({ views: [{ path: "topic-energy", cards }] });
+    expect([...byHand!.fieldTopics]).toEqual(["energy"]);
+  });
+
   it.each([
     ["a stack inside a stack", { cards: [{ cards: [{ cards: [card("sky")] }] }] }],
     ["the sidebar", { sidebar: { sections: [{ cards: [card("sky")] }] } }],

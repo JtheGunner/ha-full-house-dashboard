@@ -136,7 +136,7 @@ test.describe("on a phone", () => {
       homeAssistant,
     }, { project }) => {
       await saveDashboard(homeAssistant, dashboardPath(project.name), {
-        topics: { hide: ["today", "household", "security", "development", "technology"] },
+        topics: { hide: ["today", "household", "security", "energy", "development", "technology"] },
         views: pagesNamed([...titles]),
       });
       await page.goto(`${dashboard}/home`);
@@ -156,10 +156,10 @@ test.describe("on a phone", () => {
     homeAssistant,
   }, { project }) => {
     await saveDashboard(homeAssistant, dashboardPath(project.name), {
-      views: pagesNamed(["Energy", "Garden", "Cameras", "Network"]),
+      views: pagesNamed(["Heating", "Garden", "Cameras", "Network"]),
     });
     await page.goto(`${dashboard}/own-3`);
-    await expect(barOn(page).getByRole("button")).toHaveCount(10);
+    await expect(barOn(page).getByRole("button")).toHaveCount(11);
     await page.evaluate(() => document.fonts.ready);
     const isInView = async (): Promise<boolean> => {
       const { current, left, right } = await measure(page);
@@ -171,9 +171,9 @@ test.describe("on a phone", () => {
     expect(pageOverflow).toBeLessThanOrEqual(0);
     for (const { width, height } of entries)
       expect(Math.min(width, height)).toBeGreaterThanOrEqual(FINGER_PX - TOLERANCE_PX);
-    await entryOf(page, "Energy").tap();
+    await entryOf(page, "Heating").tap();
     await expect(page).toHaveURL(`${dashboard}/own-0`);
-    await expect(entryOf(page, "Energy")).toHaveAttribute("aria-current", "page");
+    await expect(entryOf(page, "Heating")).toHaveAttribute("aria-current", "page");
     expect(await isInView()).toBe(true);
   });
 });

@@ -5,6 +5,7 @@
 import type { FieldChoice, SourceChoice, TopicsConfig } from "../config";
 import { LEADING_DOMAINS } from "../home-model";
 import { understand, type AbilityName, type Doubt, type Found } from "./abilities";
+import { isCharger, knowsGrid, measuredIn } from "./energy-words";
 import { formsTechnology } from "./field-topics";
 import { CARRIERS, KNOWN_FIELDS } from "./integrations";
 import { wholeThings, type Fact, type Inventory, type Thing } from "./inventory";
@@ -541,13 +542,20 @@ const understoodIn = ({ found, doubts }: Pick<FieldContext, "found" | "doubts">)
 type ChoiceFor = (fact: Fact, thing: Thing) => { key: string; choice: SourceChoice } | undefined;
 
 /** What the user decided about an entity: the choice about its device wins over its integration. */
-function choicesOf(topics: TopicsConfig | undefined): ChoiceFor {
+export function choiceOfOrigin(
+  topics: TopicsConfig | undefined,
+): (platform: string, thingId: string) => ReturnType<ChoiceFor> {
   const sources = new Map(Object.entries(topics?.sources ?? {}));
-  return ({ platform }, { id }) => {
-    const key = sources.has(id) ? id : platform;
+  return (platform, thingId) => {
+    const key = sources.has(thingId) ? thingId : platform;
     const choice = sources.get(key);
     return choice && { key, choice };
   };
+}
+
+function choicesOf(topics: TopicsConfig | undefined): ChoiceFor {
+  const choiceFor = choiceOfOrigin(topics);
+  return ({ platform }, { id }) => choiceFor(platform, id);
 }
 
 /** What an entity means for a field, if its device leaves that open. */
@@ -770,7 +778,7 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
   // By key, because a tracker may only ever speak of issues.
   development: (own) =>
     (new Set(own.map(({ fact }) => fact.key)).size >= 3 || own.some(isLastBuild)) &&
-    !own.some(({ thing }) => thing.facts.some(isAboutMedia)),
+    ![...new Set(own.map(({ thing }) => thing))].some(({ facts }) => facts.some(isAboutMedia)),
   energy: (_own, _all, { measuresEnergy: isMeasured }) => isMeasured,
   // One number about films can be that of a recorder.
   media: (own) =>
@@ -814,7 +822,8 @@ function hasSteps(readings: Reading[]): boolean {
 /**
  * One socket with a meter says nothing about the home, so all sources count together. A helper
  * without a device only repeats what a device measures. A socket can call what it gives "import",
- * so it is no meter of the house. A service is no socket: what it measures is that of the house.
+ * so it is no meter of the house; nor is a charger that says what it took from the grid. A service is
+ * no socket: what it measures is that of the house.
  */
 function measuresEnergy(readings: Reading[], switching: ReadonlySet<Thing>): boolean {
   const own = ofField("energy", readings);
@@ -824,9 +833,17 @@ function measuresEnergy(readings: Reading[], switching: ReadonlySet<Thing>): boo
   );
 }
 
-const tellsOfHome = ({ meaning, thing, fact }: Reading, switching: ReadonlySet<Thing>): boolean =>
-  isOfSolar(fact) ||
-  (!switching.has(thing) && (["grid", "price"].includes(meaning) || thing.isService));
+function tellsOfHome({ meaning, thing, fact }: Reading, switching: ReadonlySet<Thing>): boolean {
+  // No device has it of its own, and this is the only field that lists it.
+  if (meaning === "carbon") return true;
+  const isSwitching = switching.has(thing);
+  if (!isSwitching && (meaning === "price" || thing.isService)) return true;
+  if (meaning !== "grid" && !isOfSolar(fact)) return false;
+  const measured = measuredIn(thing);
+  if (isCharger(measured)) return false;
+  // A storage system that switches something has the grid as well.
+  return isOfSolar(fact) || !isSwitching || knowsGrid(measured, true);
+}
 
 const ofField = (name: FieldName, readings: Reading[]): Reading[] =>
   readings.filter(({ field }) => field === name);

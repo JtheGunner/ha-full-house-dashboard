@@ -5,6 +5,8 @@ import { t } from "../i18n";
 import { friendlyName, nameOfDevice } from "../names";
 import { stateText } from "../state";
 import type { HomeAssistant } from "../types";
+import { energySummary, energyWatched } from "./energy";
+import type { PrefsState } from "./energy-prefs";
 import { dayText, isSilent, type FieldLine } from "./field-pages";
 import { noteLines, noteNeeds } from "./notes";
 import { activeAt, projectNeeds, sortedProjects } from "./projects";
@@ -30,10 +32,12 @@ export const fieldNeeds = (
   ...(development ? projectNeeds(hass, development) : []),
 ];
 
+/** `prefs` are those of energy, which the tile asks for only after its first drawing. */
 export function fieldSummary(
   hass: HomeAssistant,
   tile: FieldTile,
   now: Date,
+  prefs: PrefsState = { is: "loading" },
 ): Omit<Summary, "isWarning" | "isQuietButOpen"> {
   const needs = fieldNeeds(hass, tile);
   const [first] = needs;
@@ -46,7 +50,8 @@ export function fieldSummary(
       }),
       isQuiet: false,
     };
-  const { development, technology, notes } = tile;
+  const { development, technology, notes, energy } = tile;
+  if (energy) return { ...energySummary(hass, energy, prefs), isQuiet: true };
   if (notes) return { ...notesText(hass, notes), isQuiet: true };
   // While Home Assistant starts, nobody knows yet whether anything runs.
   const isAnswering = technology?.origins.some((origin) => !isSilent(hass, origin)) ?? true;
@@ -132,40 +137,34 @@ function projectsText(
 }
 
 interface Watched {
+  /** What `fieldNeeds` reads; the header and the bar are drawn anew with each of its changes. */
   needs: string[];
+  tile: string[];
   page: string[];
 }
 const known = new WeakMap<FieldTile, Watched>();
 
 /**
- * The entities that decide what the tile and the number in the bar say, and those that the page
- * shows. Asked for with every new state, so the answer is kept as long as the devices are the same.
+ * The entities that decide what needs the user, what the tile says and what the page shows. Asked
+ * for with every new state, so the answer is kept as long as the devices are the same.
  */
 export function watchedOfField(tile: FieldTile): Watched {
   const cached = known.get(tile);
   if (cached) return cached;
-  const { development, technology, notes } = tile;
+  const { development, technology, notes, energy } = tile;
+  const ofEnergy = energy && energyWatched(energy);
   const ids = (list: (string | undefined)[]): string[] => [
     ...new Set(list.flatMap((id) => id ?? [])),
   ];
   const needs = ids([
-    // The list and its popup have nothing else.
-    ...(notes?.flatMap(({ headline, entities, warnings }) => [
-      ...headline,
-      ...entities,
-      ...warnings,
+    ...(notes?.flatMap(({ warnings }) => warnings) ?? []),
+    ...(development?.projects.flatMap(({ builds, critical, criticalFaults, pulls, faults }) => [
+      ...builds,
+      critical,
+      ...criticalFaults,
+      pulls,
+      ...faults,
     ]) ?? []),
-    ...(development?.projects.flatMap(
-      ({ builds, critical, criticalFaults, pulls, faults, active }) => [
-        ...builds,
-        critical,
-        ...criticalFaults,
-        pulls,
-        ...faults,
-        // The tile names the project that was worked on last.
-        active,
-      ],
-    ) ?? []),
     ...[development, technology]
       .flatMap((items) => items?.origins ?? [])
       .flatMap((it) => it.probes),
@@ -180,13 +179,22 @@ export function watchedOfField(tile: FieldTile): Watched {
     ...(technology?.storages.flatMap(({ sizes }) =>
       sizes ? [...sizes.used, ...sizes.free, ...sizes.total] : [],
     ) ?? []),
-    // The tile names them where there is no server and no storage.
+  ]);
+  const tileIds = ids([
+    ...needs,
+    ...(ofEnergy?.tile ?? []),
+    // It names the project that was worked on last.
+    ...(development?.projects.map(({ active }) => active) ?? []),
+    // It names them where there is no server and no storage.
     ...(technology?.keepers.flatMap(({ entities }) => entities) ?? []),
     ...(technology?.others ?? []),
     ...(technology?.services ?? []),
+    // The list and its popup have nothing else.
+    ...(notes?.flatMap(({ headline, entities }) => [...headline, ...entities]) ?? []),
   ]);
   const page = ids([
-    ...needs,
+    ...tileIds,
+    ...(ofEnergy?.page ?? []),
     ...(development?.projects ?? []).flatMap(({ commits, solved, open }) => [
       commits?.id,
       solved?.id,
@@ -202,7 +210,7 @@ export function watchedOfField(tile: FieldTile): Watched {
     ]),
     ...(development?.others ?? []),
   ]);
-  const watched = { needs, page };
+  const watched = { needs, tile: tileIds, page };
   known.set(tile, watched);
   return watched;
 }

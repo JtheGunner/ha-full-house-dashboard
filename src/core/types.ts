@@ -59,7 +59,7 @@ export interface HomeAssistant {
    * The settings of the home, not of the user. `state` is that of Home Assistant itself, such as
    * "STARTING" or "RUNNING".
    */
-  config?: { time_zone?: string; state?: string };
+  config?: { time_zone?: string; state?: string; currency?: string };
   user?: { id?: string; name?: string; is_admin?: boolean };
   themes?: {
     darkMode?: boolean;

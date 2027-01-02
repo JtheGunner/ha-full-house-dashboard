@@ -3,6 +3,7 @@ homeassistant:
   name: Demo
   language: en
   country: CH
+  currency: CHF
   time_zone: Europe/Zurich
   unit_system: metric
 frontend:
@@ -28,6 +29,7 @@ frontend:
 history:
 logbook:
 config:
+energy:
 full_house_demo:
 person:
   - id: mia

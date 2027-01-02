@@ -6,6 +6,7 @@ import {
   type Page,
   DOORS,
   FILTER,
+  NO_CARDS,
   page,
   pageOf,
   press,
@@ -395,19 +396,6 @@ const PAGES: [string, () => Page][] = [
 ];
 
 /** What can be left of the cards of the topics after "Take control". */
-const NO_CARDS: TopicCards = {
-  topicTiles: new Set(),
-  topicPages: new Set(),
-  fieldTopics: new Set(),
-  hasRobots: false,
-  hasMachines: false,
-  machines: new Set(),
-  hasHintsCard: false,
-  hasHints: false,
-  hasToday: false,
-  hasMomentCard: false,
-  headerTopics: new Set(),
-};
 const LEFT_CARDS: [string, Partial<TopicCards>][] = [
   [
     "all cards",
@@ -448,7 +436,7 @@ describe("the tiles of Projects and Technology on a dashboard edited by hand", (
   });
 
   it("are none for a topic that does not exist", () => {
-    expect(placed("energy", "projects")).toEqual(["projects"]);
+    expect(placed("garden", "projects")).toEqual(["projects"]);
   });
 });
 

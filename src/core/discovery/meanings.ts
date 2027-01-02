@@ -50,7 +50,7 @@ const EVERYDAY_CLASSES = [
 ];
 
 /** Whoever counts films can count issues, too, but these are about a missing subtitle. */
-const MEDIA = [
+const MEDIA = new Set([
   "movie",
   "movies",
   "film",
@@ -60,9 +60,9 @@ const MEDIA = [
   "video",
   "audio",
   "subtitle",
-];
+]);
 export const isAboutMedia = ({ key }: Fact): boolean =>
-  key.split("_").some((word) => MEDIA.includes(word));
+  key.split("_").some((word) => MEDIA.has(word));
 
 const isFault = (fact: Fact): boolean =>
   fact.domain === "binary_sensor" && fact.deviceClass === "problem";
@@ -70,7 +70,28 @@ const isFault = (fact: Fact): boolean =>
 /** A price for energy: the currency is any, but the carbon of a unit is no price. */
 const isPriceOfEnergy = ({ unit }: Fact): boolean => /^(?!g|kg)[^\s/]+\/[kM]?Wh$/.test(unit);
 
-const SOLAR = ["solar", "production", "pv", "photovoltaic", "photovoltaics"];
+/** What nobody has measured yet. */
+export const EXPECTED = [
+  ...["forecast", "forecasted", "estimate", "estimated", "expected", "predicted", "tomorrow"],
+];
+/** What says that a value is not that of now: of another time, expected, or of several times. */
+export const OTHER_TIMES = [
+  ...EXPECTED,
+  ...["next", "remaining", "yesterday", "last", "previous", "prev"],
+  ...["average", "avg", "mean", "median", "min", "max", "minimum", "maximum", "lowest", "highest"],
+];
+const OTHER_PRICES = [
+  ...OTHER_TIMES,
+  ...["low", "high", "off", "peak"],
+  ...["feed", "export", "production", "returned", "sold", "selling"],
+];
+/** One reads the price of now before that of another hour or of what one sells. */
+export const OTHER_PRICE = new RegExp(`(^|_)(${OTHER_PRICES.join("|")})(_|$)`);
+
+export const SUN = ["solar", "pv", "photovoltaic", "photovoltaics"];
+/** Mostly of the sun, but a meter says it of what it gives, and a heat pump of its heat. */
+export const PRODUCTION = "production";
+const SOLAR = [...SUN, PRODUCTION];
 /** Whether it tells what the sun gives, which no socket or lamp does of itself. */
 export const isOfSolar = ({ deviceClass, key, category }: Fact): boolean =>
   !category &&
@@ -180,7 +201,7 @@ const RULES: Rule[] = [
   { field: "environment", name: "pollen", fits: (_, words) => words.has("pollen") },
   { field: "environment", name: "uv", fits: (_, words) => words.has("uv") },
   {
-    field: "environment",
+    field: "energy",
     name: "carbon",
     fits: (fact, words) =>
       fact.unit === "gCO2eq/kWh" || (words.has("carbon") && words.has("intensity")),

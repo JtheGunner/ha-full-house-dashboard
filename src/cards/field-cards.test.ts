@@ -188,6 +188,41 @@ describe("fh-field-card", () => {
   });
 });
 
+describe("what is good to know on a dashboard that is edited by hand", () => {
+  const METER = device("meter", "mystery_meter", [
+    ["grid_power", 400, { device_class: "power", unit_of_measurement: "W" }],
+  ]);
+  const shown = async (...others: object[]): Promise<string[]> => {
+    window.history.replaceState(null, "", "/my-home/home");
+    forgetDashboards();
+    const cards = [{ type: "custom:fh-field-page-card", ...GOOD_TO_KNOW }, ...others];
+    const callWS = (async () => ({
+      full_house: dashboardOf(),
+      views: [{ path: "home", cards }],
+    })) as HomeAssistant["callWS"];
+    const hass = { ...at([...NOTES, ...METER], false), callWS };
+    const element = await page({ hass, ...GOOD_TO_KNOW });
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    return content(element);
+  };
+
+  it("keeps energy where nothing else shows it", async () => {
+    expect(await shown()).toEqual(
+      expect.arrayContaining(["## Energy", "prices: 12 €/kWh", "meter: 400 W"]),
+    );
+  });
+
+  it.each([
+    ["the tile", { type: "custom:fh-field-card", topic: "energy" }],
+    ["the page", { type: "custom:fh-energy-page-card" }],
+  ])("leaves energy to %s of its own", async (_, card) => {
+    const lines = await shown(card);
+    expect(lines).not.toContain("## Energy");
+    expect(lines).toContain("## Environment");
+  });
+});
+
 describe("fh-field-page-card", () => {
   it("lists what is good to know by field, and above it what warns now", async () => {
     const hass = at(NOTES, false);
@@ -505,6 +540,15 @@ describe("fh-field-page-card", () => {
     expect(content(element).filter((line) => line.startsWith("### Needs"))).toHaveLength(2);
   });
 
+  it("says in the usual words that it has nothing where a topic has a card of its own", async () => {
+    const element = await page({
+      hass: at([...PROJECTS, ...PRICES]),
+      topic: "energy",
+      topics: { fields: { energy: "show" } },
+    });
+    expect(content(element)).toEqual(["Nothing so far"]);
+  });
+
   it("tells others that it is for administrators, and nothing else", async () => {
     const hass = at(PROJECTS, false);
     const element = await page({ hass });
@@ -740,6 +784,29 @@ describe("the other cards", () => {
     expect(await isHidden(at([...MACHINES, ...contact("door")]), all, { hide: ["security"] })).toBe(
       true,
     );
+  });
+
+  it("have a place for energy, for everybody and under the name of the user", async () => {
+    const meter = device("meter", "mystery_meter", [
+      ["grid_power", 400, { device_class: "power", unit_of_measurement: "W" }],
+    ]);
+    const hass = at([...meter, ...PRICES], false);
+    const topics = { names: { energy: "Power" } };
+    const element = await tile({ hass, topic: "energy", topics });
+    expect([element.hidden, textOf(find(element, ".name"))]).toEqual([false, "Power"]);
+    expect(textOf(find(element, ".figure"))).toBe("400 W");
+    expect(textOf(find(element, ".label"))).toBe("From the grid");
+    element.hass = withState(hass, "sensor.meter_grid_power", "500");
+    await element.updateComplete;
+    expect(textOf(find(element, ".figure"))).toBe("500 W");
+    expect(find(await show("fh-energy-page-card", { hass }), ".page")).toBeTruthy();
+    expect((await tile({ hass, ...GOOD_TO_KNOW })).hidden).toBe(true);
+    const dashboard = dashboardOf();
+    markGenerated(dashboard);
+    const heading = { type: "", heading: "Topics", for_topics: ["energy"], dashboard };
+    expect((await mount("fh-heading-card", { hass, config: heading })).hidden).toBe(false);
+    const header = await mount("fh-header-card", { hass, config: { type: "", dashboard } });
+    expect(find(header, "ha-icon")).toBeTruthy();
   });
 
   it("do not build what they watch anew with every state, also without a tile of their own", () => {

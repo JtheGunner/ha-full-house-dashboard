@@ -2,6 +2,14 @@ import type { Locator, Page } from "@playwright/test";
 import { dictionaries } from "../../src/core/i18n";
 import type { HomeAssistantClient } from "./support/client";
 import { ownerOfWatch, saveDashboard, savePlainDashboard } from "./support/dashboards";
+import {
+  daysBefore,
+  MEASURED,
+  movedByAnswers,
+  ONLY_DEVICES,
+  USED,
+  withoutEnergySources,
+} from "./support/energy";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 import { misfits, ownTexts } from "./support/text-fit";
@@ -27,6 +35,7 @@ const PAGES = [
   ["topic-today", "fh-today-page-card"],
   ["topic-household", "fh-household-card"],
   ["topic-security", "fh-security-card"],
+  ["topic-energy", "fh-energy-page-card"],
   ["topic-projects", "fh-field-page-card"],
   ["topic-technology", "fh-field-page-card"],
   ["topic-activity", "fh-activity-page-card"],
@@ -61,6 +70,17 @@ async function expectToFit(page: Page, language: string, where: string): Promise
   expect.soft(await misfits(page, ownTexts(dictionaries[language]!)), where).toEqual([]);
 }
 
+/** A number that is cut looks like another one, and `misfits` knows only our words. */
+const cutIn = (texts: Locator): Promise<string[]> =>
+  texts.evaluateAll((all) =>
+    all
+      .filter(
+        ({ scrollWidth, clientWidth, scrollHeight, clientHeight }) =>
+          scrollWidth > clientWidth + 1 || scrollHeight > clientHeight + 1,
+      )
+      .map(({ textContent }) => textContent.replace(/\s+/g, " ").trim()),
+  );
+
 // The language belongs to the user, so every other test would see it, too.
 test.afterEach(async ({ homeAssistant }) => {
   await speak(homeAssistant, "en");
@@ -93,6 +113,19 @@ for (const language of LANGUAGES)
           .locator("fh-room-card")
           .evaluateAll((tiles) => tiles.slice(1).map((tile) => tile.clientHeight));
         expect.soft(new Set(heights).size, `heights of the rooms: ${heights}`).toBe(1);
+        const energy = page.locator("fh-field-card", { hasText: words.field_energy });
+        await expect(energy.locator(".figure")).toContainText("640");
+        expect.soft(await cutIn(energy.locator(".name, .figure, .label")), path).toEqual([]);
+      }
+      if (path === "topic-energy") {
+        const energy = page.locator(card);
+        // The cost comes with the last answer.
+        await expect(energy.locator(".stack > dl:not(.reserved *) dd")).toHaveCount(5);
+        await expect(energy.locator(".bars li").first()).toContainText(/\d/);
+        await press(energy.locator("button[aria-expanded]"));
+        await still(page);
+        await expectToFit(page, language, "topic-energy with all devices");
+        expect.soft(await cutIn(energy.locator(".large, dd, .label, .name")), path).toEqual([]);
       }
     }
 
@@ -167,6 +200,27 @@ for (const language of LANGUAGES)
       await still(page);
       await expectToFit(page, language, "settings");
     }
+  });
+
+for (const language of LANGUAGES)
+  test(`nothing moves on the page of energy in ${language} while its answers arrive`, async ({
+    page,
+    dashboard,
+    homeAssistant,
+  }) => {
+    // So narrow that what the preferences bring needs two lines where one was enough before.
+    await page.setViewportSize({ width: 320, height: 780 });
+    await choose(page, homeAssistant, language);
+    const url = `${dashboard}/topic-energy`;
+    expect
+      .soft(await movedByAnswers(page, url, daysBefore(USED)[0]!), "a home with a meter")
+      .toEqual([]);
+    await saveDashboard(homeAssistant, dashboard.slice(1), { topics: ONLY_DEVICES });
+    await withoutEnergySources(homeAssistant, async () =>
+      expect
+        .soft(await movedByAnswers(page, url, daysBefore(MEASURED)[0]!), "devices only")
+        .toEqual([]),
+    );
   });
 
 test("switching a light moves no card in Russian", async ({

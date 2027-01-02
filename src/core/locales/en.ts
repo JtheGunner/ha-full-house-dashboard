@@ -498,8 +498,52 @@ export const en = {
   // Why a source is on the page that its heading names.
   found_by_values: "Recognised by its values",
   found_too_little: "Recognised, but too little for a page so far",
+  // What is known of energy, with the page "Good to know" as it is called above.
+  found_one_noted: "One value, under Good to know. Three are enough for a page",
+  found_two_noted: "Two values, under Good to know. Three are enough for a page",
+  // The same for what counts for a page and is not under "Good to know", such as a socket.
+  found_few_values: "Too little for a page. Three values are enough",
   config_names:
     "needs entries such as development: Work, with the keys today, household, security, development, technology and activity",
+  // The tile and the page of energy, up to `week_measured`. The grid is that for electricity. The
+  // first two stand below a power, such as "400 W", and begin the line of the tile.
+  from_grid: "from the grid",
+  into_grid: "into the grid",
+  // In their place where no meter knows the whole home; {count} are the devices that answer now.
+  measured_at: { one: "measured at {count} device", other: "measured at {count} devices" },
+  // Captions below a power: what the home uses now, and what its solar panels give.
+  use: "Use",
+  solar: "Solar",
+  // The same in the line of the tile, with the power, such as "1.8 kW".
+  solar_power: "Solar {power}",
+  // Captions below a power: what the battery of the home gives, or what it is charged with.
+  from_battery: "from the battery",
+  into_battery: "into the battery",
+  // The names of two lines: what electricity costs, and how much CO₂ comes with it.
+  price_now: "Price now",
+  carbon_of_grid: "CO₂ of the grid",
+  // Where only that price is known, in place of "Price now".
+  price_next_hour: "Price in the next hour",
+  // Beside an energy, such as "5,000 kWh": all that a meter ever counted, not the use of a day.
+  meter_reading: "Meter reading",
+  // Behind the price of now, parted by a dot; {price} is such as "0.24 €/kWh".
+  next_hour_price: "Next hour {price}",
+  // Grams of CO₂; {amount} is a whole number.
+  carbon_per_kwh: "{amount} g per kilowatt-hour",
+  // Headings. The last one is above the devices with the highest power.
+  title_electricity: "Electricity",
+  title_week_measured: "Measured in the last seven days",
+  title_uses_most: "Uses most right now",
+  // A line that opens the whole list; {count} are all devices that measure what they use.
+  all_devices: { one: "{count} device", other: "All {count} devices" },
+  // Captions below an energy, such as "4.2 kWh", and below an amount of money.
+  solar_today: "Solar today",
+  cost_today: "Cost today",
+  // What the numbers above the bars of seven days are: what the home used, what it took from the
+  // grid, or what devices measured that have a counter of their own.
+  week_use: "Use in kilowatt-hours",
+  week_from_grid: "From the grid, in kilowatt-hours",
+  week_measured: "Measured at devices, in kilowatt-hours",
   no_danger: "No danger",
   danger_smoke: "Smoke",
   danger_carbon_monoxide: "Carbon monoxide",

@@ -1,6 +1,6 @@
 import type { FullHouseConfig, TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import type { FieldTopic } from "../discovery/field-topics";
+import { hasOwnPage, type FieldTopic } from "../discovery/field-topics";
 import { topicOf, type Tile } from "../discovery/layout";
 import { BROWSERS } from "../discovery/integrations";
 import type { Thing } from "../discovery/inventory";
@@ -69,10 +69,29 @@ export const isBrowser = (hass: HomeAssistant, id: string): boolean =>
 export const isMissingInToday = ({ layout, rated }: Discovery, item: Rated): boolean =>
   topicOf(item.ability) === "today" && !layout.today && rated.includes(item);
 
-/** The page of a field, where it has one. */
-export const placeOfField = ({ layout }: Discovery, name: FieldName): Place =>
-  layout.fieldTiles.find(({ topic }) => fieldsOf(topic).some((field) => field === name))?.topic ??
-  "fields";
+/**
+ * The page of a field, where it has one. Of a field with a page of its own, the list of what is good
+ * to know still has what finds no place there, so `things` asks for those of one source. That list
+ * has no sockets of energy unless the user wants them, so a source can be nowhere.
+ */
+export function placeOfField(
+  { layout, fieldItems }: Discovery,
+  name: FieldName,
+  things: Thing[] = [],
+): Place {
+  const isOwn = hasOwnPage(fieldItems, name);
+  const isNoted = (thing: Thing): boolean =>
+    fieldItems.notes.some((note) => note.field === name && note.thing === thing);
+  const isOnPage = ({ id }: Thing): boolean => fieldItems.onEnergyPage?.has(id) === true;
+  const isOnlyNoted =
+    isOwn && things.length > 0 && things.every((thing) => isNoted(thing) && !isOnPage(thing));
+  const isUnlisted = name === "energy" && things.length > 0 && !things.some(isNoted);
+  const has = (topic: FieldTopic): boolean =>
+    fieldsOf(topic).some((field) => field === name) &&
+    !(topic === "good_to_know" && isUnlisted) &&
+    (!isOwn || (topic === "good_to_know") === isOnlyNoted);
+  return layout.fieldTiles.find(({ topic }) => has(topic))?.topic ?? "fields";
+}
 
 export function placeName(hass: HomeAssistant, config: FullHouseConfig, place: Place): string {
   if (place === "fields") return t(hass, "found_no_page");

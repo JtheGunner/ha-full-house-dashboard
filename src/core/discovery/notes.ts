@@ -1,15 +1,17 @@
 /**
  * What is good to know about the home and what is around it: prices, meters, the air outside,
- * warnings, wishes for films. Each device or service is one line with what counts first. Until these
- * fields have pages of their own, they share one list.
+ * warnings, wishes for films. Each device or service is one line with what counts first. The fields
+ * without a page of their own share one list.
  */
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
 import { LEADING_DOMAINS } from "../home-model";
+import type { OnPage } from "./energy-items";
+import { isOfPhase, measuredOf } from "./energy-words";
 import type { Entity } from "../everyday-values";
 import { leadingValues } from "../room-readings";
 import type { Field, Source } from "./fields";
 import type { Fact, Thing } from "./inventory";
-import { isOfSolar } from "./meanings";
+import { isOfSolar, OTHER_PRICE } from "./meanings";
 
 /** The fields of the list, in its order. */
 export const NOTE_FIELDS = ["energy", "environment", "media"] as const satisfies PageField[];
@@ -30,9 +32,6 @@ export interface Note {
 const MAX_HEADLINE = 3;
 const MAX_ENTITIES = 8;
 
-/** One reads the price of now before that of another hour or of what one sells. */
-const OTHER_PRICE =
-  /(^|_)(next|previous|tomorrow|yesterday|average|avg|mean|median|min|max|minimum|maximum|lowest|highest|low|high|off|peak|feed|export|production|returned|sold|selling)(_|$)/;
 /** A library says first what somebody waits for. */
 const WAITING =
   /(^|_)(pending|open|wanted|missing|requested|queue|queued|upcoming|processing)(_|$)/;
@@ -40,11 +39,15 @@ const WAITING =
 /** Whether everybody may see a value in the list, whatever else its device tells about a person. */
 type IsForAll = (fact: Fact, thing: Thing) => boolean;
 
-/** The notes of fields that are shown, without what the user left out. */
+/**
+ * The notes of fields that are shown, without what the user left out. `onPage` is what a page has
+ * already: of a device that is there, its note keeps the rest.
+ */
 export function notesOf(
   fields: Field[],
   { hide = [], leave_out }: TopicsConfig = {},
   isForAllIn: (name: NoteField) => IsForAll = () => () => true,
+  onPage?: OnPage,
 ): Note[] {
   const leftOut = entityIdSet(leave_out);
   return NOTE_FIELDS.flatMap((name) => {
@@ -52,11 +55,16 @@ export function notesOf(
     if (!field || !["clear", "accepted"].includes(field.status) || hide.includes(name)) return [];
     const isForAll = isForAllIn(name);
     const isShown = (fact: Fact, thing: Thing): boolean =>
-      !leftOut.has(fact.id) && isForAll(fact, thing);
+      !leftOut.has(fact.id) && !onPage?.entities.has(fact.id) && isForAll(fact, thing);
+    // A single phase says little beside the whole.
+    const isRestOfPhases = (facts: Fact[], thing: Thing): boolean =>
+      onPage?.things.has(thing.id) === true &&
+      facts.every((fact) => isOfPhase(measuredOf(fact, thing)));
     return field.sources.flatMap((source) =>
       source.things
         .filter((thing) => field.status === "accepted" || source.isByHand || isListed(name, thing))
-        .flatMap((thing) => noteOf(name, source, thing, isShown) ?? []),
+        .filter((thing) => !onPage?.wholeThings.has(thing.id))
+        .flatMap((thing) => noteOf(name, source, thing, { isShown, isRestOfPhases }) ?? []),
     );
   });
 }
@@ -78,13 +86,16 @@ function noteOf(
   field: NoteField,
   { values }: Source,
   thing: Thing,
-  isShown: IsForAll,
+  {
+    isShown,
+    isRestOfPhases,
+  }: { isShown: IsForAll; isRestOfPhases: (facts: Fact[], thing: Thing) => boolean },
 ): Note | undefined {
   const meanings = new Map(
     values.flatMap(({ meaning, entities }) => entities.map((id) => [id, meaning] as const)),
   );
   const facts = thing.facts.filter((fact) => meanings.has(fact.id) && isShown(fact, thing));
-  if (facts.length === 0) return undefined;
+  if (facts.length === 0 || isRestOfPhases(facts, thing)) return undefined;
   const of = (meaning: string): Fact[] => facts.filter(({ id }) => meanings.get(id) === meaning);
   const warnings = of("warning");
   const prices = [...of("price")].sort((a, b) => rankOfPrice(a) - rankOfPrice(b));

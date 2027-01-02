@@ -43,7 +43,7 @@ export const headingStyles = css`
 `;
 
 /** The title of a list, one level lower where a section with a heading holds it. Both look the same. */
-export const listHeading = (text: string, isBelow = false): TemplateResult =>
+export const listHeading = (text: string | TemplateResult, isBelow = false): TemplateResult =>
   isBelow ? html`<h3>${text}</h3>` : html`<h2>${text}</h2>`;
 
 /** The title of a group, in the font of the dashboard. */

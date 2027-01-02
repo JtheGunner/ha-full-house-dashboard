@@ -10,7 +10,7 @@ import type { FullHouseConfig, TopicsConfig } from "../config";
 import { discoveryOf } from "../discovery/discovery";
 import { hasPage } from "../discovery/field-topics";
 import type { HomeAssistant } from "../types";
-import { fieldNeeds, fieldSummary } from "./field-summary";
+import { fieldNeeds, fieldSummary, watchedOfField } from "./field-summary";
 import { noteLines } from "./notes";
 
 const NOW = new Date("2026-03-12T17:00:00Z");
@@ -48,6 +48,16 @@ const lines = (entities: FixtureEntity[], topics?: TopicsConfig): string[] => {
 };
 
 describe("what is good to know", () => {
+  it("needs somebody only for its warnings, while the tile says all of it", () => {
+    const hass = topicHass([...WARNING, ...PRICES, ...AIR]);
+    const { fieldItems } = discover(hass);
+    const { needs, tile } = watchedOfField({ topic: "good_to_know", notes: fieldItems.notes });
+    expect(needs).toEqual(["binary_sensor.storms_storm"]);
+    expect(tile).toEqual(
+      expect.arrayContaining([...needs, "sensor.prices_current_price", "sensor.air_pm25"]),
+    );
+  });
+
   it("lists energy, then the environment, then media, what counts first", () => {
     expect(lines([...FILMS, ...AIR, ...PRICES])).toEqual([
       "prices: 0.28 €/kWh",
@@ -80,14 +90,14 @@ describe("what is good to know", () => {
     ];
 
     it("has the meters that stand in a room, which keeps them, but no sockets", () => {
-      const all = [...meter("house", "grid_import"), ...socket("kettle")].map((entity) => ({
+      const all = [...meter("roof", "solar_energy"), ...socket("kettle")].map((entity) => ({
         ...entity,
         area: "kitchen",
       }));
       const hass = fixtureHass({ kitchen: "Kitchen" }, [light("lamp", "kitchen"), ...all]);
       const home = buildHome(hass, configOf());
-      expect(home.rooms[0]!.readings).toContain("sensor.house_grid_import");
-      expect(lines([light("lamp", "kitchen"), ...all])).toEqual(["house: 5 kWh"]);
+      expect(home.rooms[0]!.readings).toContain("sensor.roof_solar_energy");
+      expect(lines([light("lamp", "kitchen"), ...all])).toEqual(["roof: 5 kWh"]);
     });
 
     it("has what the sun gives, also where something of it can be switched", () => {
@@ -98,12 +108,14 @@ describe("what is good to know", () => {
       expect(lines(roof)).toEqual([expect.stringContaining("900 W")]);
     });
 
-    it("stays a question where there are only sockets, until the user wants them", () => {
+    it("stays a question where there are only sockets, which then have a page", () => {
       const sockets = many(3, (index) => socket(`plug_${index}`)).flat();
       const hass = topicHass(sockets);
       expect(discover(hass).fields.fields).toMatchObject([{ name: "energy", status: "open" }]);
       expect(lines(sockets)).toEqual([]);
-      expect(lines(sockets, { fields: { energy: "show" } })).toHaveLength(3);
+      const shown = discover(hass, { fields: { energy: "show" } }).fieldItems;
+      expect(shown.energy!.consumers).toHaveLength(3);
+      expect(shown.notes).toEqual([]);
     });
   });
 

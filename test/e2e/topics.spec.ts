@@ -301,6 +301,7 @@ test("a page of the user is dragged between two automatic ones, and the bar foll
     en.today,
     en.topic_household,
     en.topic_security,
+    en.field_energy,
     en.field_development,
     en.field_technology,
     "Garden",

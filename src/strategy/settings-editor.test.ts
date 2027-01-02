@@ -763,6 +763,23 @@ describe("the list of all pages", () => {
     forgetDashboards();
   });
 
+  it("names the page of energy, which everybody sees anyway", async () => {
+    forgetDashboards();
+    noteDashboard(null, {
+      full_house: { type },
+      views: [{ path: "topic-energy", cards: [] }],
+    });
+    const element = await editor();
+    element.isTakenOver = true;
+    await settled(element);
+    await press(element, labelled("Edit: Energy"));
+    expect(names(element)).toEqual(["energy"]);
+    await fill(element, "[data-list=pages]", { energy: "Power" });
+    expect(saved).toEqual([{ type, topics: { names: { energy: "Power" } } }]);
+    expect(rows(element, "pages")[0]).toMatch(/^Power/);
+    forgetDashboards();
+  });
+
   it("names the parts of what is good to know, which everybody sees anyway", async () => {
     forgetDashboards();
     noteDashboard(null, {

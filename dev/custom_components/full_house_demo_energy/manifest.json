@@ -1,0 +1,9 @@
+{
+  "domain": "full_house_demo_energy",
+  "name": "Demo Energy",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/JtheGunner/ha-full-house-dashboard",
+  "iot_class": "calculated",
+  "version": "0.0.1"
+}
