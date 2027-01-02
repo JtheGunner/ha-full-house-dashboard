@@ -28,7 +28,7 @@ Add the dashboard and it is ready: a home view, a view for every room, a page fo
 - ⏰ **The right thing at the right time**: an area that changes with the time of day, the date or your calendars, if you want it ([how](docs/configuration.md#moment))
 - 💡 **One design for all popups**: lights, heating, covers, media, fans, locks, vacuums
 - 🧩 **Your own content in any popup**: text, entities or any card
-- 🃏 **Cards for your own dashboards**: rooms, devices and more, each with a visual editor
+- 🃏 **Cards for your own dashboards**: rooms, devices and more, with visual editors
 - 🛠 **Changed in the UI**, so YAML is optional
 - 🌓 **Light and dark**, in five styles, three of which follow the time of day
 - 🌎 **17 languages**, following your Home Assistant language ([which ones](#-languages))
@@ -39,7 +39,7 @@ Add the dashboard and it is ready: a home view, a view for every room, a page fo
 <img src="docs/images/room.png" alt="View of a room in dark" width="24%">
 <img src="docs/images/popup-vacuum.png" alt="Popup of a robot vacuum in dark" width="24%">
 <br>
-<sub>An invented home. The history of the thermostat is hidden here, one of the things you can change.</sub>
+<sub>An invented home.</sub>
 </div>
 
 ---
@@ -89,14 +89,14 @@ It also recognises sensors about activity, health, technology, software projects
 
 ## 🛠 Make it yours
 
-|     | Where                                                                                          | What you can change                                                                                                                                                          |
-| --- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🏠  | The gear beside the title of every page, or **Edit dashboard** in the menu                     | Title, style, backgrounds, colour of the theme, weather, rooms, moment area, lamps with a switch, hidden devices, left-out hints, pages, bar, names and icons of popups      |
-| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, such as a lamp and its switch as one light, and which sockets have a switch                                                               |
-| ⚙️  | The same gear after "Take control"                                                             | Title, style, backgrounds, colour of the theme, weather, look of the rooms, moment area, lamps with a switch, hidden devices, left-out hints, bar, names and icons of popups |
-| 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                                                                                    |
-| 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)                                                                                   |
-| 📝  | YAML                                                                                           | All of the above, see [all options](docs/configuration.md)                                                                                                                   |
+|     | Where                                                                                          | What you can change                                                                                                                                                                          |
+| --- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🏠  | The gear beside the title of every page, or **Edit dashboard** in the menu                     | Title, weather, style, backgrounds and colours, rooms, moment area, lamps with a switch, hidden devices, left-out hints, pages, bar, Projects and Technology, names and icons of popups      |
+| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, such as a lamp and its switch as one light, and which sockets have a switch                                                                               |
+| ⚙️  | The same gear after "Take control"                                                             | Title, weather, style, backgrounds and colours, look of the rooms, moment area, lamps with a switch, hidden devices, left-out hints, bar, Projects and Technology, names and icons of popups |
+| 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                                                                                                    |
+| 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)                                                                                                   |
+| 📝  | YAML                                                                                           | All of the above, see [all options](docs/configuration.md)                                                                                                                                   |
 
 > [!WARNING]
 > "Take control" in Home Assistant turns the dashboard into a fixed copy that you arrange yourself. New rooms, devices and topics then no longer appear on their own, and updates no longer reach its layout. Style, rooms, topics and popups can still be changed in one place: with the gear beside the title, on **What was found** and with **Customise popup**. See [after "Take control"](docs/configuration.md#after-take-control).
@@ -105,7 +105,7 @@ It also recognises sensors about activity, health, technology, software projects
 
 ## 🎨 Styles
 
-Choose one under **Edit dashboard**. Except in `focus` and `theme`, the background follows the sun: morning, day, evening and night.
+Choose one under **Style and background** in the settings (the gear beside the title, or **Edit dashboard**). Except in `focus` and `theme`, the background follows the sun: morning, day, evening and night.
 
 |     | Style                    | What it looks like                                                   |
 | --- | ------------------------ | -------------------------------------------------------------------- |

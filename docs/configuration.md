@@ -4,7 +4,7 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, [own backgrounds](#own-backgrounds), colour of the style `focus`, colour of the theme, weather, rooms, the [moment area](#moment), lamps with a switch, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
+- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, [own backgrounds](#own-backgrounds), colour of the style `focus`, colour of the theme, weather, rooms, the [moment area](#moment), lamps with a switch, hidden devices, left-out hints, own pages, the bar at the bottom, [Projects and Technology](#projects-and-technology), title and icon of popups.
 - **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show, and which [lamp and switch](#lamp-and-switch) belong together.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
@@ -682,7 +682,7 @@ To clean single rooms, assign the rooms of the vacuum to your areas once, in the
 
 ## Air purifiers
 
-The popup knows the air purifiers of the integration Xiaomi Home (`xiaomi_miio`), including Airfresh. "Upkeep" shows how long the filters last, with a button to reset them where the device offers one. "More from this device" shows only PM2.5, PM10, temperature, humidity and CO2, as far as the device measures them. Speed and preset are among the controls, as with every fan.
+The popup knows the air purifiers of the integration Xiaomi Miio (`xiaomi_miio`), including Airfresh, as well as others that use the same keys (such as IKEA `tradfri`). "Upkeep" shows how long the filters last, with a button to reset them where the device offers one. "More from this device" shows only PM2.5, PM10, temperature, humidity and CO2, as far as the device measures them. Speed and preset are among the controls, as with every fan.
 
 If no filter or no reading is recognised, "More from this device" lists what the device offers, as for any other fan.
 
