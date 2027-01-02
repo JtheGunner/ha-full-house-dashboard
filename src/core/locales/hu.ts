@@ -28,6 +28,7 @@ export const hu: Locale = {
   count_problems: { one: "{count} probléma", other: "{count} probléma" },
   title_problems: { one: "Probléma", other: "Problémák" },
   lights_on: { one: "{count} lámpa ég", other: "{count} lámpa ég" },
+  count_lights: { one: "{count} lámpa", other: "{count} lámpa" },
   title_lights_on: { one: "Égő lámpa", other: "Égő lámpák" },
   count_open: { one: "{count} nyitva", other: "{count} nyitva" },
   title_open: "Nyitva",

@@ -36,6 +36,8 @@ export const en = {
   count_problems: { one: "{count} problem", other: "{count} problems" },
   title_problems: { one: "Problem", other: "Problems" },
   lights_on: { one: "{count} light on", other: "{count} lights on" },
+  // Behind the state of a group of lights, parted by a dot: how many lights it stands for.
+  count_lights: { one: "{count} light", other: "{count} lights" },
   title_lights_on: { one: "Light on", other: "Lights on" },
   // Windows, doors, locks and gates that are open: a state, not the button `open`.
   count_open: { one: "{count} open", other: "{count} open" },

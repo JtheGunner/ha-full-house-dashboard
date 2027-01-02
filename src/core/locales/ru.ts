@@ -53,6 +53,12 @@ export const ru: Locale = {
     many: "{count} светильников включено",
     other: "{count} светильника включено",
   },
+  count_lights: {
+    one: "{count} светильник",
+    few: "{count} светильника",
+    many: "{count} светильников",
+    other: "{count} светильника",
+  },
   title_lights_on: {
     one: "Свет включён",
     few: "Свет включён",
