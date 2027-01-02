@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
 import { ATTEMPT_LIMITS } from "../../scripts/nightwatch/budget";
-import { INSTALL_MINUTES } from "../../scripts/nightwatch/builds";
 import { searchSeconds, WATCH_MINUTES } from "../../scripts/nightwatch/cause";
+import { BUILDS_MINUTES } from "../../scripts/nightwatch/night";
 import { EXPECTED_BY_HOUR } from "../../scripts/nightwatch/nights";
 
 const text = readFileSync(
@@ -265,7 +265,7 @@ describe("the jobs of the night watch on GitHub", () => {
     expect(minutes(75)).toBe(60);
     // Setup, both builds, three rounds, and three passes of the tests of 90 minutes each. Nothing may be
     // left for the search then, but the job has to come to its end.
-    expect(10 + 2 * INSTALL_MINUTES + 3 * 16 + 3 * 90).toBeLessThan(WATCH_MINUTES);
+    expect(10 + BUILDS_MINUTES + 3 * 16 + 3 * 90).toBeLessThan(WATCH_MINUTES);
     expect(minutes(400)).toBe(0);
     for (const elapsed of [0, 200, 300, 330])
       expect(elapsed + minutes(elapsed)).toBeLessThanOrEqual(WATCH_MINUTES - 15);

@@ -88,17 +88,33 @@ describe("the build that the next one is compared with", () => {
       basesFor(nights, NEWER, new Date(startOf(day)));
     const open = [night(4, PINNED), night(5, nightly(4)), night(6, nightly(5), ALARM)];
     // The one that was pinned before the break is known to be without it.
-    expect(basesOn(7, open)).toEqual([nightly(5), nightly(4), PINNED]);
-    expect(on(7, open)).toEqual([nightly(5), nightly(4), PINNED]);
+    expect(basesOn(7, open)).toEqual([nightly(5), nightly(4), PINNED, "2026.12.0"]);
+    expect(on(7, open)).toEqual([nightly(5), nightly(4), PINNED, "2026.12.0"]);
     // On a Sunday it says that nothing is different, and so nothing about the break.
     const since = [...open, night(NEXT_SUNDAY, NEWER)];
-    expect(on(11, since)).toEqual([nightly(5), nightly(4), PINNED]);
+    expect(on(11, since)).toEqual([nightly(5), nightly(4), PINNED, "2026.12.0"]);
     const isOver = [...since, night(11, nightly(5))];
     expect(on(12, isOver)[0]).toBe(nightly(11));
     expect(on(12, isOver)).not.toContain(nightly(NEXT_SUNDAY));
     // Also when a break shows against the release before that one alone.
     const crept = [night(SUNDAY, PINNED, ALARM), night(NEXT_SUNDAY, NEWER)];
     expect(on(11, crept)).toEqual([PINNED]);
+  });
+
+  it("is the release of the month before once GitHub has deleted the nightlies", () => {
+    const NEWER = "2027.1.0";
+    const OLD = "2026.12.0";
+    const on = (day: number, nights: RecordedNight[]) =>
+      basesFor(nights, NEWER, new Date(startOf(day)));
+    const open = [night(11, nightly(5), ALARM), night(12, OLD, ALARM)];
+    expect(on(13, open)).toEqual([nightly(5), OLD]);
+    // It is from before the break, so it can end it.
+    expect(on(14, [...open, night(13, OLD)])).toEqual([NEWER]);
+    const since = [...open, night(13, OLD), night(17, NEWER)];
+    expect(on(18, since)[0]).toBe(nightly(17));
+    // In January that is one of the year before.
+    const later = night(6, "nightly-20270301", ALARM);
+    expect(on(7, [later])).toEqual(["nightly-20270301", "2027.2.0"]);
   });
 
   it("stays the pinned release when only that comparison showed a break", () => {

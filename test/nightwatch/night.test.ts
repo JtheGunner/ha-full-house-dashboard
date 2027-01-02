@@ -2,7 +2,9 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { beforeEach, describe, expect, it } from "vitest";
+import { endsWithin, timeLeft } from "../../scripts/nightwatch/deadline";
 import { readFinding } from "../../scripts/nightwatch/finding";
 import { judge } from "../../scripts/nightwatch/judge";
 import { exitCodeOf, runNight, type NightTools } from "../../scripts/nightwatch/night";
@@ -169,6 +171,26 @@ describe("a night", () => {
     day = 7;
     const again = await night({}, { pinned, compare, install: fails(1) });
     expect(again).toMatchObject({ isAlarm: true, builds: { before: "nightly-20270104" } });
+  });
+
+  it("has one limit for both builds, however many of them are tried", async () => {
+    await night();
+    day = 2;
+    const tried: string[] = [];
+    const install: NightTools["install"] = async (id) => {
+      tried.push(id);
+      if (id === "nightly-20270102") return build(id);
+      // As a download does, which its own limit would let go on.
+      await endsWithin(60_000, () => sleep(timeLeft(60_000)));
+      throw new Error("is silent");
+    };
+    const { record } = await runNight(root, tools({}, { install }), { buildsWithin: 50 });
+    expect(tried).toEqual(["nightly-20270102", "nightly-20270101"]);
+    expect(record).toMatchObject({
+      counts: false,
+      steps: [{ name: "builds", state: "failed" }, {}, {}, {}, {}],
+    });
+    expect(record.steps[0]!.problem).toContain("time");
   });
 
   it("leaves a finding of a break that the repair can read, and repairs nothing", async () => {

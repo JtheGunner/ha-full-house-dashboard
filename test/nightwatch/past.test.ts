@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { earlierNights } from "../../scripts/nightwatch/past";
+import { basesFor } from "../../scripts/nightwatch/report";
 
 const NOW = new Date("2027-02-10T05:00:00Z");
 const nightly = (day: number): string => `nightly-202702${String(day).padStart(2, "0")}`;
@@ -45,7 +46,7 @@ describe("the nights before, as GitHub has them", () => {
     execFileSync("zip", ["-q", "-X", "night.zip", "night.json"], { cwd: folder });
     return readFileSync(join(folder, "night.zip"));
   };
-  const read = (nights: Night[]) => {
+  const read = (nights: Night[], now = NOW) => {
     const archives = new Map(
       nights.flatMap(({ day, record }) => (record ? [[day, archiveOf(record)] as const] : [])),
     );
@@ -85,7 +86,7 @@ describe("the nights before, as GitHub has them", () => {
         artifacts: archive ? [{ ...artifact, workflow_run: from, ...night.artifact }] : [],
       });
     };
-    return earlierNights({ repository: "a/b", runId: 99, now: NOW, api });
+    return earlierNights({ repository: "a/b", runId: 99, now, api });
   };
 
   it("are those of this workflow on main, the oldest first, with what the next one needs", () => {
@@ -148,6 +149,36 @@ describe("the nights before, as GitHub has them", () => {
     expect(read([{ day: 9, record: recordOf(9) }, old, older]).nights).toHaveLength(1);
     const lost = { day: 9, record: recordOf(9, unclear) };
     expect(read([lost, old, older]).nights).toHaveLength(2);
+  });
+
+  describe("with a break open since the 6th, and a release that has it pinned since", () => {
+    // A Monday. The 7th and the 14th are Sundays.
+    const MONDAY = new Date("2027-02-15T05:00:00Z");
+    const PINNED = "2027.2.0";
+    const against = (day: number, before: string, changes: object = {}): Night => ({
+      day,
+      record: recordOf(day, { builds: { before, after: nightly(day) }, ...changes }),
+    });
+    const ALARM = { isAlarm: true, result: "broken" };
+    const LOST = { counts: false, result: undefined };
+    const WEEK = [13, 12, 11, 10, 9, 8];
+    const BEGIN = [against(6, nightly(5), ALARM), against(5, nightly(4)), against(4, nightly(3))];
+    const baseAfter = (nights: Night[]): string =>
+      basesFor(read(nights, MONDAY).nights, PINNED, MONDAY)[0]!;
+
+    it("do not end at a fine Sunday, which says nothing about the break", () => {
+      const lost = WEEK.map((day) => against(day, nightly(5), LOST));
+      const sundays = [against(14, PINNED), ...lost, against(7, PINNED)];
+      expect(baseAfter([...sundays, ...BEGIN])).toBe(nightly(5));
+      // No further than to the night that tells it.
+      expect(asked.filter((path) => path.includes("runs/5/"))).toEqual([]);
+    });
+
+    it("do not begin with one either, for the next one would seem to end the break", () => {
+      const open = WEEK.map((day) => against(day, nightly(5), ALARM));
+      const first = { ...against(7, PINNED), run: { created_at: "2027-02-07T05:10:00Z" } };
+      expect(baseAfter([against(14, PINNED), ...open, first, ...BEGIN])).toBe(nightly(5));
+    });
   });
 
   it("are none when GitHub does not answer, which stops nothing", () => {

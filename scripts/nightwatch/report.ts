@@ -108,6 +108,25 @@ const WEEK_MS = 6.5 * 24 * 60 * 60_000;
 
 const isNightly = (id: string): boolean => id.startsWith("nightly-");
 
+/**
+ * Whether it alone says if a break is open then. A night that is fine against a release does not, for the
+ * release may have the break. On a Sunday a release is taken even while a break is open against another
+ * build, so an alarm of that day does not say which build is good.
+ */
+export const isBeginning = (night: RecordedNight): boolean =>
+  isDecisive(night) &&
+  (isNightly(night.builds.before!) ||
+    (night.isAlarm && new Date(night.started).getUTCDay() !== PINNED_DAY));
+
+/**
+ * The first release of the month before a nightly. It was out before that one was built, so a break that
+ * came later is not in it. Releases stay on PyPI, while GitHub deletes nightlies after about 90 days.
+ */
+function releaseBefore(nightly: string): string {
+  const [, year, month] = /^nightly-(\d{4})(\d\d)/.exec(nightly)!.map(Number);
+  return month === 1 ? `${year! - 1}.12.0` : `${year}.${month! - 1}.0`;
+}
+
 interface Known {
   /** Builds of nights that were fine, the newest first. */
   good: string[];
@@ -128,7 +147,9 @@ function knownFrom(nights: RecordedNight[]): Known {
   for (const { isAlarm, builds } of nights.filter(isDecisive)) {
     const [before, after] = [builds.before!, builds.after!];
     if (!isAlarm) {
-      if (open && !without.has(before)) continue;
+      const isWithout = (id: string): boolean =>
+        without.has(id) || (isNightly(open!) && id === releaseBefore(open!));
+      if (open && !isWithout(before)) continue;
       open = undefined;
       good = [after, ...good];
       without.add(before);
@@ -163,7 +184,8 @@ export function basesFor(nights: RecordedNight[], pinned: string, now: Date): st
   if (open) {
     const older = good.includes(open) ? good.slice(good.indexOf(open)) : [];
     const releases = [...without].filter((id) => !isNightly(id)).reverse();
-    return [...new Set([open, ...older, ...releases])];
+    const last = isNightly(open) ? [releaseBefore(open)] : [];
+    return [...new Set([open, ...older, ...releases, ...last])];
   }
   const isPinnedKnown = nights.some(
     ({ counts, builds, started }) =>

@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { mayRepair } from "./evidence.ts";
 import { findingWithCause } from "./cause.ts";
 import { cleanTexts, readFinding } from "./finding.ts";
+import { endsWithin, isTimeUp } from "./deadline.ts";
 import { basesFor, newNight, readRecords, recordOf, summaryOf, writeRecord } from "./report.ts";
 import type { Finding } from "./stages.ts";
 import type {
@@ -43,7 +44,15 @@ export interface NightOptions {
   earlier?: RecordedNight[];
   /** What is to be written down as well, such as why one of them is not known. */
   notes?: string[];
+  /** Milliseconds for both builds together, instead of `BUILDS_MINUTES`. */
+  buildsWithin?: number;
 }
+
+/**
+ * For finding and installing both builds, with every older one that is tried. The job has no time for
+ * more, see the table in docs/night-watch.md.
+ */
+export const BUILDS_MINUTES = 20;
 
 /**
  * Runs one night and writes its record into a folder of its own below `root`. It repairs nothing: of a
@@ -105,7 +114,7 @@ export async function runNight(
 
   /**
    * The newest good build that can still be had: GitHub deletes the ones of a night after a while. Without
-   * any the night does not count, and a break stays open.
+   * any the night does not count, and a break stays open. All of it has one limit, see `BUILDS_MINUTES`.
    */
   const installGood = async (): Promise<Build> => {
     if (options.before) return tools.install(options.before);
@@ -116,24 +125,30 @@ export async function runNight(
       if (id === builds.after && id !== pinned) continue;
       try {
         // GitHub may just have been silent for a moment.
-        return await tools.install(id).catch(() => tools.install(id));
+        return await tools.install(id).catch((error: unknown) => {
+          if (isTimeUp()) throw error;
+          return tools.install(id);
+        });
       } catch (error) {
         last = error;
         notes.push(`${id} was fine, but cannot be had: ${(error as Error).message}`);
+        if (isTimeUp()) throw new Error("The time for both builds was up", { cause: error });
       }
     }
     throw new Error("No build without a break can be had to compare with", { cause: last });
   };
 
   try {
-    const { before, after } = await run("builds", async () => {
+    const findBuilds = async (): Promise<{ before: Build; after: Build }> => {
       builds.after = options.after ?? (await tools.newest());
       const after = await tools.install(builds.after);
       const before = await installGood();
       builds.before = before.id;
       if (before.id === after.id) throw new Error(`${after.id} cannot be compared with itself`);
       return { before, after };
-    });
+    };
+    const { buildsWithin = BUILDS_MINUTES * 60_000 } = options;
+    const { before, after } = await run("builds", () => endsWithin(buildsWithin, findBuilds));
     const comparison = await run("compare", () =>
       tools.compare(tools.subject, before, after, join(folder, "watch/pictures")),
     );

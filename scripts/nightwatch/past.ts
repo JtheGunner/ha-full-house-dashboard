@@ -10,7 +10,7 @@ import {
   type Job,
 } from "./artifacts.ts";
 import { isBuildId } from "./finding.ts";
-import { RECORD, isDecisive } from "./report.ts";
+import { isBeginning, isDecisive, RECORD } from "./report.ts";
 import type { RecordedNight } from "./types.ts";
 
 /**
@@ -24,7 +24,8 @@ const ORIGIN = { job: "watch", step: "Hand over the record", word: "night-watch-
 const DAY_MS = 24 * 60 * 60_000;
 /** Long enough to find the last comparison with the pinned release, see `basesFor`. */
 const DAYS = 8;
-const MOST_RUNS = 30;
+/** As many as GitHub keeps a record of: they expire after 90 days. */
+const MOST_RUNS = 90;
 const RESULTS = ["fine", "broken", "unclear"];
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 
@@ -65,7 +66,10 @@ export function earlierNights({
   try {
     const { earlier } = earlierRuns(ask, runId, start);
     for (const run of earlier.slice(0, MOST_RUNS)) {
-      if (Date.parse(run.created_at) < start && nights.some(isDecisive)) break;
+      // The last one that decides has to say by itself whether a break is open. Otherwise an older one would
+      // be forgotten, and the next build that has it taken for a good one.
+      const first = nights.filter(isDecisive).at(-1);
+      if (Date.parse(run.created_at) < start && first && isBeginning(first)) break;
       try {
         const { artifacts } = ask<{ artifacts: Artifact[] }>(
           `runs/${run.id}/artifacts?name=${ARTIFACT}&per_page=${PAGE}`,
