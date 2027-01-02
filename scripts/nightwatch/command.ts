@@ -12,6 +12,28 @@ export interface CommandResult {
   stdout: string;
   stderr: string;
   isTimedOut: boolean;
+  /** What it was ended by, if it did not end itself. */
+  signal?: NodeJS.Signals;
+}
+
+/** From here on a shell or a sandbox says with its code that a signal ended the program. */
+const ENDED_BY_SIGNAL = 128;
+
+/**
+ * Why a run of tests does not fit what its report says. The report is written where the tests run, so a
+ * test could write one and end the program before that writes its own.
+ */
+export function contradictionOf(
+  { code, signal, isTimedOut }: Pick<CommandResult, "code" | "signal" | "isTimedOut">,
+  hasFailures: boolean,
+): string | undefined {
+  if (isTimedOut) return "It took too long";
+  if (signal) return `It was ended by ${signal}`;
+  if (code >= ENDED_BY_SIGNAL) return `It was ended with the code ${code}`;
+  if (code !== 0 && !hasFailures) return `It ended with the code ${code}, but names no failure`;
+  return code === 0 && hasFailures
+    ? "It names failures, but ended as if there were none"
+    : undefined;
 }
 
 export type Run = (command: string[], options?: CommandOptions) => Promise<CommandResult>;
@@ -65,11 +87,11 @@ export const run: Run = ([program, ...args], options = {}) =>
         child.stderr.destroy();
       }, TIME_TO_READ_MS).unref();
     });
-    child.once("close", (code) => {
+    child.once("close", (code, signal) => {
       clearTimeout(timer);
       clearTimeout(killer);
       process.off("exit", stopWithUs);
-      resolve({ code: code ?? 1, ...output, isTimedOut });
+      resolve({ code: code ?? 1, ...output, isTimedOut, ...(signal && { signal }) });
     });
     // It may end without reading what it gets.
     child.stdin.on("error", () => child.stdin.destroy());
