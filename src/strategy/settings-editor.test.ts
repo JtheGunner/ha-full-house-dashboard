@@ -1158,6 +1158,264 @@ describe("a lamp and its switch", () => {
   });
 });
 
+describe("category navigation", () => {
+  const tabsOf = (element: SettingsEditor): HTMLButtonElement[] =>
+    findAll<HTMLButtonElement>(element, '.nav [role="tab"]');
+  const tabIds = (element: SettingsEditor): (string | undefined)[] =>
+    tabsOf(element).map((tab) => tab.dataset.tab);
+  const selectedTab = (element: SettingsEditor): HTMLButtonElement =>
+    find<HTMLButtonElement>(element, '.nav [role="tab"][aria-selected="true"]');
+
+  it("renders a vertical tablist for all visible sections including found", async () => {
+    const element = await editor();
+    const nav = find(element, ".nav");
+    expect(nav.getAttribute("role")).toBe("tablist");
+    expect(nav.getAttribute("aria-orientation")).toBe("vertical");
+    expect(tabIds(element)).toEqual([
+      "general",
+      "style_and_background",
+      "rooms",
+      "moment",
+      "light_pairs",
+      "hidden_devices",
+      "left_out_hints",
+      "pages",
+      "popups",
+      "found",
+    ]);
+    expect(selectedTab(element).dataset.tab).toBe("general");
+    expect(selectedTab(element).tabIndex).toBe(0);
+    for (const tab of tabsOf(element).slice(1)) expect(tab.tabIndex).toBe(-1);
+    expect(find(element, '[data-tab="found"]').classList.contains("secondary")).toBe(true);
+
+    forgetDashboards();
+    element.isTakenOver = true;
+    await settled(element);
+    expect(tabIds(element)).not.toContain("pages");
+    expect(tabIds(element)).not.toContain("bar");
+    expect(tabIds(element)).not.toContain("found");
+  });
+
+  it("switches the active category on tab click and opens its details panel", async () => {
+    const element = await editor();
+    await press(element, '[data-tab="rooms"]');
+    expect(selectedTab(element).dataset.tab).toBe("rooms");
+    expect(find(element, '[data-tab="rooms"]').tabIndex).toBe(0);
+    expect(find(element, '[data-tab="general"]').tabIndex).toBe(-1);
+    const rooms = find<HTMLDetailsElement>(element, '[data-group="rooms"]');
+    expect(rooms.hasAttribute("data-active")).toBe(true);
+    expect(rooms.open).toBe(true);
+    expect(find(element, '[data-group="general"]').hasAttribute("data-active")).toBe(false);
+    expect(textOf(rooms.querySelector(".pane-title")!)).toBe("Rooms");
+  });
+
+  it("supports vertical keyboard navigation with wrapping, Home, and End", async () => {
+    const element = await editor();
+    const key = async (name: string): Promise<void> => {
+      find(element, ".nav").dispatchEvent(new KeyboardEvent("keydown", { key: name }));
+      await settled(element);
+    };
+
+    await key("ArrowDown");
+    expect(selectedTab(element).dataset.tab).toBe("style_and_background");
+    expect(element.shadowRoot!.activeElement).toBe(
+      find(element, '[data-tab="style_and_background"]'),
+    );
+
+    await key("Home");
+    expect(selectedTab(element).dataset.tab).toBe("general");
+
+    await key("ArrowUp");
+    expect(selectedTab(element).dataset.tab).toBe("found");
+
+    await key("ArrowDown");
+    expect(selectedTab(element).dataset.tab).toBe("general");
+
+    await key("End");
+    expect(selectedTab(element).dataset.tab).toBe("found");
+  });
+
+  it("preserves draft state and keeps validation errors visible across tab switches", async () => {
+    const element = await editor({
+      moment: {
+        rules: [
+          {
+            name: "A",
+            when: { type: "time", start: "08:00", end: "12:00" },
+            tiles: ["light.bath"],
+          },
+        ],
+      },
+    });
+    await press(element, '[data-tab="style_and_background"]');
+    const background = find<BackgroundSettings>(element, "fh-background-settings");
+    await background.updateComplete;
+    const colors = findAll(background, ".choices button").find(
+      (button) => textOf(button) === "Colours",
+    )!;
+    colors.click();
+    await background.updateComplete;
+
+    await press(element, '[data-tab="general"]');
+    await press(element, '[data-tab="style_and_background"]');
+    expect(find(element, "fh-background-settings")).toBe(background);
+    expect(colors.getAttribute("aria-pressed")).toBe("true");
+
+    await press(element, '[data-tab="moment"]');
+    find(element, "[data-group=moment] fh-moment-settings").dispatchEvent(
+      new CustomEvent("fh-moment-changed", { detail: { moment: {}, isValid: false } }),
+    );
+    await settled(element);
+    await press(element, '[data-tab="general"]');
+    expect(textOf(find(element, ".panels > .problem"))).toContain("not valid");
+  });
+
+  it("keeps each category's element and open state when one before it disappears", async () => {
+    const element = await editor();
+    const popups = find<HTMLDetailsElement>(element, '[data-group="popups"]');
+    popups.open = true;
+
+    forgetDashboards();
+    element.isTakenOver = true;
+    await settled(element);
+    expect(findAll(element, '[data-group="pages"]')).toHaveLength(0);
+    expect(find(element, '[data-group="popups"]')).toBe(popups);
+    expect(popups.open).toBe(true);
+  });
+
+  it("falls back to general when the active category disappears or config resets", async () => {
+    const element = await editor();
+    await press(element, '[data-tab="pages"]');
+    expect(selectedTab(element).dataset.tab).toBe("pages");
+
+    element.isTakenOver = true;
+    await settled(element);
+    expect(selectedTab(element).dataset.tab).toBe("general");
+    expect(find(element, '[data-group="general"]').hasAttribute("data-active")).toBe(true);
+
+    element.isTakenOver = false;
+    await settled(element);
+    await press(element, '[data-tab="rooms"]');
+    expect(selectedTab(element).dataset.tab).toBe("rooms");
+    element.setConfig({ type, title: "Another home" });
+    await settled(element);
+    expect(selectedTab(element).dataset.tab).toBe("general");
+  });
+
+  it("ensures the active details opens and toggles tabpanel roles across width changes", async () => {
+    const realObserver = globalThis.ResizeObserver;
+    let notify: ResizeObserverCallback | undefined;
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        notify = callback;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    try {
+      const element = await editor();
+      const general = find<HTMLDetailsElement>(element, '[data-group="general"]');
+      const content = general.querySelector<HTMLElement>(".content")!;
+      general.open = false;
+      expect(content.hasAttribute("role")).toBe(false);
+
+      notify!([{ contentRect: { width: 800 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await settled(element);
+      expect(general.open).toBe(true);
+      expect(content.getAttribute("role")).toBe("tabpanel");
+      expect(content.getAttribute("aria-labelledby")).toBe("tab-general");
+
+      notify!([{ contentRect: { width: 500 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await settled(element);
+      expect(content.hasAttribute("role")).toBe(false);
+      expect(content.hasAttribute("aria-labelledby")).toBe(false);
+    } finally {
+      globalThis.ResizeObserver = realObserver;
+    }
+  });
+
+  it("reflects isInOwnDialog as in-own-dialog attribute and omits nav without ha-form", async () => {
+    const element = await editor();
+    expect(element.hasAttribute("in-own-dialog")).toBe(false);
+    element.isInOwnDialog = true;
+    await settled(element);
+    expect(element.hasAttribute("in-own-dialog")).toBe(true);
+    element.isInOwnDialog = false;
+    await settled(element);
+    expect(element.hasAttribute("in-own-dialog")).toBe(false);
+
+    (element as unknown as { hasForm: boolean }).hasForm = false;
+    await settled(element);
+    expect(findAll(element, ".nav")).toHaveLength(0);
+    expect(findAll(element, ".no-form")).toHaveLength(1);
+  });
+
+  it("reopens general in wide mode when a closed general becomes the fallback", async () => {
+    const realObserver = globalThis.ResizeObserver;
+    let notify: ResizeObserverCallback | undefined;
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        notify = callback;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    try {
+      const element = await editor();
+      const general = find<HTMLDetailsElement>(element, '[data-group="general"]');
+      general.open = false;
+      await press(element, '[data-tab="pages"]');
+      notify!([{ contentRect: { width: 800 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await settled(element);
+      expect(general.open).toBe(false);
+
+      element.isTakenOver = true;
+      await settled(element);
+      expect(selectedTab(element).dataset.tab).toBe("general");
+      expect(general.open).toBe(true);
+    } finally {
+      globalThis.ResizeObserver = realObserver;
+    }
+  });
+
+  it("ignores queued details toggle events in wide mode so activeGroup cannot snap back", async () => {
+    const realObserver = globalThis.ResizeObserver;
+    let notify: ResizeObserverCallback | undefined;
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        notify = callback;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    try {
+      const element = await editor();
+      notify!([{ contentRect: { width: 800 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await settled(element);
+      await press(element, '[data-tab="moment"]');
+      const rooms = find<HTMLDetailsElement>(element, '[data-group="rooms"]');
+      rooms.open = true;
+      rooms.dispatchEvent(new Event("toggle"));
+      await settled(element);
+      expect(selectedTab(element).dataset.tab).toBe("moment");
+    } finally {
+      globalThis.ResizeObserver = realObserver;
+    }
+  });
+
+  it("caps the sticky sidebar height inside Home Assistant's own dialog", () => {
+    const css = String(
+      (customElements.get("fh-settings-editor") as unknown as { styles: unknown[] }).styles
+        .flat()
+        .join("\n"),
+    );
+    expect(css).toContain("max-height: calc(100dvh - 160px)");
+  });
+});
+
 describe("the page Activity", () => {
   const FORM = "[data-group=pages] ha-form";
   const TOPICS = { owners: { watch: "person.ada" } };

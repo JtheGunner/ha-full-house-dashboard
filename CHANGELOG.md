@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- The settings behind the gear have much more room on a large screen or tablet: a wider dialog with a list of categories on the left and the chosen one beside it. On a phone they still fold.
 - 15 more languages: Chinese (Simplified), Czech, Danish, Dutch, French, Hungarian, Italian, Norwegian (Bokmål), Polish, Portuguese, Portuguese (Brazil), Russian, Spanish, Swedish and Ukrainian. They are translated by machine; corrections are welcome.
 - The bar at the bottom now changes between home, Today, Household, Security and your own pages from every page and every room, also without own pages. A small number says what is open or needs you. Hide and sort its pages under "Pages" in the settings, one list with every page, or with `bar`, see [Bar at the bottom](docs/configuration.md#bar-at-the-bottom). Your own pages are sorted there, too; the settings no longer change the order of `views`.
 - **A name of your own for every page**: Today, Household, Security, Projects, Technology, Activity and the home page in the bar. The name is used on tile, title and bar. Change it under "Pages" in the settings or with `topics.names` and `bar.home`, see [Names of the pages](docs/configuration.md#names-of-the-pages).

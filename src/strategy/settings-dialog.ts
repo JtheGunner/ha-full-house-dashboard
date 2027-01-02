@@ -37,12 +37,73 @@ export class SettingsDialog extends LitElement {
     frameStyles,
     footerStyles,
     css`
+      dialog {
+        width: min(960px, calc(100vw - 48px));
+        height: min(820px, calc(100dvh - var(--edge-above) - var(--edge-below)));
+        max-height: none;
+        margin: max(var(--edge-above), calc((100dvh - 820px) / 2)) auto auto;
+      }
+      header {
+        flex: none;
+        border-bottom: 1px solid var(--fh-line);
+      }
       .body {
-        padding-bottom: 0;
+        flex: 1;
+        min-height: 0;
+        display: block;
+        padding: 12px 18px 20px;
+        overflow-y: auto;
+      }
+      .footer {
+        flex: none;
+        position: static;
+        max-height: 55%;
+        margin: 0;
+        padding: 12px 18px calc(18px + var(--popup-inset-below, 0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-top: 1px solid var(--fh-line);
       }
       /* Home Assistant's elements inside must not rise above the footer. */
       fh-settings-editor {
         isolation: isolate;
+      }
+      @media (min-width: 768px) {
+        .body {
+          padding: 0;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+        fh-settings-editor {
+          flex: 1;
+          min-height: 0;
+          height: 100%;
+        }
+      }
+      @media (max-width: 600px) {
+        dialog {
+          --popup-inset-below: var(--bar-below);
+          width: 100vw;
+          height: calc(100dvh - var(--edge-above));
+          max-height: none;
+          margin: var(--edge-above) 0 0;
+          border-radius: var(--fh-radius-popup) var(--fh-radius-popup) 0 0;
+        }
+        .body {
+          padding: 12px 18px 20px;
+        }
+      }
+      @media (max-height: 500px) {
+        header {
+          padding: 12px 18px 10px;
+        }
+        .footer {
+          padding: 10px 18px calc(12px + var(--popup-inset-below, 0px));
+        }
+        .footer pre {
+          max-height: 110px;
+        }
       }
     `,
   ];
@@ -164,8 +225,8 @@ export class SettingsDialog extends LitElement {
             this.yaml = "";
           }}
         ></fh-settings-editor>
-        ${this.footer(hass)}
       </div>
+      ${this.footer(hass)}
     </dialog>`;
   }
 

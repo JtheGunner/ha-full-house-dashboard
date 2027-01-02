@@ -131,7 +131,7 @@ Choose one under **Style and background** in the settings (the gear beside the t
 
 Each style can also have a background of your own: a colour, a gradient or a picture, for the whole day or only for its morning, day, evening or night, and text stays legible in front of it.
 
-🖼️ Open the gear beside the title and unfold **Style and background**, or see [own backgrounds](docs/configuration.md#own-backgrounds) for YAML.
+🖼️ Open the gear beside the title and open **Style and background**, or see [own backgrounds](docs/configuration.md#own-backgrounds) for YAML.
 
 <div align="center">
 <img src="docs/images/style-rooms.png" alt="The home view in the style rooms" width="32%">

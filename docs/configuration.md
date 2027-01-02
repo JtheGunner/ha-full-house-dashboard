@@ -87,7 +87,7 @@ An area id is the last part of the address when you open the area in Home Assist
 
 A style can have a background of your own in place of the built-in one: a colour, a gradient or a picture, for the whole day or for single times of day.
 
-It needs no YAML. Open the gear beside the title of a page and unfold **Style and background**; below the style is the background of the style that is chosen there:
+It needs no YAML. Open the gear beside the title of a page and open **Style and background**; below the style is the background of the style that is chosen there:
 
 - **Through the day** shows morning, day, evening and night. Tap one to give only that time a background of its own.
 - **Colours** is a gradient for the whole day: tap the bar to add a colour, drag a point to move it, or start with a template.
