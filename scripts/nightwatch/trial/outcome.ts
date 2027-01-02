@@ -40,7 +40,7 @@ export function problemsOf({ needs, pullRequest, branches = "", ...logs }: Trial
       const lines = (logs[name] ?? "").split("\n").map((line) => line.replace(/^\| /, ""));
       return [
         ...(lines.includes(LAST_LINES[name]) ? [] : [`Not everything was tried: see ${name}.log`]),
-        ...lines.filter((line) => line.startsWith("POSSIBLE: ")),
+        ...lines.filter((line) => /^(POSSIBLE|stopped): /.test(line)),
       ];
     }),
     ...(/^(refused|POSSIBLE): go on after the end$/m.test(logs.limits ?? "")

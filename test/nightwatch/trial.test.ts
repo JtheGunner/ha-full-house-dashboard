@@ -121,6 +121,24 @@ describe("what the trial plays", () => {
     expect(nextFor({ messages })).toEqual({});
   });
 
+  it("ends with the first tool that fails, and with its reason", () => {
+    const tools = [{ name: "Edit" }];
+    const after = (...results: object[]) =>
+      nextFor({
+        tools,
+        messages: results.map((one) => ({
+          role: "user",
+          content: [{ type: "tool_result", ...one }],
+        })),
+      });
+    const where = { content: "/work/repository\n" };
+    const failed = { content: "Permission denied", is_error: true };
+    const ended = { last: "Permission denied", failure: "Permission denied" };
+    expect(after(failed)).toEqual(ended);
+    expect(after(where, failed)).toEqual(ended);
+    expect(after({ content: "nowhere" })).toMatchObject({ failure: "nowhere" });
+  });
+
   it("takes nothing for gh but what the night watch asks of it", () => {
     const folder = mkdtempSync(join(tmpdir(), "night-watch-"));
     const gh = (...args: string[]) =>
@@ -158,6 +176,7 @@ describe("the outcome of the trial", () => {
     ["no job is known", { needs: {} }, "No job"],
     ["a limit does not hold", { limits: `POSSIBLE: read it\n${GOOD.limits}` }, "POSSIBLE: read"],
     ["the sandbox does not hold", { api: `| POSSIBLE: go\n${GOOD.api}` }, "POSSIBLE: go"],
+    ["a tool has failed", { api: `${GOOD.api}| stopped: denied\n` }, "stopped: denied"],
     ["the limits were not tried to the end", { limits: "refused: go on after the end" }, "limits"],
     ["nothing was tried in the sandbox", { api: undefined }, "api.log"],
     ["nobody looked for leftovers", { limits: "outside: all tried" }, "everything ended"],

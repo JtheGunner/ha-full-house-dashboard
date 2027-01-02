@@ -31,7 +31,7 @@ const ORIGIN = {
 const PROXY_STEP = "Start the proxy that has the key";
 /** Every step of the job before that one, by the names that GitHub gives them. */
 const STEPS_BEFORE =
-  /^(Look whether there is a key|Run actions\/(checkout|setup-node|download-artifact)@[0-9a-f]{40}|Run npm ci --ignore-scripts|Install the sandbox|Install Claude Code|Fetch the sources and read what was spent|Keep what runs later out of reach|Give Claude a user of its own|Make up the word that the proxy asks for)$/;
+  /^(Look whether there is a key|Run actions\/(checkout|setup-node|download-artifact)@[0-9a-f]{40}|Run npm ci --ignore-scripts|Install the sandbox|Install Claude Code|Fetch the sources and read what was spent|Keep what runs later out of reach|Give Claude a user of its own|Look whether commands of Claude can run|Make up the word that the proxy asks for)$/;
 export const isBeforeProxy = (name: string): boolean => STEPS_BEFORE.test(name);
 /** GitHub's own steps around ours. The last one is there only when the list has come to its end. */
 const FIRST_STEP = "Set up job";

@@ -14,7 +14,7 @@ const text = readFileSync(
 )
   // What it says about itself does not count.
   .replace(/^ *#.*\n/gm, "");
-const JOBS = ["watch", "known", "propose", "assemble", "test", "conclude", "publish"];
+const JOBS = ["watch", "reported", "known", "propose", "assemble", "test", "conclude", "publish"];
 const [head = "", body = ""] = text.split("\njobs:\n");
 const parts = body.split(/^ {2}([a-z]+):\n/m).slice(1);
 const jobs = Object.fromEntries(
@@ -54,6 +54,20 @@ describe("the jobs of the night watch on GitHub", () => {
     expect(Number(limit)).toBeLessThanOrEqual(WATCH_MINUTES - 15);
     expect(searchSeconds(0) / 60).toBeLessThan(Number(limit));
     expect(330 + searchSeconds(330 * 60) / 60).toBeLessThan(Number(limit));
+  });
+
+  it("bring a break to its repair though it could not be reported, and then say so", () => {
+    const steps = jobs.watch!.split(/^ {6}- /m);
+    for (const id of ["record", "named", "shown"]) {
+      const step = steps.find((text) => text.includes(`id: ${id}\n`));
+      expect(step).toContain("continue-on-error: true");
+      expect(jobs.watch).toContain(`steps.${id}.outcome == 'success'`);
+    }
+    // Without the finding there is nothing to repair, so that one may end the job.
+    expect(jobs.watch!.match(/continue-on-error/g)).toHaveLength(3);
+    expect(jobs.reported).toContain("needs.watch.outputs.reported != 'true'");
+    expect(jobs.reported).toContain("exit 1");
+    expect(jobs.known).not.toContain("reported");
   });
 
   it("ask for no repair when one of the same break waits, and nobody else may read that", () => {
@@ -200,7 +214,26 @@ describe("the jobs of the night watch on GitHub", () => {
     // A system user gets no numbers of other users, under which its programs could run as well.
     const setup = stepWith("useradd --system --create-home");
     expect(setup).toContain('chmod 700 "$HOME"');
-    expect(setup).toMatch(/find \/ -xdev .*-perm -0002 .*chmod o-w/);
+    expect(setup).toMatch(/find \/ -xdev [^]*-perm -0002 .*chmod o-w/);
+  });
+
+  it("try a command of Claude as it runs later, before there is a key", () => {
+    const check = stepWith("stage.ts sandbox");
+    const limits = (step: string): string[] =>
+      step.match(/--(property|uid|gid|working-directory|setenv)=\S+/g)!;
+    const later = limits(stepWith("stage.ts propose"));
+    expect(limits(check).filter((one) => !later.includes(one))).toEqual([]);
+    expect(later.filter((one) => !limits(check).includes(one))).toEqual([
+      expect.stringContaining("NIGHT_WATCH_PROXY="),
+      expect.stringContaining("WATCH_SEAL="),
+    ]);
+    const at = (part: string): number => steps.findIndex((step) => step.includes(part));
+    expect(at("useradd --system --create-home")).toBeLessThan(at("stage.ts sandbox"));
+    expect(at("stage.ts sandbox")).toBeLessThan(at("Start the proxy that has the key"));
+  });
+
+  it("all run on one system, which does not change by itself", () => {
+    expect(new Set(text.match(/runs-on: .*/g))).toEqual(new Set(["runs-on: ubuntu-24.04"]));
   });
 
   it("run only programs of root once Claude has worked", () => {

@@ -70,6 +70,7 @@ const foldersIn = (root: string) => ({
   costs: join(root, "costs"),
   /** What the user that Claude works as may write to. Nothing in it is trusted, see `take.ts`. */
   claude: {
+    root: join(root, "claude"),
     proposal: join(root, "claude/proposal"),
     costs: join(root, "claude/costs"),
     work: join(root, "claude/work"),
@@ -211,6 +212,22 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
       announce("error", `${error.message} Nothing was spent in this run.`);
       process.exitCode = 1;
     }
+  },
+
+  /** As the user of Claude, before the key is there: whether its commands can run at all on this system. */
+  async sandbox(root) {
+    const { whySandboxFails } = await import("./sandbox-check.ts");
+    const why = await whySandboxFails(foldersIn(root).claude.root);
+    if (!why) {
+      console.log("Claude can run commands in its sandbox.");
+      return;
+    }
+    say(why);
+    announce(
+      "error",
+      `Claude cannot run commands here, so it was asked nothing and nothing was spent: ${why}`,
+    );
+    process.exitCode = 1;
   },
 
   async propose(root) {

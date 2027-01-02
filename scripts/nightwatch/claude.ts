@@ -167,9 +167,15 @@ async function spentAt(proxy: string, word: string): Promise<number> {
 }
 
 /** Lets Claude Code work on its own. Its answer says what it cost; what it did is checked elsewhere. */
-export async function askClaude(request: Request, run: Run = runCommand): Promise<Answer> {
+export async function askClaude(
+  request: Request,
+  run: Run = runCommand,
+  { proxy, word = "" }: { proxy?: string; word?: string } = {
+    proxy: process.env.NIGHT_WATCH_PROXY,
+    word: process.env.NIGHT_WATCH_PROXY_WORD,
+  },
+): Promise<Answer> {
   const start = Date.now();
-  const { NIGHT_WATCH_PROXY: proxy, NIGHT_WATCH_PROXY_WORD: word = "" } = process.env;
   // Claude reads what others wrote. A key that it cannot reach is one that nobody can talk it out of.
   if (SECRETS.some((name) => process.env[name]))
     throw new Error("The key must not be here: run key-proxy.ts and set NIGHT_WATCH_PROXY");

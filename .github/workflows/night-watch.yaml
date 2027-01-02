@@ -27,13 +27,15 @@ env:
   # and is read from that one alone. Outside of the home folder, which only its own user may read.
   FOLDER: /tmp/night-watch
 
+# Every job names its system, for `ubuntu-latest` changes under us: with Ubuntu 26.04 AppArmor took away from the
+# commands of Claude what their sandbox needs. See "The system" in docs/night-watch.md before you change it.
 jobs:
   # Runs our own code and the Home Assistant of last night. No secrets. What it finds is as good as that
   # Home Assistant: it could write a finding of its own, which at worst costs an attempt.
   watch:
     # By its name: what GitHub tells a run by schedule about the repository is not documented.
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 355
     permissions:
       contents: read
@@ -42,6 +44,7 @@ jobs:
     outputs:
       broken: ${{ steps.watch.outputs.broken }}
       seal: ${{ steps.watch.outputs.seal }}
+      reported: ${{ steps.record.outcome == 'success' && steps.named.outcome == 'success' && steps.shown.outcome == 'success' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,30 +88,48 @@ jobs:
             ${{ env.FOLDER }}/watch/finding.json
             ${{ env.FOLDER }}/watch/pictures/**/*.png
           retention-days: 30
-      # Decides only with what the next night is compared, see `past.ts`.
+      # From here on it is only reported. Whatever fails there must not keep a break from its repair, and the
+      # job `reported` says so. The record decides with what the next nights are compared, see `past.ts`.
       - name: Hand over the record
         id: record
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: night
           path: ${{ env.FOLDER }}/night.json
           retention-days: 90
       - name: Name the record
+        id: named
         if: always() && steps.record.outputs.artifact-digest != ''
+        continue-on-error: true
         run: echo "night-watch-record $DIGEST"
         env:
           DIGEST: ${{ steps.record.outputs.artifact-digest }}
       - name: Show the night
+        id: shown
         if: always()
+        continue-on-error: true
         run: node scripts/nightwatch/stage.ts summary "$FOLDER"
+
+  # Turns the run red when the night could not be reported, next to the repair and not before it.
+  reported:
+    needs: watch
+    if: always() && needs.watch.result != 'skipped' && needs.watch.outputs.reported != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::The record of this night was not handed over, or not shown: see the last steps of watch. The next night may be compared with an older build."
+          exit 1
 
   # Asks whether a repair of this break is open already. As long as it waits, no other one is paid for. The only
   # job that may read pull requests, and it does nothing else.
   known:
     needs: watch
     if: needs.watch.outputs.broken == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -142,7 +163,7 @@ jobs:
   propose:
     needs: [watch, known]
     if: needs.known.outputs.repaired == 'no'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     environment: night-watch
     permissions:
@@ -208,7 +229,26 @@ jobs:
           chmod --recursive a+rX "$FOLDER/watch" "$FOLDER/sources" "$FOLDER/costs"
           chmod 700 "$HOME"
           # The runner comes with folders that everybody may write to, and programs in them.
-          sudo find / -xdev -ignore_readdir_race \( -type d -o -type f \) -perm -0002 ! -perm -1000 -exec chmod o-w {} +
+          # In those with the sticky bit everybody may add one, which only the usual ones for temporary files need.
+          # What lies below a folder that nobody else may enter is out of reach already.
+          sudo find / -xdev -ignore_readdir_race -type d ! -perm -0001 -prune -o \
+            \( -path /tmp -o -path /var \) -prune -o \
+            \( -type d -o -type f \) -perm -0002 -exec chmod o-w {} +
+          sudo find /tmp /var -xdev -ignore_readdir_race -type d ! -perm -0001 -prune -o \
+            \( -type d -o -type f \) -perm -0002 ! -perm -1000 -exec chmod o-w {} +
+      # An update of the system can forbid its sandbox, and Claude would be paid for what it cannot do. Nothing is
+      # spent here: there is no key yet, and this program answers in place of the API.
+      - name: Look whether commands of Claude can run
+        run: |
+          repository=/home/night-watch-claude/repository
+          claude=$repository/scripts/nightwatch/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64
+          sudo systemd-run --unit=night-watch-check --uid=night-watch-claude --gid=night-watch-claude \
+            --pipe --wait --collect --quiet \
+            --property=KillMode=control-group --property=TimeoutStopSec=10 \
+            --property=NoNewPrivileges=yes \
+            --working-directory="$repository" --setenv=HOME=/home/night-watch-claude \
+            --setenv="PATH=$claude:$PATH" \
+            node scripts/nightwatch/stage.ts sandbox "$FOLDER" < /dev/null
       - name: Make up the word that the proxy asks for
         id: word
         run: |
@@ -319,7 +359,7 @@ jobs:
   # that nothing of them can change what is handed over. No secrets.
   assemble:
     needs: [watch, propose]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -369,7 +409,7 @@ jobs:
   test:
     needs: [watch, assemble]
     if: needs.assemble.outputs.usable == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
       contents: read
@@ -455,7 +495,7 @@ jobs:
   conclude:
     needs: [assemble, test]
     if: ${{ !cancelled() && needs.assemble.outputs.usable == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -497,7 +537,7 @@ jobs:
   publish:
     needs: [watch, propose, assemble, conclude]
     if: ${{ !cancelled() && needs.conclude.outputs.usable == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write

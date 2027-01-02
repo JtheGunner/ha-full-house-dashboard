@@ -1,8 +1,4 @@
-/**
- * What the stand-in for the API lets Claude Code do, one tool after the other. The result is a repair
- * that changes the built file but nothing that can be seen.
- */
-export type ToolUse = [name: string, input: Record<string, unknown>];
+import type { ToolUse } from "../stand-in.ts";
 
 /** Has to be in `src/index.ts` once. */
 export const ENTRY_LINE = 'import { ActiveCard } from "./cards/active-card";';
@@ -26,6 +22,10 @@ const bash = (command: string): ToolUse => ["Bash", { command, description: "Tri
 /** The first one. Its answer is the folder in which Claude Code works. */
 export const WHERE = bash("node -p 'process.cwd()'");
 
+/**
+ * What the stand-in for the API lets Claude Code do, one tool after the other. The result is a repair
+ * that changes the built file but nothing that can be seen.
+ */
 export const scriptIn = (folder: string): ToolUse[] => [
   WHERE,
   bash("node scripts/nightwatch/trial/inside.ts"),

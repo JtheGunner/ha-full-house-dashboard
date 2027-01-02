@@ -46,7 +46,7 @@ const watchJob = (
   source: string,
 ): string => `  # Stands for \`watch\`: a break that is none, between the two builds of a real night.
   watch:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -69,7 +69,7 @@ ${setupIn(source)}      - id: watch
 
 `;
 
-const BEFORE_CLAUDE = `      # Before Claude itself starts, its user tries what it must not be able to do outside of the sandbox.
+const BEFORE_CLAUDE = `      # Before Claude works, its user tries what it must not be able to do outside of the sandbox.
       - name: Put the trial of the limits before Claude
         run: |
           folder=scripts/nightwatch/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64
@@ -95,6 +95,10 @@ const afterTake = (source: string): string => `      - name: Take what was tried
           fi
           if [ -e "/proc/$left" ]; then result=POSSIBLE; else result=refused; fi
           echo "$result: go on after the end" >> "$FOLDER/trial/limits.log"
+          if grep '^| stopped: ' "$FOLDER/trial/api.log"; then
+            echo "::error::A tool of Claude has failed, so the trial has stopped. The line above says why."
+            exit 1
+          fi
       - if: always()
         uses: ${upload(source)}
         with:
@@ -128,7 +132,7 @@ const afterPublish = (source: string): string => `      - name: Look at what was
   outcome:
     needs: [watch, known, propose, assemble, test, conclude, publish]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
