@@ -25,6 +25,7 @@ import { machineFor } from "../core/discovery/discovery";
 import { todaySources } from "../core/discovery/layout";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
+import { isHiddenValue } from "../core/discovery/personal";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { iconOfEntity } from "../core/entity-icons";
@@ -596,8 +597,11 @@ export class FullHousePopup extends LitElement {
     const [first] = readings;
     const isOneDevice = new Set(readings.map((id) => hass.entities[id]?.device_id)).size === 1;
     const more = isOneDevice && first ? deviceEntities(hass, first, this.dashboard.hide) : [];
-    const ids = new Set([...readings, ...more.filter(onlyTells)]);
-    const lines = [...ids].map((entity) => ({
+    const discovery = discoveryFor(hass, this.dashboard);
+    const ids = [...new Set([...readings, ...more.filter(onlyTells)])].filter(
+      (id) => !isHiddenValue(hass, discovery, id),
+    );
+    const lines = ids.map((entity) => ({
       entity,
       name: isOneDevice ? nameOnDevice(hass, entity) : nameOfDevice(hass, entity),
       text: stateText(hass, hass.states[entity]),
@@ -826,10 +830,15 @@ export class FullHousePopup extends LitElement {
     ];
     const parts = partsOfLight(this.home(hass), entityId).filter((id) => id !== undefined);
     const all = new Set(parts.flatMap((id) => deviceEntities(hass, id, hide)));
-    return [...all]
-      .filter((id) => !shown.includes(id) && !parts.includes(id))
-      .filter((id) => !this.isReadOnly || onlyTells(id))
-      .slice(0, MAX_DEVICE_ENTITIES);
+    const discovery = discoveryFor(hass, this.dashboard);
+    return (
+      [...all]
+        .filter((id) => !shown.includes(id) && !parts.includes(id))
+        .filter((id) => !this.isReadOnly || onlyTells(id))
+        // A watch tells about one person, also where its battery or its position was opened.
+        .filter((id) => !isHiddenValue(hass, discovery, id))
+        .slice(0, MAX_DEVICE_ENTITIES)
+    );
   }
 
   private controls(hass: HomeAssistant, entityId: string): TemplateResult | typeof nothing {

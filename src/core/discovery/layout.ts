@@ -26,6 +26,10 @@ export interface Layout {
   tiles: Tile[];
   /** The pages of fields of life, after those. */
   fieldTiles: FieldTile[];
+  /** Whether there is a page about activity and health, which only those see whom it is about. */
+  hasActivity: boolean;
+  /** The user wants no such page, so nothing about it is a question. */
+  isActivityHidden?: boolean;
   /** Everybody whom the user did not leave out, whatever topics there are. */
   people: string[];
   /**
@@ -81,7 +85,10 @@ export const topicItems = (rated: Rated[], topics: TopicsConfig = {}): TopicItem
 });
 
 /** Decides what the home view shows of everything that was found. */
-export function decide(rated: Rated[], context: Context): Omit<Layout, "fieldTiles"> {
+export function decide(
+  rated: Rated[],
+  context: Context,
+): Omit<Layout, "fieldTiles" | "hasActivity"> {
   const { inventory, home, screens, topics = {}, rooms } = context;
   const { household, security } = topicItems(rated, topics);
   const tiles = tilesOf(household, security, home);

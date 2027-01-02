@@ -20,11 +20,11 @@ import {
   type Findings,
 } from "./security";
 
-/** The name and the icon of a topic, on its tile and its page. */
-export const TOPIC_LOOKS: Record<Tile["topic"], { name: LocaleKey; icon: string }> = {
-  household: { name: "topic_household", icon: "mdi:washing-machine" },
-  security: { name: "topic_security", icon: "mdi:shield-home-outline" },
-  home: { name: "topic_home", icon: "mdi:home-heart" },
+/** The icon of a topic, on its tile and its page; its name is in `page-names.ts`. */
+export const TOPIC_LOOKS: Record<Tile["topic"], { icon: string }> = {
+  household: { icon: "mdi:washing-machine" },
+  security: { icon: "mdi:shield-home-outline" },
+  home: { icon: "mdi:home-heart" },
 };
 
 /** Whether a card names a topic that exists. */

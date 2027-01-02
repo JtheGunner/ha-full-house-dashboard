@@ -29,7 +29,7 @@ interface Rule extends Meaning {
 
 const MEASURING = ["sensor"];
 /** Whether a build runs or failed says as much as a number. */
-const WITH_STATES = ["sensor", "binary_sensor"];
+export const WITH_STATES = ["sensor", "binary_sensor"];
 const ENERGY_OF_FOOD = ["kcal", "cal", "kJ"];
 const DATA_RATES = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "B/s", "kB/s", "MB/s", "GB/s"];
 /** Whether it is a speed of data, such as that of the internet. */
@@ -79,7 +79,11 @@ const RULES: Rule[] = [
     name: "steps",
     fits: (fact, words) => fact.unit === "steps" || words.has("steps"),
   },
-  { field: "activity", name: "floors", fits: (_, words) => hasAny(words, "floors", "flights") },
+  {
+    field: "activity",
+    name: "floors",
+    fits: (fact, words) => fact.unit === "floors" || hasAny(words, "floors", "flights"),
+  },
   {
     field: "activity",
     name: "calories",
@@ -113,7 +117,12 @@ const RULES: Rule[] = [
     name: "pulse",
     fits: (fact, words) => fact.unit === "bpm" || words.has("heart"),
   },
-  { field: "health", name: "sleep", fits: (_, words) => words.has("sleep") },
+  {
+    field: "health",
+    name: "sleep",
+    // The timer and the sleep mode of a device are its own, whether or not anybody sleeps.
+    fits: (_, words) => words.has("sleep") && !hasAny(words, "timer", "mode"),
+  },
   { field: "health", name: "body", fits: (_, words) => hasAny(words, "body", "bmi") },
   { field: "health", name: "breath", fits: (_, words) => hasAny(words, "respiratory", "oxygen") },
   {
@@ -221,6 +230,9 @@ export const isTechnical = (fact: Fact): boolean =>
   meaningOf({ ...fact, category: undefined })?.field === "technology";
 
 const HEALTH_RULES = RULES.filter(({ field }) => field === "health");
+
+/** What changes the air of a room by itself, and has modes of its own. */
+export const APPLIANCES = ["climate", "fan", "humidifier"];
 
 /**
  * Whether an entity tells something about somebody's health. Unlike for a meaning, a state such as

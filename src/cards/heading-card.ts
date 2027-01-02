@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
 import { t } from "../core/i18n";
+import { hasOwnActivity } from "../core/topics/activity";
 import { maySeeFieldTopics } from "../core/topics/field-pages";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -11,6 +12,8 @@ export interface HeadingCardConfig extends FullHouseCardConfig {
   icon?: string;
   /** Stands only above tiles that not everybody sees, and hides with them. */
   for_field_topics?: boolean;
+  /** The same for the tile of Activity. */
+  for_activity?: boolean;
 }
 
 export const headingStyles = css`
@@ -72,11 +75,12 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     const { hass, config } = this;
-    if (!hass || !config?.for_field_topics) return;
-    setHidden(
-      this,
-      !this.preview && !(this.isLookKnown && maySeeFieldTopics(hass, this.dashboard)),
-    );
+    if (!hass || !(config?.for_field_topics || config?.for_activity)) return;
+    const isForMe =
+      this.isLookKnown &&
+      ((config.for_field_topics && maySeeFieldTopics(hass, this.dashboard)) ||
+        (config.for_activity && hasOwnActivity(hass, this.discovery(hass))));
+    setHidden(this, !this.preview && !isForMe);
   }
 
   protected override render(): TemplateResult {

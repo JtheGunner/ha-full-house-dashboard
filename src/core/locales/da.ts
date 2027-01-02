@@ -218,7 +218,12 @@ export const da: Locale = {
   pair_same: "Vælg to forskellige lys.",
   pair_taken: "En af de to er allerede forbundet. Adskil først det par.",
   pair_other_area: "Begge skal være i samme område, eller ingen af dem i et.",
-  pages_note: "Dine egne sider. Menulinjen nederst viser dem også.",
+  pages_note:
+    "Alle sider på dette betjeningspanel. Nogle dukker op af sig selv, når der er nok til dem; uden dit eget navn beholder de det sædvanlige. Øjet skjuler kun en side på menulinjen nederst.",
+  pages_note_by_hand:
+    "Siderne på dette betjeningspanel. Et nyt navn gælder for fliser og menulinjen nederst; titlen øverst på en side er et kort, som du selv ændrer. Øjet skjuler kun en side på menulinjen.",
+  pages_note_without_bar:
+    "Siderne på dette betjeningspanel. Et nyt navn gælder for deres fliser; titlen øverst på en side er et kort, som du selv ændrer.",
   add_page: "Tilføj side",
   new_page: "Ny side",
   sections_note: "Denne side består af afsnit. Ret indholdet i betjeningspanelets kode.",
@@ -231,11 +236,7 @@ export const da: Locale = {
   no_form: "Formularen er ikke tilgængelig her. Ret indstillingerne i betjeningspanelets kode.",
   not_applied: "Den seneste ændring gælder ikke endnu: {details}",
   pages: "Sider",
-  bar: "Menulinje",
   bar_home: "Start",
-  bar_note:
-    "Menulinjen nederst skifter mellem disse sider. »Start« er altid først. En skjult side mangler kun på menulinjen.",
-  bar_empty: "Menulinjen vises, så snart der er en side ud over »Start«.",
   default_order: "Standardrækkefølge",
   program: "Program",
   phase: "Fase",
@@ -325,15 +326,55 @@ export const da: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Denne side er for administratorer. De kan vise den for alle i betjeningspanelets indstillinger.",
-  field_pages_note:
-    "Disse sider dukker op af sig selv, når der er nok til dem. Uden dit eget navn beholder de det sædvanlige.",
   show_to_everyone: "Vis for alle",
   show_to_everyone_note:
-    "Ellers ser kun administratorer disse sider. Det holder betjeningspanelet overskueligt og er ingen beskyttelse: alle brugere af Home Assistant kan stadig læse værdierne.",
+    "Gælder for Projekter og Teknik på én gang. Ellers ser kun administratorer disse sider. Det holder betjeningspanelet overskueligt og er ingen beskyttelse: alle brugere af Home Assistant kan stadig læse værdierne.",
+  steps_today: "Skridt i dag",
+  steps_today_at: "Skridt i dag, kl. {time}",
+  steps: "Skridt",
+  none_today: "Endnu ingen værdier fra i dag",
+  no_values_now: "Ingen værdier i øjeblikket",
+  age_unknown: "Lige nu vides det ikke, hvornår værdierne er fra",
+  last_synced: "Sidst synkroniseret: {when}",
+  last_new_value: "Seneste nye værdi: {when}",
+  long_unchanged: "Ingen ny værdi i lang tid",
+  title_week: "De seneste syv dage",
+  steps_in_thousands: "Skridt i tusinder",
+  distance: "Distance",
+  floors: { one: "Etage", other: "Etager" },
+  calories_active: "Aktive",
+  title_sleep: "Søvn",
+  last_night: "I nat",
+  sleep_deep: "Dyb",
+  sleep_rem: "REM",
+  sleep_light: "Let",
+  sleep_awake: "Vågen",
+  title_nights: "De seneste syv nætter, i timer",
+  title_pulse: "Puls",
+  title_weight: "Vægt",
+  title_pulse_weight: "Puls og vægt",
+  resting_pulse: "Hvilepuls",
+  pulse_range: "Mellem {low} og {high} på syv dage",
+  title_silent: "Uden værdier i et stykke tid",
+  only_for_person: "Kun den person, det handler om, ser værdierne på denne side.",
+  activity_note:
+    "Denne side vises af sig selv, og kun for den person, der ejer uret, telefonen eller vægten. Det holder dashboardet overskueligt og er ingen beskyttelse: alle brugere af Home Assistant kan stadig læse værdierne.",
+  hide_weight: "Skjul vægten",
+  config_owners: "kræver poster som id’et for en enhed: person.ada",
+  found_tells: "Melder {what}",
+  found_tells_whose: "Melder {what}. Hvis er den? Kun denne person ser værdierne på dashboardet.",
+  kind_steps: "skridt",
+  kind_movement: "anden bevægelse",
+  kind_pulse: "puls",
+  kind_sleep: "søvn",
+  kind_weight: "vægt",
+  kind_body: "andre kropsværdier",
+  found_owner: "Tilhører {name}",
+  found_owner_without_user: "{name} har ingen bruger i Home Assistant, så ingen ser værdierne",
   found_by_values: "Genkendt på værdierne",
   found_too_little: "Genkendt, men endnu for lidt til en side",
   config_names:
-    "skal have punkter som development: Arbejde, med nøglerne development og technology",
+    "skal have punkter som development: Arbejde, med nøglerne today, household, security, development, technology og activity",
   no_danger: "Ingen fare",
   danger_smoke: "Røg",
   danger_carbon_monoxide: "Kulilte",
@@ -482,11 +523,11 @@ export const da: Locale = {
   found_note_by_hand:
     "Det her er, hvad det automatiske valg finder. Du kan rette det, og dit valg gælder med det samme for de kort, der er på dit betjeningspanel. Nye fliser, kort og sider dukker ikke længere op af sig selv, fordi du nu redigerer det manuelt.",
   found_no_tile:
-    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér.",
+    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra {security} eller {household}, der altid viser dem. Det, der har et rum, bliver dér.",
   found_no_tile_but_header:
-    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet siger til, når disse enheder har brug for dig.",
+    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra {security} eller {household}, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet siger til, når disse enheder har brug for dig.",
   found_no_tile_but_header_and_hints:
-    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet og kortet med meddelelser siger til, når disse enheder har brug for dig.",
+    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra {security} eller {household}, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet og kortet med meddelelser siger til, når disse enheder har brug for dig.",
   found_alone:
     "En enkelt enhed får ikke sit eget emne. Den bliver i sit rum, og på startsiden står der, når den har brug for dig.",
   found_nothing:
@@ -569,7 +610,7 @@ export const da: Locale = {
     "Er det her en husholdningsmaskine, f.eks. en vaskemaskine? Det kan også være en printer eller en computer.",
   found_by_user: "Udeladt af dig",
   found_default_list:
-    "Home Assistant opretter selv denne liste. Den vises under I dag, så snart der er en kalender eller en anden liste.",
+    "Home Assistant opretter selv denne liste. Den vises under {today}, så snart der er en kalender eller en anden liste.",
   found_today_gone: "Dit betjeningspanel har ikke længere et kort for i dag",
   found_too_many:
     "Denne tjeneste har flere end {count} af dem, og kun de første {count} bliver vist",
@@ -742,7 +783,7 @@ export const da: Locale = {
     "skal have punkter som light.hall_switch: light.hall_lamp eller false i stedet for lampen",
   config_light_pair_twice: "indeholder et lys, der allerede står i et andet punkt",
   config_hints: "skal have et punkt leave_out",
-  config_topic: "må kun indeholde today, household, development, technology og security",
+  config_topic: "må kun indeholde today, household, activity, development, technology og security",
   config_bar: "skal have punkter som hide eller order",
   config_paths: "skal være en liste over stier som topic-today",
   config_text: "skal have en tekst",

@@ -26,6 +26,7 @@ export const person = (
   platform: "person",
   attributes: {
     friendly_name: titleOf(name),
+    user_id: `user-${name}`,
     device_trackers: trackers.map((tracker) => `device_tracker.${tracker}`),
     ...(source && { source: `device_tracker.${source}` }),
   },

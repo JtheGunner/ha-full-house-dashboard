@@ -225,7 +225,12 @@ export const fr: Locale = {
   pair_same: "Choisissez deux lumières différentes.",
   pair_taken: "L'un des deux est déjà associé. Dissociez d'abord cette paire.",
   pair_other_area: "Les deux doivent être dans la même pièce, ou dans aucune.",
-  pages_note: "Vos propres pages. La barre du bas les affiche aussi.",
+  pages_note:
+    "Toutes les pages de ce tableau de bord. Certaines apparaissent d'elles-mêmes dès qu'il y a assez à montrer ; sans nom choisi, elles gardent le nom habituel. L'œil ne masque une page que dans la barre du bas.",
+  pages_note_by_hand:
+    "Les pages de ce tableau de bord. Un nouveau nom s'applique aux tuiles et à la barre du bas ; le titre en haut d'une page est une carte que vous modifiez vous-même. L'œil ne masque une page que dans la barre.",
+  pages_note_without_bar:
+    "Les pages de ce tableau de bord. Un nouveau nom s'applique à leurs tuiles ; le titre en haut d'une page est une carte que vous modifiez vous-même.",
   add_page: "Ajouter une page",
   new_page: "Nouvelle page",
   sections_note:
@@ -240,11 +245,7 @@ export const fr: Locale = {
     "Le formulaire n'est pas disponible ici. Modifiez les paramètres dans le code du tableau de bord.",
   not_applied: "La dernière modification n'est pas encore prise en compte : {details}",
   pages: "Pages",
-  bar: "Barre",
   bar_home: "Accueil",
-  bar_note:
-    "La barre du bas permet de passer d'une de ces pages à l'autre. « Accueil » est toujours en premier. Une page masquée ne manque que dans la barre.",
-  bar_empty: "La barre apparaît dès qu'il existe une autre page que « Accueil ».",
   default_order: "Ordre par défaut",
   program: "Programme",
   phase: "Phase",
@@ -334,15 +335,57 @@ export const fr: Locale = {
   need_of: "{need} : {name}",
   admins_only:
     "Cette page est réservée aux administrateurs. Ils peuvent l'afficher pour tous dans les paramètres du tableau de bord.",
-  field_pages_note:
-    "Ces pages apparaissent d'elles-mêmes dès qu'il y a assez à montrer. Sans nom choisi, elles gardent le nom habituel.",
   show_to_everyone: "Afficher pour tous",
   show_to_everyone_note:
-    "Sinon, seuls les administrateurs voient ces pages. Cela allège le tableau de bord, mais ne protège rien : tout utilisateur de Home Assistant peut toujours lire les valeurs.",
+    "S'applique à la fois à Projets et à Technologie. Sinon, seuls les administrateurs voient ces pages. Cela allège le tableau de bord, mais ne protège rien : tout utilisateur de Home Assistant peut toujours lire les valeurs.",
+  steps_today: "Pas aujourd’hui",
+  steps_today_at: "Pas aujourd’hui, à {time}",
+  steps: "Pas",
+  none_today: "Pas encore de valeurs pour aujourd’hui",
+  no_values_now: "Aucune valeur pour le moment",
+  age_unknown: "On ne sait pas pour le moment de quand datent les valeurs",
+  last_synced: "Dernière synchronisation : {when}",
+  last_new_value: "Dernière nouvelle valeur : {when}",
+  long_unchanged: "Aucune nouvelle valeur depuis longtemps",
+  title_week: "Les sept derniers jours",
+  steps_in_thousands: "Pas en milliers",
+  distance: "Distance",
+  floors: { one: "Étage", other: "Étages" },
+  calories_active: "Actives",
+  title_sleep: "Sommeil",
+  last_night: "La nuit dernière",
+  sleep_deep: "Profond",
+  sleep_rem: "Paradoxal",
+  sleep_light: "Léger",
+  sleep_awake: "Éveil",
+  title_nights: "Les sept dernières nuits, en heures",
+  title_pulse: "Pouls",
+  title_weight: "Poids",
+  title_pulse_weight: "Pouls et poids",
+  resting_pulse: "Pouls au repos",
+  pulse_range: "Entre {low} et {high} en sept jours",
+  title_silent: "Sans valeurs depuis un moment",
+  only_for_person: "Seule la personne concernée voit les valeurs de cette page.",
+  activity_note:
+    "Cette page apparaît d’elle-même, et seulement pour la personne à qui appartient la montre, le téléphone ou la balance. Cela garde le tableau de bord clair, mais ne protège rien : tout utilisateur de Home Assistant peut toujours lire les valeurs.",
+  hide_weight: "Masquer le poids",
+  config_owners: "nécessite des entrées comme l’identifiant d’un appareil : person.ada",
+  found_tells: "Indique : {what}",
+  found_tells_whose:
+    "Indique : {what}. À qui appartient cet appareil ? Seule cette personne voit les valeurs sur le tableau de bord.",
+  kind_steps: "pas",
+  kind_movement: "autres mouvements",
+  kind_pulse: "pouls",
+  kind_sleep: "sommeil",
+  kind_weight: "poids",
+  kind_body: "autres valeurs du corps",
+  found_owner: "Appartient à {name}",
+  found_owner_without_user:
+    "{name} n’a pas d’utilisateur dans Home Assistant, donc personne ne voit les valeurs",
   found_by_values: "Reconnu à ses valeurs",
   found_too_little: "Reconnu, mais encore trop peu pour une page",
   config_names:
-    "doit contenir des entrées comme development: Travail, avec les clés development et technology",
+    "doit contenir des entrées comme development: Travail, avec les clés today, household, security, development, technology et activity",
   no_danger: "Aucun danger",
   danger_smoke: "Fumée",
   danger_carbon_monoxide: "Monoxyde de carbone",
@@ -495,11 +538,11 @@ export const fr: Locale = {
   found_note_by_hand:
     "Voici ce que trouve la sélection automatique. Vous pouvez la corriger, et votre choix s'applique aussitôt aux cartes présentes sur votre tableau de bord. Les nouvelles tuiles, cartes et pages n'apparaissent plus toutes seules, car vous le modifiez maintenant à la main.",
   found_no_tile:
-    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent.",
+    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste {security} ou {household} qui les affiche en permanence. Ceux qui ont une pièce y restent.",
   found_no_tile_but_header:
-    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête signale quand ces appareils ont besoin de vous.",
+    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste {security} ou {household} qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête signale quand ces appareils ont besoin de vous.",
   found_no_tile_but_header_and_hints:
-    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête et la carte des alertes signalent quand ces appareils ont besoin de vous.",
+    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste {security} ou {household} qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête et la carte des alertes signalent quand ces appareils ont besoin de vous.",
   found_alone:
     "Un appareil seul n'a pas sa propre rubrique. Il reste dans sa pièce, et la page d'accueil signale quand il a besoin de vous.",
   found_nothing:
@@ -581,7 +624,7 @@ export const fr: Locale = {
     "Est-ce une machine de votre foyer, comme un lave-linge ? Il peut aussi s'agir d'une imprimante ou d'un ordinateur.",
   found_by_user: "Exclu par vous",
   found_default_list:
-    "Home Assistant crée cette liste tout seul. Elle apparaît dans Aujourd'hui dès qu'il y a un calendrier ou une autre liste.",
+    "Home Assistant crée cette liste tout seul. Elle apparaît dans {today} dès qu'il y a un calendrier ou une autre liste.",
   found_today_gone: "Votre tableau de bord n'a plus de carte pour aujourd'hui",
   found_too_many:
     "Ce service compte plus de {count} éléments de ce type, et seuls les {count} premiers sont affichés",
@@ -757,7 +800,8 @@ export const fr: Locale = {
     "doit contenir des entrées comme light.hall_switch: light.hall_lamp, ou false à la place de la lampe",
   config_light_pair_twice: "contient une lumière qui figure déjà dans une autre entrée",
   config_hints: "doit contenir une entrée leave_out",
-  config_topic: "ne peut contenir que today, household, development, technology et security",
+  config_topic:
+    "ne peut contenir que today, household, activity, development, technology et security",
   config_bar: "doit contenir des entrées comme hide ou order",
   config_paths: "doit être une liste de chemins comme topic-today",
   config_text: "doit contenir un texte",

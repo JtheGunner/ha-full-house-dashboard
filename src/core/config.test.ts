@@ -223,13 +223,34 @@ describe("the topics", () => {
     expect(check({ topics })).toThrow(`${path} needs entries such as`);
   });
 
-  it("names the pages of Projects and Technology, and shows them to everybody", () => {
-    const names = { development: "Work", technology: "Machines" };
+  it("names the automatic pages, and shows Projects and Technology to everybody", () => {
+    const names = {
+      today: "Agenda",
+      household: "Chores",
+      security: "Watch",
+      development: "Work",
+      technology: "Machines",
+    };
     const hide = ["development", "technology"];
     expect(check({ topics: { names, hide, show_to_everyone: true } })).not.toThrow();
-    for (const wrong of [{ health: "Me" }, { development: " " }, { development: 1 }, "Work", []])
+    for (const wrong of [{ kitchen: "Me" }, { household: " " }, { development: 1 }, "Work", []])
       expect(check({ topics: { names: wrong } }), JSON.stringify(wrong)).toThrow("topics.names");
     expect(check({ topics: { show_to_everyone: "yes" } })).toThrow("topics.show_to_everyone");
+  });
+
+  it("names whose a device is, and what the page Activity is called", () => {
+    const owners = { "0123456789abcdef": "person.ada" };
+    const topics = { owners, hide_weight: true, hide: ["activity"], names: { activity: "Me" } };
+    expect(check({ topics })).not.toThrow();
+    for (const wrong of [[], "person.ada", { watch: "ada" }, { watch: "user.ada" }, { watch: 1 }])
+      expect(check({ topics: { owners: wrong } }), JSON.stringify(wrong)).toThrow("topics.owners");
+    expect(check({ topics: { hide_weight: "yes" } })).toThrow("topics.hide_weight");
+  });
+
+  it("names Start in the bar", () => {
+    expect(check({ bar: { home: "Base" } })).not.toThrow();
+    for (const home of [3, " "])
+      expect(check({ bar: { home } }), JSON.stringify(home)).toThrow("bar.home needs a text");
   });
 
   it("hides only topics that exist", () => {

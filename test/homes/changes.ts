@@ -37,6 +37,8 @@ export function mapIds<T>(value: T, ids: ReadonlyMap<string, string>): T {
     if (typeof inner === "string") return ids.get(inner) ?? inner;
     if (Array.isArray(inner)) return inner.map(map);
     if (inner instanceof Set) return new Set([...inner].map(map));
+    if (inner instanceof Map)
+      return new Map([...inner].map((pair) => pair.map(map) as [unknown, unknown]));
     return typeof inner === "object" && inner !== null ? mapValues({ ...inner }, map) : inner;
   };
   return map(value) as T;

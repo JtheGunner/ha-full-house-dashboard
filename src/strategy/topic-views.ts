@@ -8,7 +8,9 @@ import type { Tile } from "../core/discovery/layout";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
-import { FIELD_TOPIC_ICONS, nameOfFieldTopic } from "../core/topics/field-pages";
+import { nameOfPage, nameOfTopic } from "../core/page-names";
+import { ACTIVITY_ICON } from "../core/topics/activity";
+import { FIELD_TOPIC_ICONS } from "../core/topics/field-pages";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import {
@@ -35,16 +37,18 @@ export interface TopicSections {
 export function topicSections(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { today, tiles, fieldTiles, unassigned } }: Discovery,
+  { layout: { today, tiles, fieldTiles, hasActivity, unassigned } }: Discovery,
 ): TopicSections {
   const cards = [
     ...tiles.map(({ topic }) => ({ type: "custom:fh-topic-card", dashboard: config, topic })),
     // Also for somebody who may not see them: the tiles hide themselves, now or later.
     ...fieldTiles.map(({ topic }) => ({ type: "custom:fh-field-card", dashboard: config, topic })),
+    ...(hasActivity ? [{ type: "custom:fh-activity-card", dashboard: config }] : []),
   ];
   const title = {
     ...heading(config, t(hass, "topics")),
-    ...(tiles.length === 0 && { for_field_topics: true }),
+    ...(tiles.length === 0 && fieldTiles.length > 0 && { for_field_topics: true }),
+    ...(tiles.length === 0 && hasActivity && { for_activity: true }),
   };
   return {
     hasToday: today !== undefined,
@@ -67,7 +71,7 @@ export function topicSections(
 export const topicViews = (
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { today, tiles, fieldTiles, unassigned } }: Discovery,
+  { layout: { today, tiles, fieldTiles, hasActivity, unassigned } }: Discovery,
 ): GeneratedView[] => [
   ...(today ? [todayView(hass, config)] : []),
   ...tiles.map((tile) => topicView(hass, config, tile)),
@@ -77,6 +81,8 @@ export const topicViews = (
     ? [unassignedView(hass, config, unassigned.entities)]
     : []),
   foundView(hass, config),
+  // Last, because "What was found" can add it, and Home Assistant stays at the same place of the list.
+  ...(hasActivity ? [activityView(hass, config)] : []),
 ];
 
 /** Says why something is shown or not. It is there in every home, for nothing found needs a word too. */
@@ -121,7 +127,7 @@ function unassignedView(
 }
 
 function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
-  const title = t(hass, "today");
+  const title = nameOfPage(hass, config, "today");
   return subview({
     config,
     title,
@@ -133,8 +139,8 @@ function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView 
 }
 
 function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): GeneratedView {
-  const { name, icon } = TOPIC_LOOKS[tile.topic];
-  const title = t(hass, name);
+  const { icon } = TOPIC_LOOKS[tile.topic];
+  const title = nameOfPage(hass, config, tile.topic);
   const household = householdSections(hass, config, tile);
   const security = securitySections(hass, config, tile);
   return subview({
@@ -153,7 +159,7 @@ function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): Ge
 
 /** The card itself says to others that the page is for administrators. */
 function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTopic): GeneratedView {
-  const title = nameOfFieldTopic(hass, config, topic);
+  const title = nameOfPage(hass, config, topic);
   return subview({
     config,
     title,
@@ -162,6 +168,22 @@ function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTop
     header: titleOnly(title),
     sections: [
       wide({ type: "custom:fh-field-page-card", dashboard: config, topic }),
+      foundLink(config),
+    ],
+  });
+}
+
+/** The card itself says to everybody else that the page is not about them. */
+function activityView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
+  const title = nameOfPage(hass, config, "activity");
+  return subview({
+    config,
+    title,
+    path: TOPIC_PATHS.activity,
+    icon: ACTIVITY_ICON,
+    header: titleOnly(title),
+    sections: [
+      wide({ type: "custom:fh-activity-page-card", dashboard: config }),
       foundLink(config),
     ],
   });
@@ -188,7 +210,8 @@ function householdSections(
     machines: true,
     robots: true,
   };
-  const title = heading(config, t(hass, isShared ? "topic_household" : "devices"));
+  const name = isShared ? nameOfTopic(hass, config, "household") : t(hass, "devices");
+  const title = heading(config, name);
   if (!hasDevices) return [{ type: "grid", cards: [...(isShared ? [title] : []), lines] }];
   return [
     { type: "grid", cards: [title, devices] },
@@ -205,6 +228,6 @@ function securitySections(
   const isShared = household.length > 0;
   const card = { type: "custom:fh-security-card", dashboard: config, below_heading: isShared };
   return isShared
-    ? [{ type: "grid", cards: [heading(config, t(hass, "topic_security")), card] }]
+    ? [{ type: "grid", cards: [heading(config, nameOfTopic(hass, config, "security")), card] }]
     : [{ type: "grid", column_span: 3, cards: [card] }];
 }

@@ -223,7 +223,12 @@ export const nl: Locale = {
   pair_same: "Kies twee verschillende lampen.",
   pair_taken: "Een van de twee is al gekoppeld. Koppel dat paar eerst los.",
   pair_other_area: "Beide moeten in dezelfde ruimte zijn, of beide in geen enkele.",
-  pages_note: "Je eigen pagina's. De balk onderaan toont ze ook.",
+  pages_note:
+    "Alle pagina's van dit dashboard. Sommige verschijnen vanzelf zodra er genoeg voor is; zonder eigen naam houden ze de gewone. Het oog verbergt een pagina alleen in de balk onderaan.",
+  pages_note_by_hand:
+    "De pagina's van dit dashboard. Een nieuwe naam geldt voor tegels en de balk onderaan; de titel bovenaan een pagina is een kaart die je zelf wijzigt. Het oog verbergt een pagina alleen in de balk.",
+  pages_note_without_bar:
+    "De pagina's van dit dashboard. Een nieuwe naam geldt voor hun tegels; de titel bovenaan een pagina is een kaart die je zelf wijzigt.",
   add_page: "Pagina toevoegen",
   new_page: "Nieuwe pagina",
   sections_note:
@@ -238,11 +243,7 @@ export const nl: Locale = {
     "Het formulier is hier niet beschikbaar. Wijzig de instellingen in de code van het dashboard.",
   not_applied: "De laatste wijziging geldt nog niet: {details}",
   pages: "Pagina's",
-  bar: "Balk",
   bar_home: "Start",
-  bar_note:
-    "Met de balk onderaan wissel je tussen deze pagina's. ‘Start’ staat altijd vooraan. Een verborgen pagina ontbreekt alleen in de balk.",
-  bar_empty: "De balk verschijnt zodra er naast ‘Start’ nog een pagina is.",
   default_order: "Standaardvolgorde",
   program: "Programma",
   phase: "Fase",
@@ -332,15 +333,57 @@ export const nl: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Deze pagina is voor beheerders. Zij kunnen haar in de dashboardinstellingen aan iedereen tonen.",
-  field_pages_note:
-    "Deze pagina's verschijnen vanzelf zodra er genoeg voor is. Zonder eigen naam houden ze de gewone.",
   show_to_everyone: "Aan iedereen tonen",
   show_to_everyone_note:
-    "Anders zien alleen beheerders deze pagina's. Dat houdt het dashboard overzichtelijk en is geen beveiliging: elke gebruiker van Home Assistant kan de waarden nog lezen.",
+    "Geldt voor Projecten en Techniek samen. Anders zien alleen beheerders deze pagina's. Dat houdt het dashboard overzichtelijk en is geen beveiliging: elke gebruiker van Home Assistant kan de waarden nog lezen.",
+  steps_today: "Stappen vandaag",
+  steps_today_at: "Stappen vandaag, stand {time}",
+  steps: "Stappen",
+  none_today: "Nog geen waarden van vandaag",
+  no_values_now: "Op dit moment geen waarden",
+  age_unknown: "Op dit moment is niet bekend van wanneer de waarden zijn",
+  last_synced: "Laatst gesynchroniseerd: {when}",
+  last_new_value: "Laatste nieuwe waarde: {when}",
+  long_unchanged: "Al lang geen nieuwe waarde",
+  title_week: "De laatste zeven dagen",
+  steps_in_thousands: "Stappen in duizendtallen",
+  distance: "Afstand",
+  floors: { one: "Verdieping", other: "Verdiepingen" },
+  calories_active: "Actief",
+  title_sleep: "Slaap",
+  last_night: "Afgelopen nacht",
+  sleep_deep: "Diep",
+  sleep_rem: "REM",
+  sleep_light: "Licht",
+  sleep_awake: "Wakker",
+  title_nights: "De laatste zeven nachten, in uren",
+  title_pulse: "Hartslag",
+  title_weight: "Gewicht",
+  title_pulse_weight: "Hartslag en gewicht",
+  resting_pulse: "Hartslag in rust",
+  pulse_range: "In zeven dagen tussen {low} en {high}",
+  title_silent: "Al een tijdje zonder waarden",
+  only_for_person: "Alleen de persoon om wie het gaat, ziet de waarden op deze pagina.",
+  activity_note:
+    "Deze pagina verschijnt vanzelf, en alleen voor de persoon van wie het horloge, de telefoon of de weegschaal is. Dat houdt het dashboard overzichtelijk en is geen bescherming: elke gebruiker van Home Assistant kan de waarden nog steeds lezen.",
+  hide_weight: "Gewicht verbergen",
+  config_owners: "heeft regels nodig zoals de id van een apparaat: person.ada",
+  found_tells: "Meldt {what}",
+  found_tells_whose:
+    "Meldt {what}. Van wie is het? Alleen deze persoon ziet de waarden op het dashboard.",
+  kind_steps: "stappen",
+  kind_movement: "andere beweging",
+  kind_pulse: "hartslag",
+  kind_sleep: "slaap",
+  kind_weight: "gewicht",
+  kind_body: "andere lichaamswaarden",
+  found_owner: "Is van {name}",
+  found_owner_without_user:
+    "{name} heeft geen gebruiker in Home Assistant, dus niemand ziet de waarden",
   found_by_values: "Herkend aan de waarden",
   found_too_little: "Herkend, maar nog te weinig voor een pagina",
   config_names:
-    "heeft items nodig zoals development: Werk, met de sleutels development en technology",
+    "heeft items nodig zoals development: Werk, met de sleutels today, household, security, development, technology en activity",
   no_danger: "Geen gevaar",
   danger_smoke: "Rook",
   danger_carbon_monoxide: "Koolmonoxide",
@@ -492,11 +535,11 @@ export const nl: Locale = {
   found_note_by_hand:
     "Dit is wat de automatische selectie vindt. Je kunt het corrigeren, en je keuze geldt meteen voor de kaarten op je dashboard. Nieuwe tegels, kaarten en pagina's verschijnen niet meer vanzelf, omdat je het nu met de hand bewerkt.",
   found_no_tile:
-    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar.",
+    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van {security} of {household} die ze altijd toont. Wat in een kamer staat, blijft daar.",
   found_no_tile_but_header:
-    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst meldt het als deze apparaten je nodig hebben.",
+    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van {security} of {household} die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst meldt het als deze apparaten je nodig hebben.",
   found_no_tile_but_header_and_hints:
-    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst en de kaart met meldingen geven het aan als deze apparaten je nodig hebben.",
+    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van {security} of {household} die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst en de kaart met meldingen geven het aan als deze apparaten je nodig hebben.",
   found_alone:
     "Eén los apparaat krijgt geen eigen onderwerp. Het blijft in zijn kamer, en op de startpagina staat wanneer het je nodig heeft.",
   found_nothing:
@@ -579,7 +622,7 @@ export const nl: Locale = {
     "Is dit een huishoudelijke machine, zoals een wasmachine? Het kan ook een printer of een computer zijn.",
   found_by_user: "Door jou weggelaten",
   found_default_list:
-    "Home Assistant maakt deze lijst zelf aan. Die verschijnt onder Vandaag zodra er een agenda of een andere lijst is.",
+    "Home Assistant maakt deze lijst zelf aan. Die verschijnt onder {today} zodra er een agenda of een andere lijst is.",
   found_today_gone: "Je dashboard heeft geen kaart voor vandaag meer",
   found_too_many:
     "Deze dienst heeft er meer dan {count}, en alleen de eerste {count} worden getoond",
@@ -756,7 +799,8 @@ export const nl: Locale = {
     "heeft items nodig zoals light.hall_switch: light.hall_lamp, of false in plaats van de lamp",
   config_light_pair_twice: "bevat een lamp die al in een ander item staat",
   config_hints: "heeft een item leave_out nodig",
-  config_topic: "mag alleen today, household, development, technology en security bevatten",
+  config_topic:
+    "mag alleen today, household, activity, development, technology en security bevatten",
   config_bar: "heeft items nodig zoals hide of order",
   config_paths: "moet een lijst met paden zijn, zoals topic-today",
   config_text: "heeft een tekst nodig",

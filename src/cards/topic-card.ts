@@ -4,8 +4,8 @@ import { requireOption } from "../core/card-options";
 import { tileFor } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
-import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
+import { nameOfPage } from "../core/page-names";
 import { modeOf, styleOf } from "../core/tokens";
 import { unsureOpenings } from "../core/topics/security";
 import { hasHints, watchedForHints } from "../core/topics/hints";
@@ -105,7 +105,7 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     const { hass } = this;
     const tile = hass && this.tile(hass);
     if (!tile) return nothing;
-    const { name, icon } = TOPIC_LOOKS[tile.topic];
+    const { icon } = TOPIC_LOOKS[tile.topic];
     const now = new Date();
     const { figure, line, isWarning, isQuiet } = summaryOf(
       hass,
@@ -122,7 +122,7 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
       ${this.pageButton(
         TOPIC_PATHS[tile.topic],
-        html`<span class="name">${t(hass, name)}</span>
+        html`<span class="name">${nameOfPage(hass, this.dashboard, tile.topic)}</span>
           <span class="figure">${figure}</span>
           <span class="label">${line}</span>`,
       )}
