@@ -141,8 +141,12 @@ describe("a switch asks before it is switched on", () => {
     "garage_door",
     "gate",
     "open",
+    "valve",
+    "shutoff_valve",
+    "valve_controller",
     "generator_manual_start",
     "dcgenset_start",
+    "dcgenset_enable_remote_start_mode",
   ])("when it is %s, and never before it is switched off", (key) => {
     expect(asks({ key })).toBe(true);
     expect(asks({ key }, "unknown")).toBe(true);
@@ -171,5 +175,81 @@ describe("a switch asks before it is switched on", () => {
       expect(asks({ id: `switch.${id}` })).toBe(true);
     expect(asks({ id: "switch.garage" })).toBe(false);
     expect(asks({ id: "switch.garage_door_lamp" })).toBe(false);
+  });
+});
+
+describe("a valve that is a switch or a list", () => {
+  const asks = (id: string, more: Partial<FixtureEntity> = {}): boolean[] => {
+    const both = ["switch", "select"].map((domain) => `${domain}.${id}`);
+    const hass = fixtureHass(
+      {},
+      both.map((it) => ({ id: it, state: "off", ...more })),
+    );
+    return [asksToSwitchOn(hass, hass.states[both[0]!]!), asksToChoose(hass, both[1]!, "open")];
+  };
+
+  it.each([
+    ...["water_valve", "valve_2", "valve_garden", "valve_heating", "protection_valve"],
+    ...["hauptventil", "ventil_garten", "garden_valves"],
+    ...["valve1", "ventil_2", "watervalve", "valve_north_block", "valve_at_the_clock"],
+    ...["absperrhahn", "haupthahn_keller", "water_shutoff"],
+    ...["wasserabsperrung", "ventilsteuerung", "gas_valve_unit_2"],
+  ])("asks before it opens: %s", (id) => {
+    expect(asks(id)).toEqual([true, true]);
+    expect(asks("thing", { key: id })).toEqual([true, true]);
+  });
+
+  it("is told by its id where the key only says what flows", () =>
+    expect(asks("protection_valve_cold", { key: "supply" })).toEqual([true, true]));
+
+  it("is told by a key that only says water, which is its supply", () =>
+    expect(asks("hub_water_supply", { key: "water" })).toEqual([true, false]));
+
+  it("is told by its key whatever its id says, which anybody can change", () => {
+    for (const id of ["garden_schedule", "garden_lights", "rainmachine_1"])
+      expect(asks(id, { key: "valve" })).toEqual([true, true]);
+  });
+
+  it("opens with every option of its list that does not close it", () => {
+    const options = ["zu", "50 %", "Auf", "Schließen", "0%", "halb geschlossen"];
+    const hass = fixtureHass({}, [{ id: "select.ventil", attributes: { options } }]);
+    expect(options.filter((option) => asksToChoose(hass, "select.ventil", option))).toEqual([
+      "50 %",
+      "Auf",
+      "halb geschlossen",
+    ]);
+    const other = { id: "select.ventil_sensor", attributes: { options: ["intern", "extern"] } };
+    expect(asksToChoose(fixtureHass({}, [other]), other.id, "extern")).toBe(false);
+  });
+
+  it("asks also as a part of a group", () => {
+    const group = (...entity_id: string[]): boolean => {
+      const all = [{ id: "switch.garden", attributes: { entity_id } }, { id: "switch.valve" }];
+      return asksToSwitchOn(fixtureHass({}, all), { entity_id: "switch.garden", state: "off" });
+    };
+    expect(group("switch.pump", "switch.valve")).toBe(true);
+    expect(group("switch.pump", "switch.garden")).toBe(false);
+  });
+
+  it.each([
+    ...["valve_garden_schedule", "radiator_valve_away_mode", "radiator_valve_frost_protection"],
+    ...["valve_window_detection", "valve_type", "valve_mode", "ventil_kindersicherung"],
+  ])("does not ask for %s", (id) => {
+    expect(asks(id)).toEqual([false, false]);
+    // The device is called after its valve, and only the key names the setting.
+    expect(asks("radiator_valve", { key: id })).toEqual([false, false]);
+  });
+
+  it.each(["valve_child_lock", "valve_1_child_lock", "valve_auto_lock"])(
+    "does not ask before %s is switched on",
+    (id) => expect(asks(id)[0]).toBe(false),
+  );
+
+  it("is not meant by ventilation", () => expect(asks("ventilation")).toEqual([false, false]));
+
+  it("closes at once", () => {
+    const hass = fixtureHass({}, [{ id: "switch.valve", state: "on" }, { id: "select.valve" }]);
+    expect(asksToSwitchOn(hass, hass.states["switch.valve"]!)).toBe(false);
+    expect(asksToChoose(hass, "select.valve", "closed")).toBe(false);
   });
 });
