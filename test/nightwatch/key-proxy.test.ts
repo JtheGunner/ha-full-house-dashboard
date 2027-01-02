@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { createServer, type Server, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
+import { connect, type AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keyProxy } from "../../scripts/nightwatch/key-proxy";
-import { unknownIn } from "../../scripts/nightwatch/key-proxy-request";
+import { readRequest, Refused } from "../../scripts/nightwatch/key-proxy-request";
 
 const KEY = "sk-ant-made-up-0123456789";
 const WORD = "a-word-for-this-run-alone";
@@ -28,6 +28,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("the proxy that has the key", () => {
   let servers: Server[];
   let received: { url?: string; key?: string | string[]; cookie?: string }[];
+  let bodies: string[];
   let reply: (response: ServerResponse) => void;
   const replyWith =
     (text: string, status = 200) =>
@@ -45,7 +46,12 @@ describe("the proxy that has the key", () => {
       createServer((request, response) => {
         const { url, headers } = request;
         received.push({ url, key: headers["x-api-key"], cookie: headers.cookie });
-        request.resume().on("end", () => reply(response));
+        let body = "";
+        request.setEncoding("utf8").on("data", (part: string) => (body += part));
+        request.on("end", () => {
+          bodies.push(body);
+          reply(response);
+        });
       }),
     );
     return start(keyProxy({ key: KEY, word: WORD, dollars, api }));
@@ -57,7 +63,13 @@ describe("the proxy that has the key", () => {
   ): Promise<Response> =>
     fetch(proxy + path, {
       method: "POST",
-      headers: { "x-api-key": WORD, cookie: "c=d", ...headers },
+      headers: {
+        "x-api-key": WORD,
+        "anthropic-version": "2023-06-01",
+        "anthropic-beta": "effort-2025-11-24",
+        cookie: "c=d",
+        ...headers,
+      },
       body: JSON.stringify(body),
     });
   const spentAt = async (proxy: string): Promise<number> => {
@@ -68,6 +80,7 @@ describe("the proxy that has the key", () => {
   beforeEach(() => {
     servers = [];
     received = [];
+    bodies = [];
     reply = replyWith(inEvents(EVENTS));
   });
   afterEach(() => {
@@ -91,7 +104,9 @@ describe("the proxy that has the key", () => {
   it("counts an answer that comes at once, and what is kept for longer", async () => {
     const written = { cache_creation_input_tokens: 300_000 };
     const usage = { ...written, cache_creation: { ephemeral_1h_input_tokens: 100_000 } };
-    reply = replyWith(JSON.stringify({ type: "message", usage: { ...usage, output_tokens: 0 } }));
+    reply = replyWith(
+      JSON.stringify({ type: "message", usage: { ...usage, input_tokens: 0, output_tokens: 0 } }),
+    );
     const proxy = await startProxy();
     await (await send(proxy)).text();
     expect(await spentAt(proxy)).toBeCloseTo(0.2 * 4 * 1.25 + 0.1 * 4 * 2);
@@ -221,16 +236,25 @@ describe("the proxy that has the key", () => {
   });
 
   it.each([
-    ["another address of the API", {}, "/v1/files"],
-    ["a batch", {}, "/v1/messages/batches"],
-    ["another computer", {}, "/v1/messages@example.com"],
-    ["a model without a known price", { model: "claude-new" }, undefined],
-    ["a request without an end", { max_tokens: undefined }, undefined],
-    ["an answer that is too long", { max_tokens: 128_000 }, undefined],
-    ["a field that it does not know", { mcp_servers: [] }, undefined],
-  ])("turns down %s", async (_, change, path) => {
+    ["a model without a known price", { model: "claude-new" }],
+    ["a request without an end", { max_tokens: undefined }],
+    ["an answer that is too long", { max_tokens: 128_000 }],
+    ["a field that it does not know", { mcp_servers: [] }],
+  ])("turns down %s", async (_, change) => {
     const proxy = await startProxy();
-    expect((await send(proxy, { ...REQUEST, ...change }, { path })).status).toBe(403);
+    expect((await send(proxy, { ...REQUEST, ...change })).status).toBe(400);
+    expect(received).toEqual([]);
+  });
+
+  it.each([
+    "/v1/files",
+    "/v1/messages/batches",
+    "/v1/messages@example.com",
+    "/v1/messages?beta=true&x=1",
+    "/v1/messages?beta=true%0d%0ax",
+  ])("turns down the address %s", async (path) => {
+    const proxy = await startProxy();
+    expect((await send(proxy, REQUEST, { path })).status).toBe(403);
     expect(received).toEqual([]);
   });
 
@@ -238,7 +262,154 @@ describe("the proxy that has the key", () => {
     const proxy = await startProxy();
     await send(proxy, { ...REQUEST, "fetch\n::x": "https://example.com/secret" });
     const shown = vi.mocked(console.log).mock.calls.flat().join("\n");
-    expect(shown).toBe("403: Not let through: request.fetch???x");
+    expect(shown).toBe("400: Not let through: request.fetch???x");
+  });
+
+  describe("goes on and sends nothing after", () => {
+    const start = (size: number | string, more = ""): string =>
+      `POST /v1/messages HTTP/1.1\r\nhost: a\r\nx-api-key: ${WORD}\r\nanthropic-version: 2023-06-01\r\n${more}content-length: ${size}\r\n\r\n`;
+    const inParts = "transfer-encoding: chunked\r\n";
+    const headWith = (more: string): string => start(0, more).replace("content-length: 0\r\n", "");
+    /** Sends bytes as they are. Hangs up when told to, and gives back what came until the end. */
+    const sendRaw = (proxy: string, bytes: string | Buffer, hangsUp = false): Promise<string> =>
+      new Promise((resolve) => {
+        const socket = connect(Number(new URL(proxy).port), "127.0.0.1");
+        let answer = "";
+        socket.on("data", (part) => (answer += part.toString()));
+        socket.on("error", () => undefined).on("close", () => resolve(answer));
+        socket.write(bytes, () => void (hangsUp && setTimeout(() => socket.destroy(), 20)));
+      });
+    const bodyOf = (text: string | Buffer): Buffer =>
+      Buffer.concat([Buffer.from(start(Buffer.byteLength(text))), Buffer.from(text)]);
+    const deep = "[".repeat(200_000) + "]".repeat(200_000);
+
+    it.each<[string, string | Buffer, boolean?]>([
+      ["something that is not JSON", bodyOf('{"model":')],
+      ["nothing at all", bodyOf("")],
+      ["null", bodyOf("null")],
+      ["a number", bodyOf("1")],
+      ["bytes that are no text", bodyOf(Buffer.from([0x7b, 0xff, 0xfe, 0x7d]))],
+      ["a list in a list without an end", bodyOf(`{"messages":${deep}}`)],
+      [
+        "a picture without data",
+        bodyOf(
+          JSON.stringify({
+            ...REQUEST,
+            messages: [
+              {
+                role: "user",
+                content: [{ type: "image", source: { type: "base64", media_type: "image/png" } }],
+              },
+            ],
+          }),
+        ),
+      ],
+      [
+        "a picture without a source",
+        bodyOf(
+          JSON.stringify({
+            ...REQUEST,
+            messages: [{ role: "user", content: [{ type: "image" }] }],
+          }),
+        ),
+      ],
+      ["messages that are null", bodyOf(JSON.stringify({ ...REQUEST, messages: [null] }))],
+      [
+        "a prototype",
+        bodyOf('{"__proto__":{"model":"claude-opus-5-6"},"max_tokens":1,"messages":[]}'),
+      ],
+      ["a request that is cut off", `${start(1000)}{"model"`, true],
+      ["a part that is cut off", `${headWith(inParts)}ff\r\n{"model"`, true],
+      ["a part without a size", `${headWith(inParts)}zz\r\n{}\r\n`],
+      ["a length that is none", `${start("-5")}{}`],
+      ["a length and parts at once", `${start(2, inParts)}0\r\n\r\n`],
+      ["something that is not HTTP", "hello\r\n\r\n"],
+      ["a way through to another computer", `CONNECT example.com:443 HTTP/1.1\r\nhost: a\r\n\r\n`],
+    ])("%s", async (_, bytes, hangsUp) => {
+      const proxy = await startProxy();
+      const answer = await sendRaw(proxy, bytes, hangsUp);
+      expect(answer).not.toMatch(/^HTTP\/1\.1 2/);
+      expect(received).toEqual([]);
+      expect(await spentAt(proxy)).toBe(0);
+      expect((await send(proxy)).status).toBe(200);
+    });
+
+    it("more bytes than it takes", async () => {
+      const proxy = await startProxy();
+      const part = Buffer.alloc(33 * 1024 * 1024, "a");
+      await sendRaw(proxy, Buffer.concat([Buffer.from(start(part.length)), part]));
+      expect(received).toEqual([]);
+      expect((await send(proxy)).status).toBe(200);
+    });
+
+    it("a request that does not arrive in time", () => {
+      const proxy = keyProxy({ key: KEY, word: WORD, dollars: 1 });
+      expect(proxy.requestTimeout).toBeGreaterThan(0);
+      expect(proxy.requestTimeout).toBeLessThanOrEqual(30_000);
+      expect(proxy.maxConnections).toBeLessThanOrEqual(20);
+    });
+
+    it("a second request without the word behind the first", async () => {
+      const proxy = await startProxy();
+      const second = bodyOf(JSON.stringify(REQUEST)).toString().replace(WORD, "none");
+      await sendRaw(proxy, bodyOf("{}") + second);
+      expect(received).toEqual([]);
+    });
+
+    it("a schema in a schema without an end", async () => {
+      const proxy = await startProxy();
+      const tools = [{ name: "a", input_schema: ["DEEP"] }];
+      const text = JSON.stringify({ ...REQUEST, tools }).replace('"DEEP"', deep);
+      const headers = { "x-api-key": WORD, "anthropic-version": "2023-06-01" };
+      await fetch(`${proxy}/v1/messages`, { method: "POST", headers, body: text });
+      expect((await send(proxy)).status).toBe(200);
+    });
+  });
+
+  it("counts to the end when whoever asked has gone", async () => {
+    let waiting: ServerResponse | undefined;
+    reply = (response) => {
+      waiting = response;
+      response.write(inEvents(EVENTS.slice(0, 1)));
+    };
+    const proxy = await startProxy();
+    const controller = new AbortController();
+    const response = await fetch(`${proxy}/v1/messages`, {
+      method: "POST",
+      headers: { "x-api-key": WORD, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify(REQUEST),
+      signal: controller.signal,
+    });
+    expect(response.status).toBe(200);
+    controller.abort();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    waiting!.end(inEvents(EVENTS.slice(1)));
+    await vi.waitFor(async () => expect(await spentAt(proxy)).toBeCloseTo(0.8));
+  });
+
+  it.each<[string, unknown]>([
+    ["less than nothing", -1_000_000],
+    ["a text", "1"],
+    ["nothing", null],
+    ["a number without an end", "1e999"],
+  ])("does not take %s for what an answer cost", async (_, output_tokens) => {
+    const text = JSON.stringify({ type: "message", usage: { input_tokens: 0, output_tokens } });
+    reply = replyWith(text.replace('"1e999"', "1e999"));
+    const proxy = await startProxy();
+    await (await send(proxy)).text();
+    expect(await spentAt(proxy)).toBeGreaterThanOrEqual(0.02);
+  });
+
+  it("sends on what it has read, and not what it was sent", async () => {
+    const proxy = await startProxy();
+    const twice = `{"max_tokens":128000,"max_tokens":1000, "model":"claude-new","model":"claude-opus-5-6","messages":[]}`;
+    const response = await fetch(`${proxy}/v1/messages`, {
+      method: "POST",
+      headers: { "x-api-key": WORD, "anthropic-version": "2023-06-01" },
+      body: twice,
+    });
+    await response.text();
+    expect(bodies).toEqual(['{"max_tokens":1000,"model":"claude-opus-5-6","messages":[]}']);
   });
 
   it("does not start without a key, a word or a limit", () => {
@@ -249,6 +420,15 @@ describe("the proxy that has the key", () => {
 });
 
 describe("what a request may hold", () => {
+  const unknownIn = (request: unknown, betas?: string): string | undefined => {
+    try {
+      readRequest(Buffer.from(JSON.stringify(request)), betas);
+      return undefined;
+    } catch (error) {
+      expect(error).toBeInstanceOf(Refused);
+      return (error as Error).message;
+    }
+  };
   const text = { type: "text", text: "a", cache_control: { type: "ephemeral", ttl: "1h" } };
   const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "a" } };
   const result = (content: unknown): object => ({
@@ -277,7 +457,11 @@ describe("what a request may hold", () => {
       context_management: { edits: [{ type: "clear_thinking_20251015", keep: "all" }] },
       output_config: { effort: "high" },
     };
-    expect(unknownIn(request, "effort-2025-11-24,claude-code-20250219")).toBeUndefined();
+    const betas = "effort-2025-11-24,claude-code-20250219";
+    const read = readRequest(Buffer.from(JSON.stringify(request)), betas);
+    expect(read).toMatchObject({ betas, longest: 1000, isForAnHour: true, images: [1, 1] });
+    // Nothing is added, lost or put in another order, or what the API has kept would not be found.
+    expect(read.body).toBe(JSON.stringify(request));
   });
 
   it.each<[string, object, string]>([
@@ -297,11 +481,15 @@ describe("what a request may hold", () => {
     ],
     ["an address as an object", requestWith([{ type: "text", text: { url: "a" } }]), ".text"],
     ["an address for the system", { ...REQUEST, system: [fromAddress("image")] }, "system[]"],
-    ["a tool at the API", { ...REQUEST, tools: [{ type: "web_fetch_20260318" }] }, "tools[].type"],
+    [
+      "a tool at the API",
+      { ...REQUEST, tools: [{ type: "web_fetch_20260318", name: "a", input_schema: {} }] },
+      "tools[].type",
+    ],
     ["a summary at the API", { ...REQUEST, context_management: { edits: [{ type: "x" }] } }, "<x>"],
     ["a name that every object has", { ...REQUEST, constructor: 1 }, "constructor"],
     ["a list", [], "request"],
-    ["without messages", { model: "a" }, "without messages"],
+    ["without messages", { model: "a", max_tokens: 1 }, "without messages"],
     [
       "a picture without text for data",
       requestWith([{ ...image, source: { ...image.source, data: 1 } }]),
