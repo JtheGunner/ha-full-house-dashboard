@@ -29,6 +29,8 @@ export const SAME_BREAK_MS = 60 * 24 * 60 * 60_000;
 const monthOf = (at: string): string => at.slice(0, 7);
 
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+/** As `marksOf` makes them. */
+const MARK = /^[0-9a-f]{16}$/;
 const AHEAD_MS = 60 * 60_000;
 
 /** Reads a record and throws when a line is not understood: it might have cost something. */
@@ -45,7 +47,7 @@ export function readRecord(text: string, now = new Date()): Entry[] {
       dollars! >= 0 &&
       Array.isArray(marks) &&
       marks.length > 0 &&
-      marks.every((mark) => typeof mark === "string" && mark);
+      marks.every((mark) => typeof mark === "string" && MARK.test(mark));
     if (!isKnown) throw new Error(`Line ${index + 1} is no record of a run`);
     return { id: id!, at: at!, dollars: dollars!, what: what!, marks: marks! };
   });

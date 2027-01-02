@@ -121,6 +121,30 @@ describe("the proxy that has the key", () => {
     expect(received).toEqual([]);
   });
 
+  it("lets nothing through once it is closed, and then says what was spent at most", async () => {
+    let end = (): void => undefined;
+    const isHeld = new Promise<void>((resolve) => (end = resolve));
+    const proxy = await startProxy();
+    await (await send(proxy)).text();
+    const usual = reply;
+    reply = (...all) => void isHeld.then(() => usual(...all));
+    const underway = send(proxy);
+    await vi.waitFor(() => expect(received).toHaveLength(2));
+
+    const close = (headers: Record<string, string>): Promise<Response> =>
+      fetch(`${proxy}/close`, { method: "POST", headers });
+    expect((await close({ "x-api-key": "none" })).status).toBe(401);
+    const { dollars } = (await (await close({ "x-api-key": WORD })).json()) as { dollars: number };
+    expect(dollars).toBeGreaterThan(0.8);
+    const late = await send(proxy);
+    expect(late.status).toBe(403);
+    expect(await late.text()).toContain("has ended");
+    expect(received).toHaveLength(2);
+    end();
+    await (await underway).text();
+    expect(await spentAt(proxy)).toBeLessThanOrEqual(1.6001);
+  });
+
   it("lets nothing through that could exceed the limit", async () => {
     const proxy = await startProxy(0.81);
     await (await send(proxy)).text();

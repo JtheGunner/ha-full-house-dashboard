@@ -46,7 +46,7 @@ export function takeFrom({
 }: {
   from: Places;
   to: Places;
-  /** Dollars, as the proxy says. */
+  /** Dollars, as the proxy says once it lets nothing through any more. */
   spent: number;
   marks: string[];
   now?: Date;
@@ -61,7 +61,8 @@ export function takeFrom({
       id === added[0]!.id &&
       !known.has(id) &&
       now.getTime() - Date.parse(at) < LONGEST_MS &&
-      own.join() === marks.join(),
+      own.length === marks.length &&
+      own.every((mark, index) => mark === marks[index]),
   );
   if (!isOwn) throw new Error("The record of the costs is not about this run alone");
   if ((added.at(-1)?.dollars ?? 0) + CENT < spent)

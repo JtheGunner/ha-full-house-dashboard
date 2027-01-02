@@ -18,10 +18,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { takeFrom } from "../../scripts/nightwatch/take";
 
 const now = new Date("2027-02-10T04:00:00Z");
-const MARKS = ["a", "b"];
+const MARKS = ["a".repeat(16), "b".repeat(16)];
 const line = (change: object = {}): string =>
   `${JSON.stringify({ id: "new", at: "2027-02-10T03:30:00.000Z", dollars: 2, what: "x", marks: MARKS, ...change })}\n`;
-const EARLIER = line({ id: "old", at: "2027-02-03T04:00:00.000Z", dollars: 1, marks: ["c"] });
+const EARLIER = line({
+  id: "old",
+  at: "2027-02-03T04:00:00.000Z",
+  dollars: 1,
+  marks: ["c".repeat(16)],
+});
 
 describe("what is taken from the user that Claude works as", () => {
   let root: string;
@@ -66,7 +71,10 @@ describe("what is taken from the user that Claude works as", () => {
     ["forgets what was before", line()],
     ["changes what was before", EARLIER.replace('"dollars":1', '"dollars":0') + line()],
     ["changes what was before afterwards", EARLIER + line({ id: "old", dollars: 2 })],
-    ["is about another break", EARLIER + line({ marks: ["z"] })],
+    ["is about another break", EARLIER + line({ marks: ["d".repeat(16)] })],
+    ["is about a part of the break", EARLIER + line({ marks: MARKS.slice(0, 1) })],
+    ["is about more than the break", EARLIER + line({ marks: [...MARKS, ...MARKS] })],
+    ["has one mark that is made of all", EARLIER + line({ marks: [MARKS.join()] })],
     ["is of another month", EARLIER + line({ at: "2027-01-10T03:30:00.000Z" })],
     ["names two runs", EARLIER + line() + line({ id: "other" })],
     ["is not understood", `${EARLIER}{}\n`],

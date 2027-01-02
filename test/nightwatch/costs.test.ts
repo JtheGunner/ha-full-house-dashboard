@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { costsSoFar, type CostOptions } from "../../scripts/nightwatch/costs";
 
 const now = new Date("2027-02-10T04:00:00Z");
-const LINE = `${JSON.stringify({ id: "a", at: "2027-02-03T04:00:00.000Z", dollars: 1.5, what: "x", marks: ["a"] })}\n`;
+const LINE = `${JSON.stringify({ id: "a", at: "2027-02-03T04:00:00.000Z", dollars: 1.5, what: "x", marks: ["0123456789abcdef"] })}\n`;
 
 interface Night {
   id: number;

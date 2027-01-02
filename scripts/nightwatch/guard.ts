@@ -182,7 +182,7 @@ function compareScopes(
 }
 
 const moduleNames = (origins: Origin[]): string =>
-  [...new Set(origins.map(({ name, module }) => `${name} ${module}`))].sort().join();
+  JSON.stringify([...new Set(origins.map(({ name, module }) => `${name} ${module}`))].sort());
 
 function reviewTests(changes: ChangedFile[], runners: RegExp[]): Review {
   const rejections: string[] = [];

@@ -144,9 +144,19 @@ describe("the jobs of the night watch on GitHub", () => {
 
   it("let Claude work as a user of its own, which has no rights beside that", () => {
     const work = stepWith("stage.ts propose");
-    expect(work).toMatch(/sudo --user=night-watch-claude /);
+    for (const part of [
+      "systemd-run --unit=night-watch-claude --uid=night-watch-claude",
+      ...["--pipe", "--wait", "--property=KillMode=control-group"],
+      "--property=NoNewPrivileges=yes",
+    ])
+      expect(work).toContain(part);
+    // Everybody may look up what a unit gets as an argument or a variable.
+    expect(work).not.toMatch(
+      /--setenv=NIGHT_WATCH_PROXY_WORD|systemd-run[^]*\$NIGHT_WATCH_PROXY_WORD/,
+    );
     expect(text).not.toMatch(/sudoers|usermod|--groups|-aG/);
-    const setup = stepWith("useradd --create-home");
+    // A system user gets no numbers of other users, under which its programs could run as well.
+    const setup = stepWith("useradd --system --create-home");
     expect(setup).toContain('chmod 700 "$HOME"');
     expect(setup).toMatch(/find \/ -xdev .*-perm -0002 .*chmod o-w/);
   });
@@ -166,8 +176,9 @@ describe("the jobs of the night watch on GitHub", () => {
       expect(step).not.toMatch(/(?<!night-watch\/)\bnode scripts/);
     }
     // Nothing that Claude started may still run then.
-    expect(later[0]).toMatch(/chage --expiredate 0 night-watch-claude\n[^]*pkill /);
-    expect(later[0]).toMatch(/pkill .*--uid night-watch-claude[^]*stage\.ts take/);
+    expect(later[0]).toMatch(
+      /chage --expiredate 0 [^]*systemctl kill .*--signal=KILL [^]*systemctl stop [^]*cgroup[^]*pgrep [^]*exit 1[^]*stage\.ts take/,
+    );
     expect(later[1]).toContain("steps.take.outcome == 'success'");
   });
 

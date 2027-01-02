@@ -202,11 +202,11 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
   async take(root) {
     const { takeFrom } = await import("./take.ts");
     const { marksOf } = await import("./budget.ts");
-    const { spentAt } = await import("./claude.ts");
+    const { closeProxy } = await import("./claude.ts");
     const { claude, proposal, costs } = foldersIn(root);
     takeFrom({
       ...{ from: claude, to: { proposal, costs } },
-      spent: await spentAt(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD")),
+      spent: await closeProxy(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD")),
       marks: marksOf(findingIn(root)),
     });
   },

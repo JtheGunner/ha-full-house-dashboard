@@ -139,7 +139,8 @@ jobs:
           git archive HEAD scripts package.json | sudo tar --extract --no-same-owner --directory=/usr/lib/night-watch
       - name: Give Claude a user of its own
         run: |
-          sudo useradd --create-home --shell /usr/sbin/nologin night-watch-claude
+          # A system user: it gets no numbers of other users, under which its programs could run as well.
+          sudo useradd --system --create-home --shell /usr/sbin/nologin night-watch-claude
           sudo cp --recursive . /home/night-watch-claude/repository
           sudo chown --recursive night-watch-claude: /home/night-watch-claude
           sudo install --directory --owner=night-watch-claude "$FOLDER/claude"
@@ -173,11 +174,20 @@ jobs:
         run: |
           repository=/home/night-watch-claude/repository
           claude=$repository/scripts/nightwatch/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64
-          # shellcheck disable=SC2024
-          sudo --user=night-watch-claude --set-home \
-            --preserve-env=NIGHT_WATCH_PROXY,NIGHT_WATCH_PROXY_WORD,WATCH_SEAL \
-            env --chdir="$repository" "PATH=$claude:$PATH" \
-            node scripts/nightwatch/stage.ts propose "$FOLDER" > "$FOLDER/propose.log" 2>&1
+          # In a group of its own, so that all of it can be ended, and without a way to other rights. The word
+          # goes through a pipe: everybody may look up the variables of such a unit.
+          # shellcheck disable=SC2016,SC2024
+          printf '%s\n' "$NIGHT_WATCH_PROXY_WORD" |
+            sudo systemd-run --unit=night-watch-claude --uid=night-watch-claude --gid=night-watch-claude \
+              --pipe --wait --collect --quiet \
+              --property=KillMode=control-group --property=TimeoutStopSec=10 \
+              --property=NoNewPrivileges=yes \
+              --working-directory="$repository" --setenv=HOME=/home/night-watch-claude \
+              --setenv="PATH=$claude:$PATH" --setenv="NIGHT_WATCH_PROXY=$NIGHT_WATCH_PROXY" \
+              --setenv="WATCH_SEAL=$WATCH_SEAL" \
+              bash -c 'read -r NIGHT_WATCH_PROXY_WORD && export NIGHT_WATCH_PROXY_WORD &&
+                exec node scripts/nightwatch/stage.ts propose "$1" < /dev/null' - "$FOLDER" \
+              > "$FOLDER/propose.log" 2>&1
         env:
           NIGHT_WATCH_PROXY: http://127.0.0.1:8787
           NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
@@ -189,10 +199,18 @@ jobs:
         run: |
           # Nor can it plan anything for later.
           sudo chage --expiredate 0 night-watch-claude
-          while pgrep --uid night-watch-claude > /dev/null; do
-            sudo pkill --signal KILL --uid night-watch-claude || true
-            sleep 1
-          done
+          # The whole group, whatever user a program in it says that it is.
+          unit=night-watch-claude.service
+          sudo systemctl kill --signal=KILL "$unit" 2> /dev/null || true
+          sudo systemctl stop "$unit" 2> /dev/null || true
+          is_left() {
+            [ -e "/sys/fs/cgroup/system.slice/$unit" ] || pgrep --uid night-watch-claude > /dev/null
+          }
+          for _ in 1 2 3 4 5; do is_left || break; sleep 1; done
+          if is_left; then
+            echo "::error::Something that Claude has started still runs. Nothing is taken."
+            exit 1
+          fi
           /usr/lib/night-watch/node /usr/lib/night-watch/scripts/nightwatch/stage.ts take "$FOLDER"
         env:
           NIGHT_WATCH_PROXY: http://127.0.0.1:8787

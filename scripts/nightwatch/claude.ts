@@ -142,11 +142,21 @@ function readDescription(value: unknown): Answer["description"] {
 }
 
 /** What all requests through the proxy have cost. When it does not say so, the run is not trusted. */
-export async function spentAt(proxy: string, word: string): Promise<number> {
-  const answer = await fetch(`${proxy}/spent`, { headers: { "x-api-key": word } });
+async function dollarsIn(answer: Response): Promise<number> {
   const { dollars } = (await answer.json()) as { dollars?: unknown };
   if (typeof dollars !== "number") throw new Error("The proxy does not say what was spent");
   return dollars;
+}
+
+/** Ends what the proxy lets through, and says what was spent at most. Nothing can be added after that. */
+export async function closeProxy(proxy: string, word: string): Promise<number> {
+  const answer = await fetch(`${proxy}/close`, { method: "POST", headers: { "x-api-key": word } });
+  return dollarsIn(answer);
+}
+
+async function spentAt(proxy: string, word: string): Promise<number> {
+  const answer = await fetch(`${proxy}/spent`, { headers: { "x-api-key": word } });
+  return dollarsIn(answer);
 }
 
 /** Lets Claude Code work on its own. Its answer says what it cost; what it did is checked elsewhere. */
