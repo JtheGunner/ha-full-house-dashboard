@@ -89,7 +89,7 @@ describe("the lines of fields", () => {
   });
 
   it("list each source of a clear field without a question", () => {
-    expect(others([...WATCH, ...SERVER])).toEqual([
+    expect(others([...WATCH, ...SERVER], { show_to_everyone: true })).toEqual([
       "shown: Server farm | Technology · Recognised by its values [leave_out]",
     ]);
   });
@@ -99,6 +99,22 @@ describe("the lines of fields", () => {
     const CODE = many(3, (index) => repository(`repo_${index}`));
     const placed = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
       at(entities, topics).lines.map(({ place, text }) => `${place}: ${text}`);
+
+    it("tell others nothing about pages that only administrators can open", () => {
+      const seen = (topics?: TopicsConfig): string[] =>
+        pageOf(homeOf([...CODE, ...SPEED, ...SERVER]), configOf(topics)).lines.map(
+          ({ name }) => name,
+        );
+      const hidden: TopicsConfig = { hide: ["development", "technology"] };
+      const left: TopicsConfig = {
+        fields: { development: "leave_out", technology: "leave_out" },
+      };
+      for (const topics of [undefined, hidden, left]) {
+        expect(seen(topics)).toEqual([]);
+        expect(seen({ ...topics, show_to_everyone: true })).not.toEqual([]);
+        expect(at([...CODE, ...SPEED, ...SERVER], topics).lines).not.toEqual([]);
+      }
+    });
 
     it("are on their page, and say how they came there", () => {
       expect(placed([...CODE, ...SERVER])).toEqual([
@@ -298,7 +314,10 @@ describe("names of private devices for others", () => {
     const activity: TopicsConfig = { fields: { activity: "leave_out" } };
     expect(admins(WATCH, activity).join()).toContain("Activity · Watch");
     expect(others(WATCH, activity)).toEqual([]);
-    const technology: TopicsConfig = { fields: { technology: "leave_out" } };
+    const technology: TopicsConfig = {
+      fields: { technology: "leave_out" },
+      show_to_everyone: true,
+    };
     expect(others(BAND, technology)).toEqual([]);
     expect(admins([...BAND, ...PLAIN], technology).join()).toContain("Technology · Band, Shelf");
     expect(others([...BAND, ...PLAIN], technology)).toEqual([

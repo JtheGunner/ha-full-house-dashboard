@@ -93,6 +93,37 @@ describe.each(WHO)("for %s", (_, user, isAdmin, isSeen) => {
   });
 });
 
+describe.each(WHO)(
+  "the energy of a body that calls itself a battery, for %s",
+  (_, user, isAdmin) => {
+    const body = measured("watch", "body_battery", "5", { unit: "%", kind: "battery" });
+    const battery = measured("watch", "battery", "4", { unit: "%", kind: "battery" });
+    const seenWith = (...entities: FixtureEntity[]) => {
+      const hass = homeWith([...watch(), ...entities, ADA, BEN], { user, isAdmin });
+      return [undefined, OF_ADA].map((topics) => {
+        const { config, discovery } = discover(hass, topics);
+        const home = buildHome(hass, config);
+        const hints = hintsOf({ hass, home, config, discovery, now: NOW });
+        return { batteries: home.batteries, values: hints.map(({ value }) => value) };
+      });
+    };
+
+    it("is no low battery", () => {
+      for (const { batteries, values } of seenWith(body))
+        expect([batteries, values]).toEqual([[], []]);
+    });
+
+    it("does not hide the real battery of the watch", () => {
+      for (const entities of [
+        [body, battery],
+        [battery, body],
+      ])
+        for (const { batteries, values } of seenWith(...entities))
+          expect([batteries, values]).toEqual([[battery.id], ["4 %"]]);
+    });
+  },
+);
+
 it("the charging state of a watch stays what a low battery opens", () => {
   const battery = measured("watch", "battery", "4", { unit: "%", kind: "battery" });
   const charging: FixtureEntity = {

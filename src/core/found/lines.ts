@@ -13,6 +13,7 @@ import { isMe, isUnnamed } from "../discovery/personal";
 import { SHOWN_FROM, type Rated } from "../discovery/rating";
 import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameOfDevice, nameOnDevice } from "../names";
+import { isFieldTopic, maySeeFieldTopics } from "../topics/field-pages";
 import { roomName } from "../topics/security";
 import type { SourceChecks } from "../topics/presence";
 import type { HomeAssistant } from "../types";
@@ -119,7 +120,10 @@ export function foundIn(
       .filter((topic) => hidden.has(topic) && hasAny(discovery, topic))
       .map((topic) => hiddenLine(context, topic)),
     ...PAGE_FIELDS.filter(
-      (name) => hidden.has(name) && discovery.fields.fields.some((field) => field.name === name),
+      (name) =>
+        maySeeFieldTopics(hass, config) &&
+        hidden.has(name) &&
+        discovery.fields.fields.some((field) => field.name === name),
     ).map((name) => hiddenLine(context, name)),
     ...(discovery.layout.isActivityHidden && discovery.personal.length > 0
       ? [{ ...hiddenLine(context, "activity"), isPrivate: true }]
@@ -127,7 +131,11 @@ export function foundIn(
     ...withoutTopic(context),
     ...fieldLines(context),
   ];
-  const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
+  // Of a page that somebody cannot open, nothing is said either.
+  const isOfClosedPage = ({ place }: FoundLine): boolean =>
+    isFieldTopic(place) && !maySeeFieldTopics(hass, config);
+  const isVisible = (line: FoundLine): boolean => !isOfClosedPage(line) && isForUser(line);
+  const isForUser = ({ isPrivate, owner, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
     isMe(hass, owner) ||
     !(

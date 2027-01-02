@@ -1,10 +1,11 @@
-import { entityIdSet } from "../config";
+import { entityIdSet, PAGE_FIELDS } from "../config";
 import type { Field, Source } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { hasPageValues, type PersonalDevice } from "../discovery/personal";
 import { languageOf, t, type LocaleKey } from "../i18n";
 import type { PairableLights } from "../light-pairs";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
+import { maySeeFieldTopics } from "../topics/field-pages";
 import { roomName } from "../topics/security";
 import type { HomeAssistant } from "../types";
 import { alikeAmong, platformOf } from "./alike";
@@ -236,10 +237,12 @@ function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
   const { fields, leftOut } = discovery.fields;
   const text = t(hass, "found_by_user");
   const isAdmin = hass.user?.is_admin === true;
+  const isOfClosedPage = (name: FieldName): boolean =>
+    PAGE_FIELDS.some((field) => field === name) && !maySeeFieldTopics(hass, config);
   const shared = { group: "left_out", text, things: "found_field_sources", shared: text } as const;
   return [
     ...fields
-      .filter(({ name }) => config.topics?.fields?.[name] === "leave_out")
+      .filter(({ name }) => config.topics?.fields?.[name] === "leave_out" && !isOfClosedPage(name))
       .map(({ name, status, sources, isPrivate }): FoundLine => {
         // With a source by hand, only that one is known here, and it is not left out.
         const known = status === "left_out" ? sources : [];

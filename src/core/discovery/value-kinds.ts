@@ -124,6 +124,14 @@ export const isAboutPerson = (fact: Fact): boolean =>
   ["activity", "health"].includes(meaningOf(fact)?.field ?? "") ||
   speaksOfHealth(fact);
 
+/**
+ * Whether a fault or a battery, as its class calls it, is one of a person: a warning about the heart,
+ * or the energy that a watch counts for a body. Only the key says so.
+ */
+export const isOfPersonDespiteClass = (fact: Fact): boolean =>
+  ["problem", "battery"].includes(fact.deviceClass) &&
+  isAboutPerson({ ...fact, domain: "sensor", deviceClass: "", category: undefined });
+
 /** Whether it is what another field is about, such as the storage of a phone, also as a diagnostic. */
 export const isOfFieldOnly = (fact: Fact, name: FieldName): boolean =>
   !isAboutPerson(fact) && meaningOf({ ...fact, category: undefined })?.field === name;

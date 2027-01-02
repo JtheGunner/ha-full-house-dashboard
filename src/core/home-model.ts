@@ -7,7 +7,7 @@ import {
 } from "./config";
 import { BROWSERS } from "./discovery/integrations";
 import { factOf } from "./discovery/inventory";
-import { isDeviceOfPerson } from "./discovery/value-kinds";
+import { isDeviceOfPerson, isOfPersonDespiteClass } from "./discovery/value-kinds";
 import { languageOf } from "./i18n";
 import { activePairs, areaIdOf, partsOfLight, shownId, type LightPairs } from "./light-pairs";
 import { roomGroups, type DeviceGroup } from "./room-groups";
@@ -367,8 +367,11 @@ class HomeBuilder {
 
   private batteries(known: HassEntityRegistryEntry[]): string[] {
     const perDevice = new Map<string, string>();
-    for (const { entity_id: id, device_id: device } of known) {
+    for (const entry of known) {
+      const { entity_id: id, device_id: device } = entry;
       if (this.classOf(id) !== "battery") continue;
+      // The energy of a body is no battery that anybody could charge, and nobody else's business.
+      if (isOfPersonDespiteClass(factOf(this.hass, id, entry, undefined, 0))) continue;
       const key = device ?? id;
       if (!perDevice.has(key) || domainOf(id) === "sensor") perDevice.set(key, id);
     }
@@ -435,10 +438,19 @@ class HomeBuilder {
   }
 
   private isDeviceOfPerson(device: string): boolean {
-    const { owners, sources } = this.config.topics ?? {};
-    if (owners?.[device] || ["activity", "health"].includes(sources?.[device] ?? "")) return true;
+    const { owners, sources = {} } = this.config.topics ?? {};
+    const entry = this.hass.entities[device];
+    const entries = this.byDevice.get(device) ?? (entry ? [entry] : []);
+    // As everywhere, the choice about a device wins over the one about its integration.
+    const choices = Object.hasOwn(sources, device)
+      ? [sources[device]]
+      : entries.map(({ platform, entity_category }) =>
+          entity_category ? undefined : sources[platform ?? ""],
+        );
+    if (owners?.[device] || choices.some((choice) => choice === "activity" || choice === "health"))
+      return true;
     return isDeviceOfPerson(
-      (this.byDevice.get(device) ?? [])
+      entries
         .filter((entry) => this.hass.states[entry.entity_id])
         .map((entry, index) => factOf(this.hass, entry.entity_id, entry, undefined, index)),
     );

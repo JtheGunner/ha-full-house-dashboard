@@ -594,6 +594,17 @@ describe("everything else on a device of a person", () => {
       on("binary_sensor.scale_warning", { ...of("problem"), key: "sleep_apnea" }),
     ],
     ["sensor of a class of danger", on("sensor.scale_gas", of("gas"))],
+    [
+      "body battery with the class of a battery",
+      on("sensor.scale_energy", { ...of("battery"), key: "body_battery" }),
+    ],
+    [
+      "body battery among the diagnostics",
+      on("sensor.scale_energy", {
+        ...of("battery"),
+        ...{ key: "body_battery", category: "diagnostic" },
+      }),
+    ],
   ])("hides a %s from all but the owner", (_, entity) => {
     expect(isHidden(entity, "ben", OF_ADA)).toBe(true);
     expect(isHidden(entity, "ada", OF_ADA)).toBe(false);
@@ -605,6 +616,7 @@ describe("everything else on a device of a person", () => {
     ["position", on("device_tracker.scale")],
     ["battery", on("sensor.scale_battery", of("battery"))],
     ["low battery", on("binary_sensor.scale_battery", of("battery"))],
+    ["battery with a key", on("sensor.scale_cell", { ...of("battery"), key: "battery_level" })],
     ["charging", on("binary_sensor.scale_charging", of("battery_charging"))],
     ["state of charging", on("sensor.scale_state", of("enum", { options: ["charging", "full"] }))],
     [
