@@ -9,7 +9,26 @@ const ASKING_WORDS =
 
 /** What wakes the neighbours, starts an engine or ends what has been running for hours. */
 const STARTLING_WORDS =
-  /(^|_)(alarm|siren|panic|sos|emergency|smoke_test|honk|horn|engine|ignition|remote_start|remote_stop|cancel_and_drain)(_|$)|(^|_)(stop|cancel|abort)_(\w+_)?(job|print|printing|program|programme|cycle|cooking|cleaning|charging)(_|$)|(^|_)(job|print|program|programme|cycle)_(stop|cancel|abort)(_|$)/;
+  /(^|_)(alarm|siren|panic|sos|emergency|smoke_test|honk|horn|engine|ignition|remote_start|remote_stop|cancel_and_drain)(_|$)|(^|_)(stop|cancel|abort)_(\w+_)?(job|print|printing|program|programme|cycle|cooking|cleaning|charging|server|container)(_|$)|(^|_)(job|print|program|programme|cycle)_(stop|cancel|abort)(_|$)/;
+
+/** What ends a program, if the device has one; of a player or a blind it is pressed at once. */
+const ENDING = /(^|_)(stop|cancel|abort)$/;
+const OF_PROGRAM =
+  /(^|_)(state|status|phase|program|programme|cycle|course|job|remaining|time_left|completion_time)(_|$)/;
+const STOPPED_AT_ONCE = ["cover", "lawn_mower", "media_player", "vacuum"];
+
+/** Whether the device of a button says what it is doing, such as a dishwasher. */
+function runsProgram(hass: HomeAssistant, id: string): boolean {
+  const device = hass.entities[id]?.device_id;
+  if (!device) return false;
+  const beside = Object.values(hass.entities).filter(({ device_id }) => device_id === device);
+  if (beside.some(({ entity_id }) => STOPPED_AT_ONCE.includes(domainOf(entity_id)))) return false;
+  return beside.some(
+    ({ entity_id, translation_key: key }) =>
+      ["sensor", "binary_sensor"].includes(domainOf(entity_id)) &&
+      OF_PROGRAM.test(key || entity_id.slice(domainOf(entity_id).length + 1)),
+  );
+}
 
 const ENTRANCES = ["garage", "gate", "door"];
 /** Whether a cover lets somebody into the home; a blind or a window does not. */
@@ -33,6 +52,7 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
   return (
     (domainOf(id) === "button" && !key && !deviceClass) ||
     ASKING_CLASSES.includes(String(deviceClass)) ||
+    (domainOf(id) === "button" && ENDING.test(key ?? "") && runsProgram(hass, id)) ||
     keys.some((key) => key !== undefined && (ASKING_WORDS.test(key) || STARTLING_WORDS.test(key)))
   );
 }

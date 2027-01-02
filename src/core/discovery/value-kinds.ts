@@ -213,6 +213,9 @@ function wordsOfId({ id }: Fact, beside: readonly Fact[]): string {
 
 /** Whether what feels people says that one of them sleeps, or how they breathe. */
 function tellsSleeper(fact: Fact, beside: readonly Fact[]): boolean {
+  // Few values have such a word; only for those the whole device is looked at.
+  const first = fact.key || fact.id.slice(fact.domain.length + 1);
+  if (!PULSE_OR_BREATH.test(first) && !SLEEP.test(first)) return false;
   if (!feelsPeople(beside)) return false;
   const words = fact.key || wordsOfId(fact, beside);
   if (PULSE_OR_BREATH.test(words)) return true;
@@ -229,6 +232,6 @@ export function isHiddenAlone(fact: Fact, beside: readonly Fact[]): boolean {
     return false;
   const words = new Set(fact.key.split("_"));
   if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;
-  if (hasTask(beside)) return false;
-  return OF_BODY.some((fits) => fits(words, fact)) || tellsSleeper(fact, beside);
+  const isOfBody = OF_BODY.some((fits) => fits(words, fact)) || tellsSleeper(fact, beside);
+  return isOfBody && !hasTask(beside);
 }

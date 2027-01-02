@@ -36,6 +36,31 @@ describe("a button asks before it is pressed", () => {
   );
 });
 
+describe("a button that stops or cancels", () => {
+  const asks = (key: string, ...beside: FixtureEntity[]): boolean => {
+    const items = [{ id: "button.thing", key }, ...beside].map((it) => ({
+      device: "thing",
+      ...it,
+    }));
+    const hass = fixtureHass({}, items);
+    return asksToPress(hass, hass.states["button.thing"]!);
+  };
+  const state = { id: "sensor.thing_operation", key: "operational_state" };
+
+  it("asks when the device has a program", () => {
+    for (const key of ["stop", "cancel", "upperoven_stop"]) expect(asks(key, state)).toBe(true);
+    expect(asks("stop", { id: "sensor.thing_time_left" })).toBe(true);
+    expect(asks("start", state)).toBe(false);
+  });
+
+  it("does not ask for a player, a blind, or where nothing tells of a program", () => {
+    expect(asks("stop", state, { id: "media_player.thing" })).toBe(false);
+    expect(asks("stop", state, { id: "cover.thing" })).toBe(false);
+    expect(asks("stop", { id: "sensor.thing_temperature", key: "temperature" })).toBe(false);
+    expect(asks("stop", { ...state, device: "other" })).toBe(false);
+  });
+});
+
 describe("a switch asks before it is switched on", () => {
   const asks = (more: Partial<FixtureEntity>, state = "off"): boolean => {
     const entity = { id: "switch.thing", device: "thing", state, ...more };
