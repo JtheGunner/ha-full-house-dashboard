@@ -18,13 +18,6 @@ const value = (
   ...extra,
 });
 
-/** As Home Assistant registers every tracker. */
-const tracker = (source_type: string | undefined): FixtureEntity => ({
-  id: "device_tracker.thing",
-  category: "diagnostic",
-  attributes: { source_type },
-});
-
 describe("a device that has only settings", () => {
   const setting = (id: string, extra: Partial<FixtureEntity> = {}): FixtureEntity => ({
     id,
@@ -145,27 +138,11 @@ describe("the values that stand for a device", () => {
 
   it.each<[string, FixtureEntity[]]>([
     ["somebody's body", [value("weight", "weight", "kg"), value("status", "enum")]],
-    ["where somebody is", [{ id: "device_tracker.tag" }, value("status", "enum")]],
-    [
-      "a phone, whose tracker is a diagnostic",
-      [
-        tracker("gps"),
-        value("detected_activity", "enum"),
-        value("geocoded_location"),
-        value("battery_level", "battery", "%"),
-      ],
-    ],
-    ["a tag that is tracked with Bluetooth", [tracker("bluetooth_le"), value("status", "enum")]],
-    ["a tracker that cannot be reached", [tracker(undefined), value("status", "enum")]],
     ["blood pressure", [value("systolic", undefined, "mmHg"), value("status", "enum")]],
     ["a computer", [value("memory", "data_size", "GB"), value("temperature", "temperature", "°C")]],
     ["a mere setting", [{ id: "switch.speaker_mute" }]],
   ])("are none for %s", (_title, items) => {
     expect(readings(items)).toEqual([]);
-  });
-
-  it("stay for a printer that the router tracks", () => {
-    expect(readings([tracker("router"), value("status", "enum")])).toEqual(["sensor.status"]);
   });
 
   it("stay for a weather station that measures the air in mmHg", () => {

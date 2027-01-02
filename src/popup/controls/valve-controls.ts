@@ -1,13 +1,12 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import { supports, VALVE } from "../../core/features";
 import { t } from "../../core/i18n";
+import { isOpening } from "../../core/press";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
-import { AskController, askStyles } from "./ask-controller";
-import { controlStyles, DeviceControls } from "./base-controls";
+import { OpeningControls } from "./opening-controls";
 
 const ASKS_BEFORE_OPENING = ["water", "gas"];
 
-const isOpen = (state: HassEntityState): boolean => ["open", "opening"].includes(state.state);
 const positionOf = ({ attributes }: HassEntityState): number | undefined =>
   typeof attributes.current_position === "number" ? attributes.current_position : undefined;
 
@@ -21,34 +20,11 @@ function isFullyOpen(state: HassEntityState): boolean {
 }
 
 /** Position and movement of a valve. One for water or gas asks before it opens. */
-export class ValveControls extends DeviceControls {
-  static override styles = [
-    controlStyles,
-    askStyles,
-    css`
-      .actions {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-        gap: 8px;
-      }
-    `,
-  ];
-
-  private readonly question = new AskController(this);
-  private asked: string | undefined;
-
-  protected override willUpdate(): void {
-    // Opened elsewhere, the first press must not count for the next time it is closed.
-    const state = this.hass?.states[this.entity];
-    const subject = state && `${state.entity_id} ${state.state}`;
-    if (subject !== this.asked) this.question.stop();
-    this.asked = subject;
-  }
-
+export class ValveControls extends OpeningControls {
   protected override controls(hass: HomeAssistant, state: HassEntityState): unknown[] {
     return [
       supports(state, VALVE.POSITION) ? this.position(hass, state) : nothing,
-      this.actions(hass, state),
+      this.movement(hass, state),
     ];
   }
 
@@ -62,54 +38,29 @@ export class ValveControls extends DeviceControls {
       html`<fh-slider
         label=${caption}
         unit=" %"
-        .disabled=${asksFirst(state) && !isOpen(state)}
-        .value=${position ?? (isOpen(state) ? 100 : 0)}
+        .disabled=${asksFirst(state) && !isOpening(state)}
+        .value=${position ?? (isOpening(state) ? 100 : 0)}
         @fh-change=${(event: CustomEvent<{ value: number }>) =>
           this.call("set_valve_position", { position: event.detail.value })}
       ></fh-slider>`,
     );
   }
 
-  private actions(hass: HomeAssistant, state: HassEntityState): TemplateResult | typeof nothing {
-    // Where the slider does not open it, there is always a button that does.
-    const hasOpen =
-      supports(state, VALVE.OPEN) || (asksFirst(state) && supports(state, VALVE.POSITION));
-    if (!hasOpen && !supports(state, VALVE.STOP | VALVE.CLOSE)) return nothing;
-    const isAssumed = state.attributes.assumed_state === true;
-    return html`<div class="actions">
-      ${
-        hasOpen
-          ? this.question.button(
-              t(hass, "open"),
-              () =>
-                supports(state, VALVE.OPEN)
-                  ? this.call("open_valve")
-                  : this.call("set_valve_position", { position: 100 }),
-              asksFirst(state) ? t(hass, "open_confirm") : undefined,
-              { key: "open", isDisabled: !isAssumed && isFullyOpen(state) },
-            )
-          : nothing
-      }
-      ${
-        supports(state, VALVE.STOP)
-          ? this.question.button(t(hass, "stop"), () => this.call("stop_valve"), undefined, {
-              key: "stop",
-            })
-          : nothing
-      }
-      ${
-        supports(state, VALVE.CLOSE)
-          ? this.question.button(
-              t(hass, "close_cover"),
-              () => this.call("close_valve"),
-              undefined,
-              {
-                key: "close",
-                isDisabled: !isAssumed && state.state === "closed",
-              },
-            )
-          : nothing
-      }
-    </div>`;
+  private movement(hass: HomeAssistant, state: HassEntityState): TemplateResult | typeof nothing {
+    const call = (service: string, data?: Record<string, unknown>) => () =>
+      this.call(service, data);
+    const asks = asksFirst(state);
+    return this.actions(hass, state, {
+      // Where the slider does not open it, there is always a button that does.
+      open: supports(state, VALVE.OPEN)
+        ? call("open_valve")
+        : asks && supports(state, VALVE.POSITION)
+          ? call("set_valve_position", { position: 100 })
+          : undefined,
+      stop: supports(state, VALVE.STOP) ? call("stop_valve") : undefined,
+      close: supports(state, VALVE.CLOSE) ? call("close_valve") : undefined,
+      isFullyOpen: isFullyOpen(state),
+      asks,
+    });
   }
 }

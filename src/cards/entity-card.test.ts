@@ -15,6 +15,7 @@ import { forgetDashboards } from "../core/shown-dashboard";
 import { CLIMATE, COVER, FAN, MEDIA } from "../core/features";
 import type { TopicsConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
+import type { FullHouseSlider } from "../components/slider";
 import type { FullHouseSwitch } from "../components/switch";
 import { cardStyles, homeOf } from "./base-card";
 import type { EntityCard } from "./entity-card";
@@ -147,6 +148,15 @@ describe("fh-entity-card", () => {
       ["turn_on", { entity_id: "light.lamp", brightness_pct: 30 }],
       ["set_cover_position", { entity_id: "cover.blind", position: 80 }],
     ]);
+  });
+
+  it("does not open a garage door with its slider, only moves one that is open", async () => {
+    const door = (state: string) =>
+      withState(hass(), "cover.blind", state, { device_class: "garage" });
+    const isOff = async (state: string): Promise<boolean> =>
+      find<FullHouseSlider>(await card(door(state), "cover.blind"), "fh-slider").disabled;
+    expect(await isOff("closed")).toBe(true);
+    expect(await isOff("open")).toBe(false);
   });
 
   it("offers no control that the device does not support", async () => {

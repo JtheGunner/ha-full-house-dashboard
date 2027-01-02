@@ -12,7 +12,7 @@ import { friendlyName, nameInRoom, nameOfDevice } from "../core/names";
 import { scaleOf, stepFrom } from "../core/number-scale";
 import { PendingValues } from "../core/pending";
 import { keysOf, lastPressed } from "../core/keys";
-import { asksToPress } from "../core/press";
+import { asksToPress, isEntrance, isOpening } from "../core/press";
 import { robotAction } from "../core/robot-action";
 import { roomGroups } from "../core/room-groups";
 import {
@@ -392,6 +392,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         if (typeof position !== "number" || !supports(state, COVER.POSITION)) return nothing;
         return html`<fh-slider
           .value=${position}
+          .disabled=${isEntrance(state) && !isOpening(state)}
           label=${name}
           unit=" %"
           @fh-change=${(event: CustomEvent<{ value: number }>) =>

@@ -271,6 +271,17 @@ describe("a device that is not one of a person", () => {
     expect(isHiddenAlone(value, [value])).toBe(false);
   });
 
+  it.each<[string[], boolean]>([
+    [["awake", "light", "deep"], true],
+    [["light_sleep", "deep_sleep", "rem_sleep"], true],
+    [["awake", "asleep"], false],
+    [["light", "deep"], false],
+  ])("takes the options %j for how somebody sleeps: %j", (options, expected) => {
+    const value = fact("state", "", "enum", { options });
+    const light = fact("illuminance", "lx", "illuminance");
+    expect(isHiddenAlone(value, [value, light])).toBe(expected);
+  });
+
   it("hides only the values that prove to be about a human body", () => {
     const device = [
       measured("band", "heart_rate", "62", { unit: "bpm" }),

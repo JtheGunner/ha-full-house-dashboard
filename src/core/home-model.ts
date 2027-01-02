@@ -21,7 +21,13 @@ import {
   warmOf,
   type Entity,
 } from "./everyday-values";
-import { isOnlySetting, mainValues, readingsBesideAir, readingsOfDevice } from "./room-readings";
+import {
+  isCarried,
+  isOnlySetting,
+  mainValues,
+  readingsBesideAir,
+  readingsOfDevice,
+} from "./room-readings";
 import { isOfTechnology, readingsOfService } from "./service-readings";
 import { reportedState } from "./state";
 import { ROOM_COLORS } from "./tokens";
@@ -435,6 +441,8 @@ class HomeBuilder {
       const isService = this.hass.devices[device]?.entry_type === "service";
       if (isService && (kinds.has(device) || inHead.has(device))) return [];
       const appliance = this.applianceWith(entries[0]!.entity_id)?.values;
+      // A vehicle is an appliance; a phone in a room says where its owner is and what they do.
+      if (!appliance && isCarried(this.hass, this.byDevice.get(device) ?? entries)) return [];
       const values = isService
         ? readingsOfService(this.hass, entries, this.config.topics)
         : (appliance ?? this.valuesBeside(entries, kinds.get(device), inHead.has(device)));

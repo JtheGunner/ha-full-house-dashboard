@@ -16,6 +16,7 @@ import {
   valueOf,
   type Entity,
 } from "./everyday-values";
+import { domainOf } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** At most this many values stand on one card. */
@@ -160,16 +161,19 @@ export function mainValues(
   return isMain ? values : [];
 }
 
+/** The app of Home Assistant on a phone or computer. Its entities say nothing else that tells it. */
+const COMPANION_APP = "mobile_app";
+
 /**
- * Whether somebody carries the device: a phone, or a tag on a bag. Home Assistant lists trackers
- * among the diagnostics. Only a router also tracks what stays in its place, such as a printer; a
- * tracker that cannot be reached does not say who follows it, and may be a phone.
+ * Whether somebody carries the device: a phone, or a tag on a bag. Only a router also tracks what
+ * stays in its place, such as a printer; a tracker that cannot be reached does not say who follows
+ * it, and may be a phone. `entries` are all of the device, because hiding may never show more.
  */
-const isCarried = (hass: HomeAssistant, entities: Entity[]): boolean =>
-  entities.some(
-    ({ id, domain, category }) =>
-      domain === "device_tracker" &&
-      (!category || hass.states[id]?.attributes.source_type !== "router"),
+export const isCarried = (hass: HomeAssistant, entries: HassEntityRegistryEntry[]): boolean =>
+  entries.some(
+    ({ entity_id: id, platform }) =>
+      platform === COMPANION_APP ||
+      (domainOf(id) === "device_tracker" && hass.states[id]?.attributes.source_type !== "router"),
   );
 
 /**
@@ -186,7 +190,7 @@ export function readingsOfDevice(
   const isPersonal = everything.some((entity) => !entity.category && isOfPerson(entity));
   // What one also presses, such as a toilet for a cat, is a device of the home; its weights are not
   // the business of the room.
-  if (isCarried(hass, everything) || (isPersonal && !isPressed)) return [];
+  if (isPersonal && !isPressed) return [];
   const all = everything.filter((entity) => !isOfPerson(entity));
   const main = all.filter(({ category }) => !category);
   if (main.some(({ deviceClass }) => COMPUTER_CLASSES.includes(deviceClass))) return [];

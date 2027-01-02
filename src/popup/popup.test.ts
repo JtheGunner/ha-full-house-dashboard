@@ -1870,10 +1870,16 @@ describe("all that a device offers, in its popup", () => {
 
   it("opens what lets water flow or wakes everybody with our card, never with one tap", async () => {
     const popup = await offered(
-      [{ id: "sensor.water", state: "3" }, { id: "valve.main" }, { id: "siren.alarm" }],
+      [
+        { id: "sensor.water", state: "3" },
+        { id: "valve.main" },
+        { id: "siren.alarm" },
+        { id: "cover.gate", attributes: { device_class: "gate" } },
+        { id: "cover.blind", attributes: { device_class: "blind" } },
+      ],
       "sensor.water",
     );
-    expect(ownCards(popup).sort()).toEqual(["siren.alarm", "valve.main"]);
+    expect(ownCards(popup).sort()).toEqual(["cover.gate", "siren.alarm", "valve.main"]);
   });
 
   it("says what a remote control did, also where it only shows", async () => {

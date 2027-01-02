@@ -10,6 +10,7 @@ import {
   type ServiceCall,
 } from "../../../test/mount";
 import type { FullHouseDial } from "../../components/dial";
+import type { FullHouseSlider } from "../../components/slider";
 import { CLIMATE, COVER, FAN, MEDIA, VACUUM } from "../../core/features";
 import type { FullHouseConfig } from "../../core/config";
 import type { HomeAssistant } from "../../core/types";
@@ -265,6 +266,48 @@ describe("fh-cover-controls", () => {
     expect(await disabled(cover("open", { current_position: 50 }))).toEqual([false, false]);
     expect(await disabled(cover("open", {}))).toEqual([true, false]);
     expect(await disabled(cover("closed", { assumed_state: true }))).toEqual([false, false]);
+  });
+
+  describe.each(["garage", "gate", "door"])("of the class %s", (device_class) => {
+    const entrance = (state: string, supported_features: number): FixtureEntity => ({
+      id: "cover.a",
+      state,
+      attributes: { device_class, supported_features, current_position: state === "open" ? 50 : 0 },
+    });
+    const tap = async (element: DeviceControls, label: string): Promise<void> => {
+      findAll(element, "button")
+        .find((button) => textOf(button) === label)!
+        .click();
+      await element.updateComplete;
+    };
+
+    it("asks before it opens, and closes at once", async () => {
+      const all = COVER.OPEN | COVER.CLOSE | COVER.STOP | COVER.POSITION;
+      const { element, calls } = await controls("fh-cover-controls", entrance("closed", all));
+      expect(find<FullHouseSlider>(element, "fh-slider").disabled).toBe(true);
+      await tap(element, "Open");
+      expect(calls).toEqual([]);
+      await tap(element, "Tap again to open");
+      const open = await controls("fh-cover-controls", entrance("open", all));
+      expect(find<FullHouseSlider>(open.element, "fh-slider").disabled).toBe(false);
+      await tap(open.element, "Stop");
+      await tap(open.element, "Close");
+      expect(sent(calls)).toEqual([["open_cover", {}]]);
+      expect(sent(open.calls)).toEqual([
+        ["stop_cover", {}],
+        ["close_cover", {}],
+      ]);
+    });
+
+    it("has a button to open it where only its position can be set", async () => {
+      const { element, calls } = await controls(
+        "fh-cover-controls",
+        entrance("closed", COVER.POSITION),
+      );
+      await tap(element, "Open");
+      await tap(element, "Tap again to open");
+      expect(sent(calls)).toEqual([["set_cover_position", { position: 100 }]]);
+    });
   });
 });
 

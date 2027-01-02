@@ -29,6 +29,50 @@ const living = (entities: FixtureEntity[]) => {
 };
 const LAMP = { id: "light.lamp" };
 
+describe("what somebody carries", () => {
+  const phone = (...others: FixtureEntity[]): FixtureEntity[] => [
+    LAMP,
+    ...[
+      ...others,
+      { id: "sensor.detected_activity", attributes: cls("enum"), state: "walking" },
+      { id: "sensor.geocoded_location", state: "Example Road 1" },
+    ].map((entity) => ({ device: "phone", ...entity })),
+  ];
+  /** As Home Assistant registers every tracker. */
+  const tracker = (source_type?: string): FixtureEntity => ({
+    id: "device_tracker.phone",
+    category: "diagnostic",
+    attributes: { source_type },
+  });
+
+  it.each<[string, FixtureEntity[]]>([
+    ["a phone", phone(tracker("gps"))],
+    ["a tag that is tracked with Bluetooth", phone(tracker("bluetooth_le"))],
+    ["a tracker that cannot be reached", phone(tracker())],
+    ["a phone whose tracker is hidden", phone({ ...tracker("gps"), hidden: true })],
+    ["a phone that also has a switch", phone(tracker("gps"), { id: "switch.focus" })],
+    [
+      "the app of Home Assistant without a tracker",
+      phone().map((entity) => ({ platform: "mobile_app", ...entity })),
+    ],
+  ])("has no values in the room: %s", (_title, entities) => {
+    expect(living(entities).readings).toEqual([]);
+  });
+
+  it("is hidden by the user without showing more", () => {
+    const hass = fixtureHass(
+      { living: "Living room" },
+      phone(tracker("gps")).map((entity) => ({ area: "living", ...entity })),
+    );
+    const { rooms } = buildHome(hass, { ...config, hide: ["device_tracker.phone"] });
+    expect(rooms[0]!.readings).toEqual([]);
+  });
+
+  it("is no printer that the router tracks", () => {
+    expect(living(phone(tracker("router"))).readings).toEqual(["sensor.detected_activity"]);
+  });
+});
+
 describe("rooms", () => {
   it("takes the screen of a browser or tablet for no light of the room", () => {
     const hass = fixtureHass({ online: "Online", study: "Study" }, [

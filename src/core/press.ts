@@ -11,6 +11,15 @@ const ASKING_WORDS =
 const STARTLING_WORDS =
   /(^|_)(alarm|siren|panic|sos|emergency|smoke_test|honk|horn|engine|ignition|remote_start|remote_stop|cancel_and_drain)(_|$)|(^|_)(stop|cancel|abort)_(\w+_)?(job|print|printing|program|programme|cycle|cooking|cleaning|charging)(_|$)|(^|_)(job|print|program|programme|cycle)_(stop|cancel|abort)(_|$)/;
 
+const ENTRANCES = ["garage", "gate", "door"];
+/** Whether a cover lets somebody into the home; a blind or a window does not. */
+export const isEntrance = ({ entity_id: id, attributes }: HassEntityState): boolean =>
+  domainOf(id) === "cover" && ENTRANCES.includes(String(attributes.device_class));
+
+/** Whether it is open or about to be. */
+export const isOpening = ({ state }: Pick<HassEntityState, "state">): boolean =>
+  ["open", "opening"].includes(state);
+
 /**
  * Whether a button does something that one tap must not do by accident. Where neither a class nor a
  * key of the integration says what it does, only its name could, in any language; it may open a

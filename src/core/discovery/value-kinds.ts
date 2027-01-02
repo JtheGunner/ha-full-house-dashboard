@@ -177,6 +177,15 @@ const OF_BODY: ((words: ReadonlySet<string>, fact: Fact) => boolean)[] = [
 ];
 
 /**
+ * Whether it says how deeply somebody sleeps. A device only sleeps or is awake, and one that cleans
+ * may do so lightly or deeply.
+ */
+function tellsPhases({ options }: Fact): boolean {
+  const phases = new Set(options.map((option) => option.toLowerCase().replace(/_?sleep$/, "")));
+  return phases.has("deep") && ["rem", "awake", "core"].some((phase) => phases.has(phase));
+}
+
+/**
  * Whether a value is hidden although its device is not one of a person. Only evidence of a human
  * body counts: a weight can be that of flour or of a cat, oxygen that of an aquarium, and a device
  * sleeps as well. `beside` is all that the device has.
@@ -185,6 +194,6 @@ export function isHiddenAlone(fact: Fact, beside: readonly Fact[]): boolean {
   if (!WITH_STATES.includes(fact.domain) || fact.category || fact.deviceClass === "problem")
     return false;
   const words = new Set(fact.key.split("_"));
-  if (fact.unit === "bpm" || words.has("heart")) return true;
+  if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;
   return !hasTask(beside) && OF_BODY.some((fits) => fits(words, fact));
 }

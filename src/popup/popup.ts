@@ -75,7 +75,7 @@ import type { HassEntityState, HomeAssistant, LovelaceCardConfig } from "../core
 import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
-import { asksToPress } from "../core/press";
+import { asksToPress, isEntrance } from "../core/press";
 import { Subscription } from "../cards/subscription";
 import { PresenceCheck } from "../cards/presence-check";
 import { ReportWatch } from "../cards/report-watch";
@@ -91,6 +91,12 @@ import type { PopupEditor } from "./editor/popup-editor";
 const ASKING_DOMAINS = ["lock", "valve", "siren", "alarm_control_panel"];
 /** Who opens one of these wants to read what it says, not to operate the device. */
 const WITHOUT_KEYS = ["update", "event"];
+
+/** Whether it is a cover that lets somebody in, such as a garage door. */
+function isGate(hass: HomeAssistant, id: string): boolean {
+  const state = hass.states[id];
+  return state !== undefined && isEntrance(state);
+}
 
 /** Whether it is a button that our popup asks for first, such as one that restarts the device. */
 function isRiskyButton(hass: HomeAssistant, id: string): boolean {
@@ -929,6 +935,7 @@ export class FullHousePopup extends LitElement {
       ASKING_DOMAINS.includes(domainOf(id)) ||
       // One tap would open the boot, and the climate has controls of our own.
       (isVehicle && ["cover", "climate"].includes(domainOf(id))) ||
+      isGate(hass, id) ||
       isSecret(hass.states[id]) ||
       this.isSocket(hass, id) ||
       isRiskyButton(hass, id);
