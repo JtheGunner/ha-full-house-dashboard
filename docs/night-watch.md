@@ -1,0 +1,182 @@
+# The night watch
+
+Runs the whole dashboard with the Home Assistant that is being made. What breaks is found, explained and repaired as a pull request before the version comes out. It is meant to run every night; so far it has no schedule and starts only by hand, see [On GitHub](#on-github).
+
+```text
+builds -> watch -> judge -> cause -> repair -> report
+```
+
+| Step   | File in `scripts/nightwatch/` | What it does                                                                                                                                    |
+| ------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| builds | `builds.ts`                   | Finds and installs releases, betas and the builds of each night, which are not on PyPI                                                          |
+| watch  | `watch.ts`                    | Shows a subject in two builds, runs the browser tests, and notes what differs: what is missing, errors, looks, reactions                        |
+| judge  | `judge.ts`                    | Tells a break from a change that Home Assistant made on purpose, and from a failed run                                                          |
+| cause  | `cause.ts`                    | Halves the nights between the last good and the first bad build and names the commits                                                           |
+| repair | `repair.ts`                   | Lets Claude repair it in a worktree, checks the result with the new, the pinned and the lowest supported version, and turns down loosened tests |
+| report | does not exist yet            | Is to write what was found, repaired and is open, with pictures, duration and costs                                                             |
+
+The steps hand each other the types in `types.ts`. A **subject** is this dashboard or any other card, so that the steps can be tested with real breaks of other projects.
+
+## Rules
+
+- A difference in the looks alone is not a break: Home Assistant changes its looks on purpose. A control that is there and does nothing is one.
+- A run that fails for another reason, such as a download, is repeated and never reported as a break. A break counts only when two runs that did not fail show it; three are made at most.
+- A browser test that fails with both builds shows nothing. It is named, in the verdict and in the pull request, and not counted as passed.
+- A repair counts only when the dashboard looks and reacts the same with the new and the lowest supported version (`hacs.json`). A loosened, skipped or deleted test turns it down.
+- The result is a pull request, always as a draft. **Every repair waits for the approval of the owner** before it goes to `main` and into a release. Nothing merges or releases by itself.
+- No data of a real home: only the invented home of the browser tests is shown, and its pictures are the only ones kept.
+
+## Cause and repair
+
+`findCause` halves first between core and frontend, then the nights between the last good and the first bad build, and ranks the commits in between by what the finding names. A build that cannot be judged is passed over, never counted as good or bad. Browser tests run in the search only when one of them was the break, and only those. The break is written down before the search begins. After an hour the search ends with the span that it has by then.
+
+`repair` goes through stages that hand each other only files (`stages.ts`), so that each can be a job of its own with its own rights:
+
+| Stage    | File            | May                                                                           | Leaves                                                                |
+| -------- | --------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| propose  | `propose.ts`    | Sign in to Claude, read the repository; on GitHub starts no Home Assistant    | `proposal.patch`, `proposal.json`                                     |
+| assemble | `assemble.ts`   | Build the bundle in the sandbox; runs neither the repair nor Home Assistant   | `assembled.patch` with the built file, `assembled.json` with its hash |
+| test     | `check-part.ts` | Run the repair in the sandbox and Home Assistant, without secrets             | How its part went, and nothing else                                   |
+| conclude | `conclude.ts`   | Read the results; a part that is missing or about another patch turns it down | `checked.patch`, `checked.json`                                       |
+| publish  | `publish.ts`    | Write to the repository; runs nothing of the patch, not even a hook           | A commit with exactly the files that were assembled                   |
+
+`repair.ts` runs all of them on one computer (`check.ts` the three in the middle), and tries again with the reasons when a proposal is turned down. `alsoOn` checks the same repair on other bases, such as the tag of the last release, and makes a branch for each.
+
+What decides:
+
+1. `guard.ts` turns down changes to anything but sources, tests and their setup, and loosened, skipped or deleted tests. What may be right but needs a look becomes a flag, and so does every new place where code could do harm, with its line (`harm.ts`, see below).
+2. The bundle is built anew; a built file in the patch is not used.
+3. Format, lint, types and unit tests pass.
+4. **The original tests** pass over the repaired sources. A repair that passes only with changed tests needs a person.
+5. The comparison and the browser tests are fine with the new, the pinned and the lowest supported version.
+
+A run of tests whose end does not fit its report, such as a signal or a code without a failed test, counts as failed.
+
+**What the checks do not show.** They show that the dashboard still works, not that the new code is harmless. Code that runs in the process of a test can always lie to it: it can write a good report and end as if all had passed. It can also wait for a day on which nobody tests. That is why a person reads every repair. `harm.ts` helps with that, and **only points at the lines to read first; it proves nothing**, and a line without a flag still has to be read. Its rule is coarse on purpose. It names every new or changed statement that imports something other than a source of ours that was there before, reaches a member by a name in brackets, uses a name that the file does not make itself, reaches for something that sends, holds the sign-in, waits, hides or changes the page (`WATCHED`), holds an address, or cannot be read. Members that are only new to the file are named last, as less important, and when there are too many, only their file and line are given. Not named are, among others:
+
+- a changed number or text in a variable that a condition elsewhere compares with: each statement, or the head of an `if`, a loop or a function, is read on its own,
+- another use of a member that the file used before, unless it is in `WATCHED`,
+- what a function of ours that was there before does with what it is now given,
+- an own function or object that stands for something foreign since before the change, under another name,
+- a use of something that waits or sends by way of a package, whose name says nothing,
+- what only types say, for they are gone when it runs; and changes of files that are no code. The project brief and the changelog are flagged as a whole, for agents follow the one and the other becomes the notes of a release.
+
+The pull request lists every file that is changed.
+
+**Sandbox.** Everything that a repair contains runs through `confined-run.ts`: in a new folder with a copy of the source and a home folder of its own, which is the only place it can write to. It cannot read the home folder or any temporary folder, has no secrets and reaches no other computer. Whatever it starts ends with it, and only plain files are taken from it. A Mac uses `sandbox-exec` and `/usr/bin/python3`, Linux `bwrap` (package `bubblewrap`). Without one of them nothing is run. On a Mac it still reaches services of the same computer.
+
+**Costs.** Each attempt has a limit of 5 dollars and 40 minutes, a break three attempts and 15 dollars, a calendar month (UTC) 30 dollars. `budget.ts` writes each run to a file before it starts, with the most it may cost, and replaces that by the real costs afterwards. A run that could exceed the month or the break does not start. Each line has marks of its break: the build it began with and every thing it breaks. Runs within 60 days that share a mark are about the same break.
+
+**The pull request.** It is made so that the owner can decide in a few minutes: first what to look at, with the lines, then what broke, with pictures where the looks changed, what was changed in the words of Claude, every changed file, the results for each version, and what the checks have reported and what they cannot show (`evidence.ts`). The finding, the pictures and every result come from jobs that ran Home Assistant and the repair. They are worded as reports, for they could be false. The title is made of letters, digits and a few harmless signs (`title.ts`), so that it gives GitHub no order. The pictures show Home Assistant before and after its change, without the repair. An `unclear` or `fine` verdict never leads to a repair.
+
+## On GitHub
+
+[`night-watch.yaml`](../.github/workflows/night-watch.yaml) has a job for each stage (`stage.ts`). It has no schedule yet and starts **only by hand**. Before the first start, the owner
+
+1. creates an API key of Anthropic in a **workspace of its own with a limit of 30 dollars a month**. This is the limit that always holds, whatever goes wrong here;
+2. creates the environment `night-watch` (Settings → Environments), allows it **only for the branch `main`**, and puts the key there as the secret `ANTHROPIC_API_KEY`, not as a secret of the repository;
+3. allows GitHub Actions to create pull requests (Settings → Actions → General);
+4. keeps `main` protected: the ruleset that requires the checks stays on, and no app or workflow is on its list of those who may bypass it. `publish` may write to the repository, so this is what keeps a mistake there from `main`. Add a ruleset for the tags `v*` as well that lets nobody but the owner create, move or delete one, for a tag makes a release;
+5. starts it by hand, with `first-run` ticked until a run has worked with the key.
+
+The environment has to exist **before** the first start, limited to `main`: GitHub makes a missing one by itself when a job names it, and that one is open to every branch. Until the key is there, the workflow can be tried without: the first step of `propose` then ends the job and says what is missing. Such a run has spent nothing and does not stop the next one.
+
+**The key.** Claude reads what others wrote, such as release notes and changes, so it never gets the key. `key-proxy.ts` runs as a user of its own, adds the key and lets through nothing but requests for messages to `api.anthropic.com`. `key-proxy-request.ts` names every field and kind of content that such a request may have, and builds the request that is sent on from those alone; anything else is refused and its name is in the log, above all what would make the API fetch an address or run a tool. Whoever asks has to know a word that is made for each run: Claude Code has it, the commands it runs do not. Claude has no web and may not read `/proc`, and its commands reach no other computer. They cannot write to the repository either, not even to the part that belongs to its worktree: git takes settings from there that can name programs. Before anything leaves the job, `key-scan.ts` looks for the key in every file and in the log: as it is, in base64, as hex, encoded for an address, and backwards. That is a second line of defence only: a key that is hidden in another way is not found.
+
+**Should Claude get out of its sandbox**, it is a third user, `night-watch-claude`, which has no `sudo`, can get no other rights and cannot read the memory or the variables of the proxy, or of the program that runs the job and knows the key as well. It works in a copy of the repository. It can write to no program that runs later: those, and Node itself, are copied to `/usr/lib/night-watch` before, where only root can write. All it starts is one group of processes, which is ended as a whole; when anything is left, the job fails. Then the proxy lets nothing more through and says what was spent, and `take.ts` takes what that user left: plain files only, and a record of the costs that goes on from the one before, is about this break and names no less than the proxy. Otherwise nothing leaves the job. A hole in Linux itself would still lead to the key; the limit of its workspace holds even then.
+
+**The costs.** Before a request goes on, the proxy sets aside the most that it can cost, and refuses it when a run could exceed 5 dollars with it. It counts a token for each byte, and 2,000 for what the API adds. Usual text has three or four bytes for a token, so a long conversation ends earlier than it would have to, but never costs more. What a request did cost takes the place of that amount once the API says so. `costs.ts` takes the record of the runs only from an earlier run of this workflow on `main` of this repository, and checks each line. Any job of a run could leave or replace that file, so the job `propose` writes its hash into its own log, and only that one counts. A record also has to go on from the one before it.
+
+A run in which `propose` was skipped, or in which the proxy never started, has spent nothing and is passed over. This is asked of GitHub for every attempt of a run. The search goes back 61 days, as long as a break is remembered. Any other run without a record, or with one that is not understood, ends it: nothing more is spent until a person has looked. To go on, delete the run that left no record, after looking up in the Console what it cost. A run that is repeated spends nothing either: start a new one instead. When no run has spent anything yet, `first-run` has to be ticked, so that a record that got lost is never taken for a beginning.
+
+**Where code of others runs.** Packages run code while they are installed, and Home Assistant is code of others itself. Both happen only in `watch` and `test`, which have no secret but a token that can read this public repository. The job with the key neither installs nor starts Home Assistant: Claude gets its source to read. In the others only the core is built from source, and six packages that nobody publishes ready to use (`BUILT_FROM_SOURCE` in `builds.ts`). Nothing is taken from a cache, neither here nor in the workflows whose checks decide about a merge (`ci.yaml`, `browser-tests.yaml`), and the versions of Node, uv and Claude Code are fixed, the latter with the hashes in `scripts/nightwatch/claude-code/`.
+
+**What the jobs hand over.** Every job can replace the files of another one. So each tells GitHub itself a hash of what it leaves (`handover.ts`), which no other job can change, and the next one compares. The patch, its hash and the built file come from `assemble`, where no code of others runs, and `publish` looks again at what the patch changes (`guard.ts`).
+
+A seal would not do for the sixteen parts of `test`, as a job with many parts has one output for all. Their results are bound to the job that made them in the same way as the record of the costs (`artifacts.ts`): that job writes the hash of its file into its own log, GitHub says that the job and its upload went well, and `conclude` compares. A part that is missing, doubled, unknown, not understood or not bound counts as not passed.
+
+Every value that comes from another job is checked before it is used (`finding.ts`): known fields only, known repositories, hashes, builds and pictures in their folder, limited lengths, and no characters that cannot be seen. A finding that is not as it should be stops the run; nothing is left out without a word. In the pull request all such texts stand as code, so they mention nobody and link nowhere. To watch a card of another repository, add its repository to `REPOSITORIES` there.
+
+What stays possible:
+
+- Home Assistant could forge what `watch` found. Then Claude works on a break that is none, which costs an attempt, and a person sees the result.
+- **Each part of `test` runs the repair and Home Assistant itself, and can therefore lie about its own part**, and say that a broken repair works. It cannot speak for another part, and it cannot change what is handed over, nor what is flagged. This is why the owner reads the change.
+
+Texts of others are never part of a command.
+
+- The fields are those of the Claude Code that the workflow installs. With a newer one, look at the log of the proxy first.
+- It makes one attempt for each run. The reasons of a check that failed are not handed to another one yet. A break whose pull request is still open is tried again the next time, until its three attempts are used up.
+- GitHub starts no checks for a pull request that is opened with the token of a workflow. Close and open it again before you merge it.
+- The artifacts of a public repository can be downloaded by anybody who is signed in: the findings, the patch and the costs. The pictures of a pull request are in a branch of their own, which ends in `-pictures`; delete it together with the other one.
+- On Linux the commands of Claude do not reach the browser that is started for them, so Claude cannot run browser tests there. The check runs them all the same.
+- The checks are sixteen jobs at the same time: one for format, lint, types and unit tests, and for each of the three versions one for the looks and four for the browser tests (`partsOf` in `conclude.ts`). One pass of all browser tests takes about half an hour on GitHub, so each of these jobs needs about a quarter of that twice, before and after the repair.
+- Home Assistant and Chromium have not been tried in the sandbox of Linux yet.
+
+## Builds
+
+```sh
+node scripts/nightwatch/builds.ts list 2026-12-15      # since a day, 30 days without one
+node scripts/nightwatch/builds.ts install nightly-20270101
+```
+
+`list` names every night without a build and why, and fails when it is the last one. An older build is never taken instead.
+
+| Name                                   | What is installed                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `2026.12.2`, `2027.1.0b0`              | The release or beta from PyPI                                                    |
+| `nightly-20270101`                     | The core of that night with the newest frontend that was ready when it was built |
+| `nightly-20270101+frontend-20261230`   | The same core with the frontend that `nightly-20261230` has; also with a release |
+| `nightly-20270101+frontend-20261125.5` | The same core with a released frontend from PyPI; also with a release            |
+
+- GitHub keeps the files of a night for about 90 days. A nightly needs the GitHub CLI (`gh`), signed in.
+- Only what Home Assistant built itself from its branch `dev` is installed, never a build of a pull request, and only when its checksum is right.
+- The packages Home Assistant fetches at its first start are installed as well, so that a failed download does not look like a break. Whatever cannot be downloaded or does not exist is an `UnavailableError`.
+- The night's own package of sentences for the voice assistant is not used; the one the core asks for is.
+
+| Variable                     | Meaning                                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `NIGHT_WATCH_CACHE`          | Folder for builds and downloads instead of `~/.cache/full-house-night-watch`            |
+| `NIGHT_WATCH_KEEP_NIGHTLIES` | Installed nightlies to keep, 10 without it; what was used within a day is never deleted |
+
+## Watching
+
+```sh
+npm run build
+node scripts/nightwatch/watch.ts 2026.12.2 nightly-20270101 # 0: fine, 1: broken, 2: unclear
+```
+
+`compare(subject, before, after, folder)` starts both builds at the same time, each with the invented home of the browser tests, a dashboard with the subject and one without it. Chromium shows them on a desktop and a phone. On a busy computer, `NIGHT_WATCH_ONE_AT_A_TIME=1` starts one after the other, which takes twice as long. `recording.json` in the folder holds everything that was seen, next to the pictures and the log of Home Assistant.
+
+A subject can bring a second dashboard, `handMade`. Ours has one (`hand-made.ts`): cards with their own `tap_action`, which Home Assistant runs, and a card of Home Assistant inside the moment card, whose details open our popup. The dashboard that builds itself never uses these ways.
+
+| What                 | How it is found                                                                                                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What the subject is  | The elements its bundle defines. A bundle that only changes the cards of others, or hides the menu, is seen by those                                                                                                                                       |
+| What it uses         | Elements, WebSocket commands, services, members of `hass`, card helpers and CSS variables are read from the bundle (`uses.ts`) and looked up in the running build                                                                                          |
+| Looks                | Every text, picture, control and surface that the subject renders, by its place in the template, which is the same in every build. An element of Home Assistant is looked at from outside only: what it is made of may change                              |
+| Reactions            | Each control is pressed, long, twice, with the keyboard or a finger, and dragged when it slides; entities change their state; dark mode; leaving and coming back; every field of the card editor. What counts is what follows: a service, a dialog, a page |
+| What changes by luck | Two looks at the same page tell what never rests. Times and dates are not compared, `Math.random` gives the same numbers, and animations end at once                                                                                                       |
+
+What looks like a break is watched again from the start, with both builds. Only what happens twice counts. The browser tests of this dashboard run last; a failed one is repeated, and then tried with the build before.
+
+A page is looked at after coming from another dashboard. While a page loads, the bundle and Home Assistant race: card-mod, for example, never styles a card that was drawn before it ran, so a page just loaded differs by luck. Of the direct load, only errors count and whether the subject appears.
+
+## Judging
+
+`judge(comparison)` applies one rule to each difference (`RULES` in `judge.ts`, each with its reason). The idea behind them:
+
+- **On purpose:** a variable of Home Assistant has another value, something is a little larger, moved along or is worded differently. Nobody is worse off.
+- **Broken:** something is gone, empty, cut, covered, unreadable or on top of something else; a colour that no variable of Home Assistant held is different; a variable that gave a colour is gone; a press does nothing, something else or more than before.
+- **Only a hint:** an element that the code names but does not show, or a CSS variable without a visible effect. Many cards know the old and the new way. It is mentioned, as it often explains a break.
+- **Unclear:** the run failed, or the subject did not even work with the build before.
+
+`announced` lists warnings of Home Assistant about the subject, which tell of breaks to come, and `unseen` what could not be looked at.
+
+### Limits
+
+- Only what the given dashboard shows is watched. A card that is configured in another way can break unseen.
+- At most fourteen controls (24 on the dashboard made by hand), six entities and two editors are tried per screen (`LIMITS` in `record.ts`).
+- What is wrong only on a page that was loaded directly, and is neither an error nor missing, goes unseen.
+- The home keeps the state that earlier presses left. After a break, or by luck, a later screen can therefore look different as well.
+- A single field of a card editor that does nothing is mentioned, but is no break: Home Assistant builds these fields.
+- Closed shadow roots, sounds, and what needs a real device, such as a camera stream, are not seen.
