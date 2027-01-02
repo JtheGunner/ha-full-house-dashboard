@@ -8,6 +8,7 @@ import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test, type Press } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
+import { openSettingsGroup } from "./support/settings";
 import { takeControl } from "./support/take-control";
 import { misfits, ownTexts } from "./support/text-fit";
 
@@ -141,9 +142,7 @@ const framesOf = (page: Page): Promise<Frame[]> =>
 async function openSettings(page: Page, press: Press, words: Locale = en): Promise<Locator> {
   await press(page.getByRole("button", { name: words.dashboard_settings }));
   const dialog = page.getByRole("dialog", { name: words.dashboard_settings });
-  await press(
-    dialog.locator("summary").filter({ has: page.getByText(words.moment, { exact: true }) }),
-  );
+  await openSettingsGroup(dialog, "moment", press);
   await expect(dialog.locator("fh-moment-settings")).toBeVisible();
   return dialog;
 }
@@ -153,7 +152,7 @@ async function save(dialog: Locator, press: Press): Promise<void> {
 }
 /** The link is drawn together with the note, and only once it is known which cards are there. */
 const expectToKnowTheDashboard = (dialog: Locator): Promise<void> =>
-  expect(dialog.getByRole("link", { name: en.found })).toBeVisible();
+  expect(dialog.locator("a.found")).toBeAttached();
 const enable = (dialog: Locator): Locator =>
   dialog.locator("fh-moment-settings ha-selector-boolean ha-switch").first();
 const edit = (dialog: Locator, press: Press, name: string): Promise<void> =>

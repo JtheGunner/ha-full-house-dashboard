@@ -1,12 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { en } from "../../../src/core/locales/en";
 import { expect, type Press } from "./fixtures";
+import { openSettingsGroup } from "./settings";
 
 /** Opens the settings behind the gear and in them the list of all pages. */
 export async function openPages(page: Page, press: Press): Promise<Locator> {
   await press(page.getByRole("button", { name: en.dashboard_settings }));
   const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
-  await press(dialog.locator("[data-group=pages] > summary"));
+  await openSettingsGroup(dialog, "pages", press);
   await expect(dialog.locator("[data-group=pages] li").first()).toBeVisible();
   return dialog;
 }

@@ -5,6 +5,7 @@ import type { HomeAssistantClient } from "./support/client";
 import { saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
+import { openSettingsGroup } from "./support/settings";
 
 /** A switch in the wall of the invented home, and the lamp that gets its power from it. */
 const SWITCH = "light.entrance_ceiling";
@@ -134,14 +135,14 @@ test("a pair is released in the settings, and stays two lights", async ({
   await saveDashboard(homeAssistant, dashboard.slice(1), PAIRED);
   await page.goto(`${dashboard}/home`);
   await press(page.getByRole("button", { name: en.dashboard_settings }));
+  const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
   const editor = page.locator("fh-settings-editor");
-  await press(editor.locator("[data-group=light_pairs] summary"));
+  await openSettingsGroup(dialog, "light_pairs", press);
   const row = editor.locator("ul[data-list=light_pairs] > li");
   await expect(row).toContainText(NAME);
   await expect(row).toContainText(SWITCH_NAME);
   await press(row.getByRole("button", { name: new RegExp(`^${en.release}`) }));
   await expect(row).toHaveCount(0);
-  const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
   await press(dialog.getByRole("button", { name: en.save }));
   // Closing goes back in the history, which would stop the next page from loading.
   await expect(dialog).toBeHidden();

@@ -149,11 +149,24 @@ for (const language of LANGUAGES)
     await page.goto(`${dashboard}/plain`);
     await press(page.getByRole("button", { name: words.dashboard_settings }));
     const settings = page.getByRole("dialog", { name: words.dashboard_settings });
-    const closed = settings.locator("details:not([open]) > summary");
-    await expect(closed.first()).toBeVisible();
-    while ((await closed.count()) > 0) await press(closed.first());
-    await still(page);
-    await expectToFit(page, language, "settings");
+    await settings.locator("fh-settings-editor .layout").waitFor();
+    if (await settings.locator(".nav").isVisible()) {
+      const tabs = settings.locator('.nav [role="tab"]');
+      const count = await tabs.count();
+      for (let index = 0; index < count; index++) {
+        const tab = tabs.nth(index);
+        const id = (await tab.getAttribute("data-tab")) ?? String(index);
+        await press(tab);
+        await still(page);
+        await expectToFit(page, language, `settings/${id}`);
+      }
+    } else {
+      const closed = settings.locator("details:not([open]) > summary");
+      await expect(closed.first()).toBeVisible();
+      while ((await closed.count()) > 0) await press(closed.first());
+      await still(page);
+      await expectToFit(page, language, "settings");
+    }
   });
 
 test("switching a light moves no card in Russian", async ({
