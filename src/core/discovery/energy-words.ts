@@ -31,6 +31,8 @@ const FLOW = ["to"];
 /** What a device makes of what it uses. */
 const OUTPUT = ["output", "heat", "thermal"];
 const HEAT = ["heat", "thermal"];
+/** What a charger says of a car; a storage has words of a battery besides. */
+const CHARGING = ["charging", "charger", "session", "added"];
 const LIMITS = ["limit", "target", "setpoint", "rated", "nominal"];
 const PHASE = ["phase", "l1", "l2", "l3"];
 const PARTS = [...PHASE, ...BANDS, ...TARIFF, "string", "mppt"];
@@ -64,14 +66,14 @@ export function measuredOf(fact: Fact, { facts }: Thing): Measured {
   return { fact, isPower: fact.deviceClass === "power", words: new Set([...words, ...plain]) };
 }
 
-/** All powers and counters of a device. */
-export const measuredIn = (thing: Thing): Measured[] =>
-  thing.facts
-    .filter(
-      ({ domain, deviceClass, category }) =>
-        domain === "sensor" && !category && ["power", "energy"].includes(deviceClass),
-    )
-    .map((fact) => measuredOf(fact, thing));
+/** All powers and counters of a device; diagnostics only where it has nothing else. */
+export function measuredIn(thing: Thing): Measured[] {
+  const all = thing.facts.filter(
+    ({ domain, deviceClass }) => domain === "sensor" && ["power", "energy"].includes(deviceClass),
+  );
+  const plain = all.filter(({ category }) => !category);
+  return (plain.length > 0 ? plain : all).map((fact) => measuredOf(fact, thing));
+}
 
 /** An id can have the name of anything, so what something surely is only a key can say. */
 const isKeyed = ({ fact }: Measured): boolean => fact.key !== "";
@@ -98,10 +100,19 @@ export const isOfPhase = (item: Measured): boolean =>
   hasAny(item, PHASE) || PHASE_OF_ID.test(item.fact.id);
 
 /**
- * Whether the grid that a device names is that of the home. A charger says as well what it took from
- * there, so what switches has to know the sun, a battery or the power of the grid besides.
+ * Whether a device charges a car. It counts what it took from the grid and from the sun, and is
+ * neither; only the system of a home knows the power of the grid or a battery as well.
+ */
+export const isCharger = (measured: Measured[]): boolean =>
+  measured.some((item) => isKeyed(item) && hasAny(item, CHARGING)) &&
+  !measured.some((item) => saysBattery(item) || (item.isPower && saysGrid(item)));
+
+/**
+ * Whether the grid that a device names is that of the home. What switches can be a charger without
+ * a word for it, so it has to know the sun, a battery or the power of the grid besides.
  */
 export function knowsGrid(measured: Measured[], isSwitching: boolean): boolean {
+  if (isCharger(measured)) return false;
   const ofGrid = measured.filter(saysGrid);
   const isMoreThanSwitch =
     ofGrid.some(({ isPower }) => isPower) ||

@@ -5,7 +5,7 @@
 import type { FieldChoice, SourceChoice, TopicsConfig } from "../config";
 import { LEADING_DOMAINS } from "../home-model";
 import { understand, type AbilityName, type Doubt, type Found } from "./abilities";
-import { knowsGrid, measuredIn } from "./energy-words";
+import { isCharger, knowsGrid, measuredIn } from "./energy-words";
 import { formsTechnology } from "./field-topics";
 import { CARRIERS, KNOWN_FIELDS } from "./integrations";
 import { wholeThings, type Fact, type Inventory, type Thing } from "./inventory";
@@ -826,13 +826,17 @@ function measuresEnergy(readings: Reading[], switching: ReadonlySet<Thing>): boo
   );
 }
 
-const tellsOfHome = ({ meaning, thing, fact }: Reading, switching: ReadonlySet<Thing>): boolean =>
-  isOfSolar(fact) ||
+function tellsOfHome({ meaning, thing, fact }: Reading, switching: ReadonlySet<Thing>): boolean {
   // No device has it of its own, and this is the only field that lists it.
-  meaning === "carbon" ||
+  if (meaning === "carbon") return true;
+  const isSwitching = switching.has(thing);
+  if (!isSwitching && (meaning === "price" || thing.isService)) return true;
+  if (meaning !== "grid" && !isOfSolar(fact)) return false;
+  const measured = measuredIn(thing);
+  if (isCharger(measured)) return false;
   // A storage system that switches something has the grid as well.
-  (meaning === "grid" && switching.has(thing) && knowsGrid(measuredIn(thing), true)) ||
-  (!switching.has(thing) && (["grid", "price"].includes(meaning) || thing.isService));
+  return isOfSolar(fact) || !isSwitching || knowsGrid(measured, true);
+}
 
 const ofField = (name: FieldName, readings: Reading[]): Reading[] =>
   readings.filter(({ field }) => field === name);

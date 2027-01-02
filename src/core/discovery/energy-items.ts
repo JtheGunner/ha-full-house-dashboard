@@ -6,6 +6,7 @@
 import {
   byId,
   hasBands,
+  isCharger,
   isExpected,
   isOfPeriod,
   isOfPhase,
@@ -13,6 +14,7 @@ import {
   isUsable,
   knowsGrid,
   measuredIn,
+  measuredOf,
   nextPriceIn,
   priceIn,
   saysBattery,
@@ -97,6 +99,7 @@ interface Meter {
   thing: Thing;
   measured: Measured[];
   isSwitching: boolean;
+  isCharging: boolean;
   /** Whether its values name the grid of the home or a tariff. */
   isOfHome: boolean;
   hasTariff: boolean;
@@ -135,12 +138,15 @@ export function energyItemsOf(sources: Source[], isShown: IsShown): EnergyItems 
 const isPhase = (measured: Measured[]): boolean => measured.length > 0 && measured.every(isOfPhase);
 
 function meterOf(thing: Thing, meanings: ReadonlyMap<string, string>): Meter {
-  const measured = measuredIn(thing).filter(({ fact }) =>
-    ["grid", "power", "energy"].includes(meanings.get(fact.id) ?? ""),
-  );
+  // By their meaning only, because some integrations tell all of it as diagnostics.
+  const measured = thing.facts
+    .filter(({ id }) => ["grid", "power", "energy"].includes(meanings.get(id) ?? ""))
+    .map((fact) => measuredOf(fact, thing));
+  const isCharging = isCharger(measured);
   const isSwitching = thing.facts.some(({ domain, category }) => domain === "switch" && !category);
-  // A socket can count by tariffs as well.
-  const hasTariff = !isSwitching && (measured.some(saysTariff) || hasBands(measured));
+  // A socket or a charger can count by tariffs as well.
+  const hasTariff =
+    !isSwitching && !isCharging && (measured.some(saysTariff) || hasBands(measured));
   const isOfHome = hasTariff || knowsGrid(measured, isSwitching);
   const isHeating =
     measured.some(saysHeat) ||
@@ -148,16 +154,18 @@ function meterOf(thing: Thing, meanings: ReadonlyMap<string, string>): Meter {
   const makes = !hasTariff && !isHeating && measured.some(saysMade);
   const isUsing = measured.some((item) => saysUsed(item) || (saysImport(item) && !saysGrid(item)));
   const hasSun =
-    measured.some(saysSurelySun) ||
-    (makes && !isUsing && measured.some((item) => saysMade(item) && item.fact.key !== ""));
+    !isCharging &&
+    (measured.some(saysSurelySun) ||
+      (makes && !isUsing && measured.some((item) => saysMade(item) && item.fact.key !== "")));
   return {
     thing,
     measured,
     isSwitching,
+    isCharging,
     isOfHome,
     hasTariff,
     hasSun,
-    isUnclear: !isSwitching && !hasSun && (makes || measured.some(saysSun)),
+    isUnclear: !isSwitching && !isCharging && !hasSun && (makes || measured.some(saysSun)),
     hasBattery: measured.some(saysBattery),
   };
 }
@@ -271,14 +279,16 @@ function consumersOf(meters: Meter[], byHand: ReadonlySet<Thing>, isShown: IsSho
   // Behind what makes something are its inverters, also where nobody says that it is the sun.
   const makers = idsOf(meters.filter(({ hasSun, isUnclear }) => hasSun || isUnclear));
   const measuresItself = (meter: Meter): boolean => {
-    const { thing, measured, isSwitching, isOfHome, hasSun, hasBattery, isUnclear } = meter;
+    const { thing, measured, isOfHome, hasSun, hasBattery, isUnclear } = meter;
     // What a service measures is the home, and a helper only repeats what a device measures.
     if (thing.isService || !(thing.isDevice || byHand.has(thing))) return false;
     if (isOfHome || hasSun || hasBattery || isUnclear) return false;
-    if (isSwitching) return true;
+    if (meter.isSwitching) return true;
+    if (thing.via !== undefined && isPhase(measured)) return false;
+    if (meter.isCharging) return true;
     // It can be the meter of the home, unless another one surely is.
     if (measured.some(saysDirection) && homes.size === 0) return false;
-    return !isPartOf(meter, makers) && !(thing.via !== undefined && isPhase(measured));
+    return !isPartOf(meter, makers);
   };
   return meters
     .filter(measuresItself)
@@ -286,13 +296,17 @@ function consumersOf(meters: Meter[], byHand: ReadonlySet<Thing>, isShown: IsSho
       const { power, energy } = bestOf(
         meter,
         isShown,
-        (item) => !saysMade(item),
+        (item) => !saysMade(item) && !isShare(item, meter),
         (item) => (saysUsed(item) || saysImport(item) ? 0 : 1),
       );
       return { thing: meter.thing, ...meteredOf(power, energy) };
     })
     .filter(hasValue);
 }
+
+/** What a charger took from the grid is only a part where it counts the sun as well. */
+const isShare = (item: Measured, { isCharging, measured }: Meter): boolean =>
+  isCharging && measured.some(saysSun) && (saysSun(item) || saysGrid(item));
 
 /** What a socket says of a price is only what somebody set there. */
 function pricesOf(

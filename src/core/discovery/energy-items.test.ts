@@ -80,13 +80,6 @@ describe("the page of energy", () => {
     expect(topicsIn(sockets(3), { fields: { energy: "show" } })).toEqual(["energy"]);
   });
 
-  it("is no question because of a charger that switches", () => {
-    const charger = switched("charger", ["added_grid_energy", 4, KWH], ["charging_power", 7, WATT]);
-    const { layout, fieldItems } = discover(charger);
-    expect(layout.fieldTiles).toEqual([]);
-    expect(fieldItems.energy).toBeUndefined();
-  });
-
   it("leaves in the list what has no place on it", () => {
     const contract: FixtureEntity = {
       id: "sensor.contract_gas",
@@ -456,7 +449,17 @@ const GATEWAY = of("gateway", [
   ["current_power_consumption", 500, WATT],
   ["current_power_production", 900, WATT],
 ]);
-const CHARGER = switched("charger", ["added_grid_energy", 4, KWH], ["charging_power", 7000, WATT]);
+const CHARGED: Value[] = [
+  ["added_grid_energy", 4, KWH],
+  ["charging_power", 7000, WATT],
+];
+const CHARGER = switched("charger", ...CHARGED);
+/** Without a switch, or with one that the user hid. */
+const PLAIN_CHARGER = of("charger", CHARGED);
+const SUN_CHARGER = of("charger", [...CHARGED, ["added_solar_energy", 3, KWH]]);
+const ONLY_POWER = of("house", [["grid_power", 400, WATT]]);
+const asDiagnostics = (entities: FixtureEntity[]): FixtureEntity[] =>
+  entities.map((entity) => ({ ...entity, category: "diagnostic" }));
 const GRID = { power: "meter_grid_power", energy: "meter_grid_import" };
 const NO_PAGE = { topics: ["good_to_know"] };
 const behind = (via: string, ...names: string[]): FixtureEntity[] =>
@@ -693,6 +696,102 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
     },
   ],
   [
+    "a charger without a switch beside a meter with two tariffs",
+    [...TARIFFS, ...PLAIN_CHARGER],
+    {
+      grid: { energy: "main_total_energy_import" },
+      consumers: {
+        charger: { power: "charger_charging_power", energy: "charger_added_grid_energy" },
+      },
+    },
+  ],
+  [
+    "a charger without a switch beside two tariffs without their total",
+    [...TARIFFS.slice(1), ...PLAIN_CHARGER],
+    {
+      consumers: {
+        charger: { power: "charger_charging_power", energy: "charger_added_grid_energy" },
+      },
+      notes: ["charger", "main"],
+      ...NO_PAGE,
+    },
+  ],
+  [
+    "a charger without a switch beside a meter that only has the power",
+    [...ONLY_POWER, ...PLAIN_CHARGER],
+    {
+      grid: { power: "house_grid_power" },
+      consumers: {
+        charger: { power: "charger_charging_power", energy: "charger_added_grid_energy" },
+      },
+    },
+  ],
+  // What came from the grid and from the sun is only a share each of what it charged.
+  [
+    "a charger that counts the sun as well, and a price",
+    [...NOW, ...SUN_CHARGER],
+    {
+      price: "prices_current_price",
+      consumers: { charger: { power: "charger_charging_power" } },
+      notes: ["charger", "prices"],
+      ...NO_PAGE,
+    },
+  ],
+  [
+    "a charger that counts the sun as well beside a meter with two tariffs",
+    [...TARIFFS, ...SUN_CHARGER],
+    {
+      grid: { energy: "main_total_energy_import" },
+      consumers: { charger: { power: "charger_charging_power" } },
+    },
+  ],
+  [
+    "a charger that counts the sun as well beside two tariffs without their total",
+    [...TARIFFS.slice(1), ...SUN_CHARGER],
+    {
+      consumers: { charger: { power: "charger_charging_power" } },
+      notes: ["charger", "main"],
+      ...NO_PAGE,
+    },
+  ],
+  [
+    "a charger that counts the sun as well beside a meter that only has the power",
+    [...ONLY_POWER, ...SUN_CHARGER],
+    {
+      grid: { power: "house_grid_power" },
+      consumers: { charger: { power: "charger_charging_power" } },
+    },
+  ],
+  [
+    "a storage system that charges from the grid",
+    of("store", [
+      ["grid_import", 300, KWH],
+      ["charging_power", 200, WATT],
+      ["battery_power", 200, WATT],
+    ]),
+    { grid: { energy: "store_grid_import" } },
+  ],
+  [
+    "a charger whose phases are devices",
+    [...METER, ...PLAIN_CHARGER, ...phasesOf("charging_power", "charger")],
+    {
+      grid: GRID,
+      consumers: {
+        charger: { power: "charger_charging_power", energy: "charger_added_grid_energy" },
+      },
+    },
+  ],
+  [
+    "an inverter that tells everything as diagnostics",
+    asDiagnostics(
+      of("inverter", [
+        ["solar_power", 900, WATT],
+        ["grid_power", 300, WATT],
+      ]),
+    ),
+    { grid: { power: "inverter_grid_power" }, solar: [{ power: "inverter_solar_power" }] },
+  ],
+  [
     "a meter with tariffs whose phases are devices that name the grid",
     [...TARIFFS, ...phasesOf("grid_power", "main")],
     { grid: { energy: "main_total_energy_import" }, topics: ["energy"] },
@@ -764,6 +863,17 @@ describe.each([
       notes: fieldItems.notes.map(({ thing }) => thing.id).sort(),
     }).toEqual({ grid: {}, solar: [], consumers: {}, notes: [], ...values });
     if (topics) expect(layout.fieldTiles.map(({ topic }) => topic)).toEqual(topics);
+  });
+
+  it.each([
+    ["switches", CHARGER],
+    ["has no switch", PLAIN_CHARGER],
+    ["counts the sun as well", SUN_CHARGER],
+    ["tells everything as diagnostics", asDiagnostics(SUN_CHARGER)],
+  ])("is no question because of a charger alone that %s", (_name, charger) => {
+    const { layout, fieldItems } = discover(ordered(charger));
+    expect(layout.fieldTiles).toEqual([]);
+    expect(fieldItems.energy).toBeUndefined();
   });
 
   it("has the same meter and the same price where several could be it", () => {
