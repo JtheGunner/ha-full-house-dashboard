@@ -534,6 +534,33 @@ describe("the tests as they were before decide", () => {
     expect(result.rejected).toContain("shows the rooms");
   });
 
+  it.each([true, false])(
+    "but not for one that is skipped on purpose, unless only the repair skips it: %s",
+    async (isSkippedBefore) => {
+      const [rooms, narrow] = [browserTest("shows the rooms"), browserTest("on a phone")];
+      const runner: RepairTarget["runner"] = {
+        list: async () => [rooms, narrow],
+        run: async (folder) => {
+          const source = readFileSync(join(folder, "src/card.ts"), "utf8");
+          const isSkipped = isSkippedBefore || source.includes("ha-new");
+          return {
+            ...{ hasStarted: true, isOutside: false, failures: [] },
+            passed: isSkipped ? [rooms] : [rooms, narrow],
+            skipped: isSkipped ? [{ ...narrow, isOnPurpose: true }] : [],
+          };
+        },
+      };
+      const { result } = await repairWith([repaired], {
+        target: { attempts: 1, hasUnitTests: false, runner },
+      });
+      if (isSkippedBefore) {
+        expect(result.rejected).toBeUndefined();
+        expect(result.details!.map(({ count }) => count)).toEqual([1, 1, 1]);
+        for (const one of result.details!) expect(one).not.toHaveProperty("failsWithBoth");
+      } else expect(result.rejected).toContain("on a phone");
+    },
+  );
+
   it("and a changed browser test that fails as well turns it down", async () => {
     const ran: string[][] = [];
     const runner: RepairTarget["runner"] = {

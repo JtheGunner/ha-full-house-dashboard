@@ -55,7 +55,7 @@ async function restoreTests(git: Git, base: string, changes: ChangedFile[]): Pro
 }
 
 /** Compares until the result is clear, which a download or a busy computer can prevent. */
-async function settle(compareOnce: (round: number) => Promise<Verdict>): Promise<Verdict> {
+async function settle<T extends Verdict>(compareOnce: (round: number) => Promise<T>): Promise<T> {
   let last = await compareOnce(1);
   for (let round = 2; hasFailed(last) && round <= COMPARISONS; round += 1)
     last = await compareOnce(round);
@@ -243,7 +243,7 @@ async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Fo
   const verdict = await settle(() =>
     judgeBrowserTests(builds, testsIn(original, reference), testsIn(deciding, build)),
   );
-  const { result, reasons } = verdict;
+  const { result, reasons, skippedWithBoth = 0 } = verdict;
   const { ownTests } = assembled;
   const objections: Objection[] = [];
   if (result !== "fine") {
@@ -265,8 +265,9 @@ async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Fo
   if (found?.objection) objections.push({ text: found.objection });
   const { failsWithBoth = [] } = verdict.comparison;
   const silent = [...new Set([...failsWithBoth, ...(found?.failsBefore ?? [])])];
+  const tests = Math.max(own.length - failsWithBoth.length - skippedWithBoth, 0);
   return {
-    ...{ result, objections, tests: Math.max(own.length - failsWithBoth.length, 0) },
+    ...{ result, objections, tests },
     ...(silent.length && { failsWithBoth: silent }),
     ...(found && !found.objection && { ownTestsPassed: true as const }),
     ...(found?.skipped.length && { ownTestsSkipped: found.skipped }),
