@@ -84,25 +84,30 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
   );
 }
 
-/** What is there beside a gate, an engine or a valve, and harmless. */
-const HARMLESS =
-  "(?!_(calibration|child_lock|detection|lock|mode|protection|schedule|light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))";
+/** What is there beside a gate or an engine, and harmless. */
+const HARMLESS = "(?!_(light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))";
+const VALVE = /(^|_)(valves?|\w*ventile?)(_|$)/;
+/** What is set up at a valve and lets nothing flow, by what its key or id ends with. */
+const OF_VALVE_SETTING =
+  /(^|_)(calibration|\w*lock|kindersicherung|\w*detection|\w*mode|modus|protection|schedule|zeitplan|type|timer|boost|eco|light|lights|lamp|led|sound|volume|enabled?|window|fenster)(_\d+)?$/;
+
 /**
- * What opens the home or lets water or gas flow, starts an engine or makes a noise, as the key of a
- * switch names it. Some integrations have a valve only as a switch.
+ * Whether a switch or a list is a valve, which some integrations have only as such. The key can say
+ * just what flows, as in `water`, so the id counts as well; a setting says so in one of the two.
  */
+function isValve(key: string | null | undefined, id: string): boolean {
+  const names = [key ?? "", id.slice(domainOf(id).length + 1)];
+  return names.some((name) => VALVE.test(name)) && !names.some((it) => OF_VALVE_SETTING.test(it));
+}
+
+/** What opens the home, starts an engine or makes a noise, as the key of a switch names it. */
 const SWITCHED_WORDS = new RegExp(
   "(^|_)(siren|panic|sos|emergency|honk|horn|engine|ignition|remote_start|unlock|opener|open_door|" +
-    `open_gate|homelink|garage|garage_door|gate|valve|keyless|disarm)(?=_|$)${HARMLESS}|(^|_)(alarm|open)$`,
+    `open_gate|homelink|garage|garage_door|gate|keyless|disarm)(?=_|$)${HARMLESS}|(^|_)(alarm|open)$`,
 );
-/**
- * Without a key only the end of the id counts: before it may be a room, such as the garage. No room
- * is called after a valve.
- */
-const SWITCHED_AT_END = new RegExp(
-  "(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door|garagentor|hoftor|einfahrtstor|tueroeffner)(_\\d+)?$|" +
-    `(^|_)(valve|\\w*ventil)(?=_|$)${HARMLESS}`,
-);
+/** Without a key only the end of the id counts: before it may be a room, such as the garage. */
+const SWITCHED_AT_END =
+  /(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door|garagentor|hoftor|einfahrtstor|tueroeffner)(_\d+)?$/;
 /** Takes the device away or loses what it knows, also where it is called a setting. */
 const RESETTING = /(^|_)(restart|reboot|reset|shut_?down)(_\d+)?$/;
 const AUTOMATIC = /(^|_)(auto|automatic|scheduled|daily|nightly|weekly|allow|enable)(_|$)/;
@@ -122,14 +127,14 @@ export function asksToSwitchOn(
   const words = key || id.slice(domainOf(id).length + 1);
   if (RESETTING.test(words) && !AUTOMATIC.test(words)) return true;
   if (entry?.entity_category) return false;
+  if (isValve(key, id)) return true;
   return key ? SWITCHED_WORDS.test(key) || STARTS_GENERATOR.test(key) : SWITCHED_AT_END.test(words);
 }
 
 /** An option that lets somebody in, and one that ends what is running, in the words of the integration. */
 const OPENING = /(^|_)(open|opened|partial|partially|pedestrian|unlock|unlocked)(_|$)/;
 const ENDING_OPTION = /(^|_)(stop|cancel|abort|power_off)(_|$)/;
-const OF_ENTRANCE =
-  /(^|_)(gate|garage|garage_door|door|lock|open_closed\w*)(_|$)|(^|_)valve(_control|_state)?(_\d+)?$/;
+const OF_ENTRANCE = /(^|_)(gate|garage|garage_door|door|lock|open_closed\w*)(_|$)/;
 /** Which zones an alarm system watches; any other choice may leave one out. */
 const OF_ALARM = /(^|_)(active_zones|arm_state|arm_mode|alarm_mode)$/;
 
@@ -143,7 +148,7 @@ export function asksToChoose(hass: HomeAssistant, id: string, option: string): b
   if (
     OPENING.test(wanted) &&
     !wanted.startsWith("no_") &&
-    (OF_ENTRANCE.test(words) || isOnEntrance(hass, id))
+    (OF_ENTRANCE.test(words) || isValve(key, id) || isOnEntrance(hass, id))
   )
     return true;
   return ENDING_OPTION.test(wanted) && runsProgram(hass, id);

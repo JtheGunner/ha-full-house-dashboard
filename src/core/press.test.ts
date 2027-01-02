@@ -117,10 +117,6 @@ describe("a list asks before an option is chosen", () => {
     expect(asks("open_closed_pedestrian", "pedestrian")).toBe(true);
     expect(asks("open_closed_partial", "open")).toBe(true);
     expect(asks("open_closed_partial", "closed")).toBe(false);
-    for (const key of ["valve", "water_valve", "valve_control"]) {
-      expect(asks(key, "open")).toBe(true);
-      expect(asks(key, "closed")).toBe(false);
-    }
     expect(asks("valve_mode", "open")).toBe(false);
     expect(asks("door_lock_operating_mode", "no_remote_lock_unlock")).toBe(false);
   });
@@ -150,20 +146,17 @@ describe("a switch asks before it is switched on", () => {
     "valve_controller",
     "generator_manual_start",
     "dcgenset_start",
+    "dcgenset_enable_remote_start_mode",
   ])("when it is %s, and never before it is switched off", (key) => {
     expect(asks({ key })).toBe(true);
     expect(asks({ key }, "unknown")).toBe(true);
     expect(asks({ key }, "on")).toBe(false);
   });
 
-  it.each([
-    "garage_light",
-    "engine_heater",
-    "emergency_heat",
-    "visual_alarm_enabled",
-    "valve_detection",
-    "pump",
-  ])("but not when it is %s", (key) => expect(asks({ key })).toBe(false));
+  it.each(["garage_light", "engine_heater", "emergency_heat", "visual_alarm_enabled", "pump"])(
+    "but not when it is %s",
+    (key) => expect(asks({ key })).toBe(false),
+  );
 
   it.each(["restart", "factory_reset", "shutdown"])("when it is %s, also as a setting", (word) => {
     expect(asks({ key: word, category: "config" })).toBe(true);
@@ -180,11 +173,51 @@ describe("a switch asks before it is switched on", () => {
     expect(asks({ id: "switch.yard_siren" })).toBe(true);
     for (const id of ["front_gate", "gate", "gate_2", "garage_opener", "front_door", "garagentor"])
       expect(asks({ id: `switch.${id}` })).toBe(true);
-    for (const id of ["water_valve", "valve_2", "valve_garden", "hauptventil", "ventil_garten"])
-      expect(asks({ id: `switch.${id}` })).toBe(true);
-    for (const id of ["valve_child_lock", "radiator_valve_schedule", "ventilation"])
-      expect(asks({ id: `switch.${id}` })).toBe(false);
     expect(asks({ id: "switch.garage" })).toBe(false);
     expect(asks({ id: "switch.garage_door_lamp" })).toBe(false);
+  });
+});
+
+describe("a valve that is a switch or a list", () => {
+  const asks = (id: string, more: Partial<FixtureEntity> = {}): boolean[] => {
+    const both = ["switch", "select"].map((domain) => `${domain}.${id}`);
+    const hass = fixtureHass(
+      {},
+      both.map((it) => ({ id: it, state: "off", ...more })),
+    );
+    return [asksToSwitchOn(hass, hass.states[both[0]!]!), asksToChoose(hass, both[1]!, "open")];
+  };
+
+  it.each([
+    ...["water_valve", "valve_2", "valve_garden", "valve_heating", "protection_valve"],
+    ...["hauptventil", "ventil_garten", "garden_valves"],
+  ])("asks before it opens: %s", (id) => {
+    expect(asks(id)).toEqual([true, true]);
+    expect(asks("thing", { key: id })).toEqual([true, true]);
+  });
+
+  it("is told by its id where the key only says what flows", () =>
+    expect(asks("protection_valve_water_supply", { key: "water" })).toEqual([true, true]));
+
+  it.each([
+    ...["valve_garden_schedule", "radiator_valve_away_mode", "radiator_valve_frost_protection"],
+    ...["valve_window_detection", "valve_type", "valve_mode", "ventil_kindersicherung"],
+  ])("does not ask for %s", (id) => {
+    expect(asks(id)).toEqual([false, false]);
+    // The device is called after its valve, and only the key names the setting.
+    expect(asks("radiator_valve", { key: id })).toEqual([false, false]);
+  });
+
+  it.each(["valve_child_lock", "valve_1_child_lock", "valve_auto_lock"])(
+    "does not ask before %s is switched on",
+    (id) => expect(asks(id)[0]).toBe(false),
+  );
+
+  it("is not meant by ventilation", () => expect(asks("ventilation")).toEqual([false, false]));
+
+  it("closes at once", () => {
+    const hass = fixtureHass({}, [{ id: "switch.valve", state: "on" }, { id: "select.valve" }]);
+    expect(asksToSwitchOn(hass, hass.states["switch.valve"]!)).toBe(false);
+    expect(asksToChoose(hass, "select.valve", "closed")).toBe(false);
   });
 });
