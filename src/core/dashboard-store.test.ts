@@ -104,6 +104,21 @@ describe("savePopups", () => {
   });
 });
 
+it.each<[string, string, unknown, boolean]>([
+  ["is lost on the way", "lovelace/config/save", { code: 3, message: "Connection lost" }, true],
+  ["is a refusal", "lovelace/config/save", { code: "unauthorized", message: "No" }, false],
+  ["is missing before anything was sent", "lovelace/config", { message: "Lost" }, false],
+])(
+  "tells whether it may be saved all the same: the answer %s",
+  async (_, failing, error, isLost) => {
+    const { hass } = connected(({ type }) => {
+      if (type === failing) throw error;
+      return { strategy: { type: "custom:full-house" } };
+    });
+    await expect(save(hass, () => undefined)).rejects.toMatchObject({ isAnswerLost: isLost });
+  },
+);
+
 describe("saveSettings", () => {
   const add = (id: string) => (config: FullHouseConfig) => ({
     ...config,
