@@ -134,7 +134,7 @@ describe("the proxy that has the key", () => {
     const waiting: ServerResponse[] = [];
     reply = (response) => void waiting.push(response);
     // Enough for two of them at the most that they can cost, but not for three.
-    const proxy = await startProxy(0.05);
+    const proxy = await startProxy(0.07);
     const answers = [1, 2, 3].map(() => send(proxy));
     const refused = await Promise.race(answers);
     expect(refused.status).toBe(403);
@@ -178,8 +178,8 @@ describe("the proxy that has the key", () => {
       ["the result of a tool as text", message(result(JSON.stringify(source)))],
       ["a thought", message({ type: "thinking", thinking: "", signature: LONG })],
     ])("all bytes of %s", async (_, change) => {
-      // 200,000 tokens at 4 dollars for a million, a quarter more to keep them.
-      expect(await setAsideFor(change)).toBeGreaterThanOrEqual(1);
+      // 400,000 tokens at 4 dollars for a million, a quarter more to keep them.
+      expect(await setAsideFor(change)).toBeGreaterThanOrEqual(2);
     });
 
     it("what a picture takes, and not its bytes", async () => {
@@ -192,7 +192,7 @@ describe("the proxy that has the key", () => {
     it("more when something is kept for an hour", async () => {
       const cache = { type: "ephemeral", ttl: "1h" };
       const text = { type: "text", text: LONG, cache_control: cache };
-      expect(await setAsideFor(message(text))).toBeGreaterThanOrEqual(1.6);
+      expect(await setAsideFor(message(text))).toBeGreaterThanOrEqual(3.2);
     });
   });
 
@@ -398,6 +398,28 @@ describe("the proxy that has the key", () => {
     const proxy = await startProxy();
     await (await send(proxy)).text();
     expect(await spentAt(proxy)).toBeGreaterThanOrEqual(0.02);
+  });
+
+  it("never costs more than the limit, even when each byte is a token", async () => {
+    const proxy = await startProxy();
+    let billed = 0;
+    reply = (response) => {
+      const written = Buffer.byteLength(bodies.at(-1)!);
+      billed += (written * 2 * 4 + 1000 * 20) / 1_000_000;
+      const usage = {
+        ...{ input_tokens: 0, output_tokens: 1000, cache_creation_input_tokens: written },
+        cache_creation: { ephemeral_1h_input_tokens: written },
+      };
+      replyWith(JSON.stringify({ type: "message", usage }))(response);
+    };
+    const cache_control = { type: "ephemeral", ttl: "1h" };
+    for (const size of [1_000_000, 500_000, 500_000]) {
+      const block = { type: "text", text: "a".repeat(size), cache_control };
+      const messages = [{ role: "user", content: [block] }];
+      await (await send(proxy, { ...REQUEST, messages })).text();
+    }
+    expect(billed).toBeGreaterThan(1);
+    expect(billed).toBeLessThanOrEqual(5);
   });
 
   it("sends on what it has read, and not what it was sent", async () => {
