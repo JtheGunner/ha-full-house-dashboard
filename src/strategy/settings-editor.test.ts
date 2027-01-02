@@ -105,20 +105,24 @@ describe("fh-settings-editor", () => {
 
   it("stores the title, but not the default style", async () => {
     const element = await editor();
-    expect(find<Form>(element, "[data-group=general] ha-form").data.style).toBe("lamplight");
+    expect(find<Form>(element, "[data-group=style_and_background] ha-form").data.style).toBe(
+      "lamplight",
+    );
     await fill(element, "[data-group=general]", { title: "Our home" });
-    await fill(element, "[data-group=general]", { style: "sky" });
-    await fill(element, "[data-group=general]", { style: "lamplight", title: "" });
+    await fill(element, "[data-group=style_and_background]", { style: "sky" });
+    await fill(element, "[data-group=style_and_background]", { style: "lamplight" });
+    await fill(element, "[data-group=general]", { title: "" });
     expect(saved).toEqual([
       { type, title: "Our home" },
       { type, title: "Our home", style: "sky" },
+      { type, title: "Our home" },
       { type },
     ]);
   });
 
   it("offers five styles and drops the former name with the next change", async () => {
     const element = await editor({ style: "air" });
-    const form = find<Form>(element, "[data-group=general] ha-form");
+    const form = find<Form>(element, "[data-group=style_and_background] ha-form");
     expect(form.data.style).toBe("lamplight");
     const { schema } = form as unknown as { schema: { name: string; selector: object }[] };
     expect(schema.find(({ name }) => name === "style")!.selector).toMatchObject({
@@ -130,13 +134,61 @@ describe("fh-settings-editor", () => {
     expect(saved).toEqual([{ type, title: "Our home" }]);
   });
 
+  describe("style and background", () => {
+    const group = (element: SettingsEditor, name: string): HTMLDetailsElement =>
+      find<HTMLDetailsElement>(element, `[data-group=${name}]`);
+
+    it("have a group of their own below the general settings, closed at first", async () => {
+      const element = await editor();
+      const look = group(element, "style_and_background");
+      expect(textOf(find(element, "[data-group=style_and_background] > summary"))).toBe(
+        "Style and background",
+      );
+      expect(group(element, "general").nextElementSibling).toBe(look);
+      expect(look.open).toBe(false);
+      expect(group(element, "general").open).toBe(true);
+    });
+
+    it("leave the title and the weather to the general settings", async () => {
+      const element = await editor();
+      const { schema } = find<Form>(element, "[data-group=general] ha-form");
+      expect(schema.map(({ name }) => name)).toEqual(["title", "weather"]);
+      expect(findAll(element, "[data-group=general] fh-background-settings")).toHaveLength(0);
+    });
+
+    it("stay open when something is changed, and keep what was entered when closed", async () => {
+      const element = await editor();
+      const look = group(element, "style_and_background");
+      const background = find<BackgroundSettings>(element, "fh-background-settings");
+      look.open = true;
+      await fill(element, "[data-group=style_and_background]", { style: "sky" });
+      expect(look.open).toBe(true);
+      // Colours that nobody has changed yet are entered, but not handed over.
+      await background.updateComplete;
+      const colors = findAll(background, ".choices button").find(
+        (button) => textOf(button) === "Colours",
+      )!;
+      colors.click();
+      await background.updateComplete;
+      look.open = false;
+      await fill(element, "[data-group=general]", { title: "Our home" });
+      look.open = true;
+      await settled(element);
+      expect(find(element, "fh-background-settings")).toBe(background);
+      expect(colors.getAttribute("aria-pressed")).toBe("true");
+      expect(saved.at(-1)).toEqual({ type, style: "sky", title: "Our home" });
+    });
+  });
+
   describe("own colour", () => {
     const fields = (element: SettingsEditor): string[] =>
-      find<Form>(element, "[data-group=general] ha-form").schema.map(({ name }) => name);
+      find<Form>(element, "[data-group=style_and_background] ha-form").schema.map(
+        ({ name }) => name,
+      );
 
     it("is offered in the style focus only", async () => {
       // Last, so that the button for the standard colour stands right below it.
-      expect(fields(await editor({ style: "focus" })).slice(-2)).toEqual(["style", "accent_color"]);
+      expect(fields(await editor({ style: "focus" }))).toEqual(["style", "accent_color"]);
       for (const style of ["lamplight", "rooms", "sky", "theme"] as const)
         expect(fields(await editor({ style, accent_color: "1, 2, 3" }))).not.toContain(
           "accent_color",
@@ -145,10 +197,10 @@ describe("fh-settings-editor", () => {
 
     it("starts with the standard, is stored and goes back to it", async () => {
       const element = await editor({ style: "focus" });
-      const form = find<Form>(element, "[data-group=general] ha-form");
+      const form = find<Form>(element, "[data-group=style_and_background] ha-form");
       expect(form.data.accent_color).toEqual([18, 112, 122]);
       expect(findAll(element, ".reset-accent")).toHaveLength(0);
-      await fill(element, "[data-group=general]", { accent_color: [200, 30, 90] });
+      await fill(element, "[data-group=style_and_background]", { accent_color: [200, 30, 90] });
       await press(element, ".reset-accent");
       expect(saved).toEqual([
         { type, style: "focus", accent_color: "200, 30, 90" },
@@ -158,30 +210,30 @@ describe("fh-settings-editor", () => {
 
     it("is not stored when it is the standard", async () => {
       const element = await editor({ style: "focus", accent_color: "1, 2, 3" });
-      await fill(element, "[data-group=general]", { accent_color: [18, 112, 122] });
+      await fill(element, "[data-group=style_and_background]", { accent_color: [18, 112, 122] });
       expect(saved).toEqual([{ type, style: "focus" }]);
     });
 
     it("outlasts a change of the style", async () => {
       const element = await editor({ style: "focus", accent_color: "1, 2, 3" });
-      await fill(element, "[data-group=general]", { style: "sky" });
-      await fill(element, "[data-group=general]", { style: "focus" });
+      await fill(element, "[data-group=style_and_background]", { style: "sky" });
+      await fill(element, "[data-group=style_and_background]", { style: "focus" });
       expect(saved.at(-1)).toEqual({ type, style: "focus", accent_color: "1, 2, 3" });
     });
   });
 
   it("offers the colour of the theme only in lamplight and stores it only when it is on", async () => {
     const element = await editor();
-    const general = () => find<Form>(element, "[data-group=general] ha-form");
-    const names = () => general().schema.map(({ name }) => name);
-    expect(names()).toEqual(["title", "weather", "style", "theme_color"]);
-    expect(general().data.theme_color).toBe(false);
-    await fill(element, "[data-group=general]", { theme_color: true });
-    expect(general().data.theme_color).toBe(true);
-    await fill(element, "[data-group=general]", { theme_color: false });
+    const look = () => find<Form>(element, "[data-group=style_and_background] ha-form");
+    const names = () => look().schema.map(({ name }) => name);
+    expect(names()).toEqual(["style", "theme_color"]);
+    expect(look().data.theme_color).toBe(false);
+    await fill(element, "[data-group=style_and_background]", { theme_color: true });
+    expect(look().data.theme_color).toBe(true);
+    await fill(element, "[data-group=style_and_background]", { theme_color: false });
     expect(saved).toEqual([{ type, theme_color: true }, { type }]);
-    await fill(element, "[data-group=general]", { style: "rooms" });
-    expect(names()).toEqual(["title", "weather", "style"]);
+    await fill(element, "[data-group=style_and_background]", { style: "rooms" });
+    expect(names()).toEqual(["style"]);
   });
 
   describe("own background", () => {
@@ -198,12 +250,12 @@ describe("fh-settings-editor", () => {
 
     it("stands below the style and is stored for the one that is chosen", async () => {
       const element = await editor({ backgrounds: { rooms: night } });
-      const general = find(element, "[data-group=general] .content");
-      expect([...general.children].map(({ localName }) => localName)).toEqual([
+      const look = find(element, "[data-group=style_and_background] .content");
+      expect([...look.children].map(({ localName }) => localName)).toEqual([
         "ha-form",
         "fh-background-settings",
       ]);
-      await fill(element, "[data-group=general]", { style: "sky" });
+      await fill(element, "[data-group=style_and_background]", { style: "sky" });
       await choose(element, night);
       expect(saved.at(-1)).toEqual({
         type,
@@ -245,7 +297,7 @@ describe("fh-settings-editor", () => {
       rooms: { bath: { name: 5 as never } },
       views: [{ title: "A", cards: [] }],
     });
-    await fill(element, "[data-group=general]", { style: "sky" });
+    await fill(element, "[data-group=style_and_background]", { style: "sky" });
     await press(element, labelled("Edit: 5"));
     await fill(element, "[data-list=rooms]", { icon: "mdi:shower" });
     await press(element, labelled("Edit: A"));
@@ -657,6 +709,7 @@ describe("after Home Assistant has taken control", () => {
     expect(groups(await editor())).toContain("pages");
     expect(groups(await takenOver())).toEqual([
       "general",
+      "style_and_background",
       "rooms",
       "moment",
       "light_pairs",
@@ -684,7 +737,7 @@ describe("after Home Assistant has taken control", () => {
   it("keeps the settings it does not offer", async () => {
     const config = { room_order: ["bath"], views: [{ title: "Mine", cards: [] }] };
     const element = await takenOver(config);
-    await fill(element, "[data-group=general]", { style: "sky" });
+    await fill(element, "[data-group=style_and_background]", { style: "sky" });
     expect(saved).toEqual([{ type, ...config, style: "sky" }]);
   });
 });

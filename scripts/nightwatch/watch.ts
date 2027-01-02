@@ -69,15 +69,23 @@ export async function compare(
   folder: string,
 ): Promise<Comparison> {
   mkdirSync(folder, { recursive: true });
-  let round = await watchBoth(subject, { before, after }, join(folder, "first"));
-  let { differences } = round;
+  const first = await watchBoth(subject, { before, after }, join(folder, "first"));
+  let round = first;
+  let { differences } = first;
   if (round.failures.length || differences.some(isBreak)) {
     const isSecondChance = round.failures.length > 0;
     round = await watchBoth(subject, { before, after }, join(folder, "second"));
-    const again = new Set(round.differences.map(identityOf));
-    differences = isSecondChance
-      ? round.differences
-      : differences.filter((difference) => again.has(identityOf(difference)));
+    if (isSecondChance) differences = round.differences;
+    else if (!round.failures.length)
+      // Also across the rounds: what one build shows now this way, now that way, is no difference.
+      for (const [old, now] of [
+        [round.before, round.after],
+        [first.before, round.after],
+        [round.before, first.after],
+      ] as const) {
+        const again = new Set(differencesBetween(old, now).map(identityOf));
+        differences = differences.filter((difference) => again.has(identityOf(difference)));
+      }
   }
   const { failures } = round;
   if (subject.hasBrowserTests) {

@@ -182,6 +182,7 @@ export const sv: Locale = {
   name: "Namn",
   icon: "Ikon",
   path: "Adress",
+  style_and_background: "Stil och bakgrund",
   style: "Stil",
   style_lamplight: "Lampsken – rummen lyser i skenet från sina lampor",
   style_rooms: "Rumsfärger – varje rum har sin egen",

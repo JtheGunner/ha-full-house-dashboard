@@ -87,9 +87,15 @@ async function remember(session: Session, moment: string): Promise<Look> {
   const { page, recording, folder } = session;
   await letGo(session);
   await settle(page, 300, 3_000);
-  const first = await look(page);
-  await sleep(300);
-  const second = await look(page);
+  let first = await look(page);
+  let second = first;
+  // Some styles and texts arrive late. What still differs after that never rests.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await sleep(400);
+    first = second;
+    second = await look(page);
+    if (!changesOf(first, second).length) break;
+  }
   recording.looks[moment] = second;
   recording.unsteady[moment] = changesOf(first, second);
   const count = Object.keys(recording.looks).length;
@@ -573,6 +579,7 @@ async function watchScreen(
   if (screen === "desktop") await checkAvailable(session, source, environment);
 
   await open(session, SUBJECT);
+  await sleep(1_500);
   const rest = await remember(session, `${screen} at rest`);
   const unsteady = new Set(recording.unsteady[`${screen} at rest`]);
   if (screen === "desktop") {

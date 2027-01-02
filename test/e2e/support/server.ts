@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -61,22 +61,30 @@ function newestVersion(): string {
   return found.replace("homeassistant==", "");
 }
 
-/** The version to test: `beta`, a certain one, or the one all pull requests are tested with. */
+/** An environment in which Home Assistant is installed already, such as one with a build of last night. */
+function readyEnvironment(): string | undefined {
+  const { HOME_ASSISTANT_ENVIRONMENT: folder } = process.env;
+  return folder && resolve(folder);
+}
+
+/**
+ * The version to test: the one that is installed already, `beta`, a certain one, or the one all pull
+ * requests are tested with.
+ */
 export function resolveVersion(requested: string | undefined): string {
+  const ready = readyEnvironment();
+  if (ready)
+    return execFileSync(join(ready, "bin/hass"), ["--version"], { encoding: "utf8" }).trim();
   if (requested === "beta") return newestVersion();
   const pinned = join(REPOSITORY, "test/e2e/home-assistant-version.txt");
   return requested || readFileSync(pinned, "utf8").trim();
 }
 
 /**
- * Installs Home Assistant; it fetches the frontend its version needs by itself when it starts. An
- * environment that is ready, such as one with a build of last night, is only linked.
+ * Installs Home Assistant, unless there is an environment that is ready; it fetches the frontend its
+ * version needs by itself when it starts.
  */
-export function install(
-  version: string,
-  root: string,
-  ready = process.env.HOME_ASSISTANT_ENVIRONMENT,
-): void {
+export function install(version: string, root: string, ready = readyEnvironment()): void {
   const environment = join(root, "venv");
   if (ready) return symlinkSync(ready, environment);
   uv(["venv", "--quiet", "--python", PYTHON, environment]);
