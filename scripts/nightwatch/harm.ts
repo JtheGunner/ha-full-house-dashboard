@@ -228,8 +228,12 @@ function readPlaces(path: string, source: string, isKnown: (module: string) => b
     if (isComputed) add(node, "reaches a member by a name in brackets");
     if (ts.isMetaProperty(node) || node.kind === ts.SyntaxKind.ImportKeyword)
       add(node, "loads code or asks for its own place");
-    if (ts.isIdentifier(node) && !VALUES.has(node.text) && !isMemberName(node))
+    if (ts.isIdentifier(node) && !VALUES.has(node.text) && !isMemberName(node)) {
+      const isNamed = WATCHED.has(node.text) && !WORDS.has(node.text);
       if (!isOwn(node, checker)) add(node, `uses \`${node.text}\`, which is not from this file`);
+      // Taken out of an object before, it is an own name.
+      else if (isNamed) add(node, `names \`${node.text}\``);
+    }
     const text = ts.isLiteralExpression(node) || ts.isTemplateLiteralToken(node) ? node.text : "";
     if (WATCHED.has(text) && !WORDS.has(text)) add(node, `names \`${text}\``);
     if (ADDRESS.test(text) || LOADING.test(text)) add(node, "holds an address or loads something");

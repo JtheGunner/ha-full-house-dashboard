@@ -586,6 +586,15 @@ export function open(hass) {
     }
   });
 
+  it("such as another use of what was taken out of an object long ago", () => {
+    const old = before.replace(
+      "return hass",
+      "const { callWS } = hass;\n  callWS(1);\n  return hass",
+    );
+    const { flags } = guard([change(SOURCE, old, old.replace("callWS(1)", "callWS(2)"))]);
+    expect(flags.join("\n")).toContain(`${SOURCE}:5 names \`callWS\``);
+  });
+
   it("with everything about a line, and what matters least at the end", () => {
     const code = "hass.fresh; fetch(hass.auth);\n  hass.other;";
     const { flags } = guard([
