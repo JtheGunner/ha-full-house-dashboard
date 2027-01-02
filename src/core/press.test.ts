@@ -191,6 +191,7 @@ describe("a valve that is a switch or a list", () => {
   it.each([
     ...["water_valve", "valve_2", "valve_garden", "valve_heating", "protection_valve"],
     ...["hauptventil", "ventil_garten", "garden_valves"],
+    ...["valve1", "ventil_2", "watervalve", "valve_north_block", "valve_at_the_clock"],
   ])("asks before it opens: %s", (id) => {
     expect(asks(id)).toEqual([true, true]);
     expect(asks("thing", { key: id })).toEqual([true, true]);
@@ -198,6 +199,31 @@ describe("a valve that is a switch or a list", () => {
 
   it("is told by its id where the key only says what flows", () =>
     expect(asks("protection_valve_water_supply", { key: "water" })).toEqual([true, true]));
+
+  it("is told by its key whatever its id says, which anybody can change", () => {
+    for (const id of ["garden_schedule", "garden_lights", "rainmachine_1"])
+      expect(asks(id, { key: "valve" })).toEqual([true, true]);
+  });
+
+  it("opens with every option of its list that does not close it", () => {
+    const options = ["zu", "50 %", "Auf", "Schließen", "0%"];
+    const hass = fixtureHass({}, [{ id: "select.ventil", attributes: { options } }]);
+    expect(options.filter((option) => asksToChoose(hass, "select.ventil", option))).toEqual([
+      "50 %",
+      "Auf",
+    ]);
+    const other = { id: "select.ventil_sensor", attributes: { options: ["intern", "extern"] } };
+    expect(asksToChoose(fixtureHass({}, [other]), other.id, "extern")).toBe(false);
+  });
+
+  it("asks also as a part of a group", () => {
+    const group = (...entity_id: string[]): boolean => {
+      const all = [{ id: "switch.garden", attributes: { entity_id } }, { id: "switch.valve" }];
+      return asksToSwitchOn(fixtureHass({}, all), { entity_id: "switch.garden", state: "off" });
+    };
+    expect(group("switch.pump", "switch.valve")).toBe(true);
+    expect(group("switch.pump", "switch.garden")).toBe(false);
+  });
 
   it.each([
     ...["valve_garden_schedule", "radiator_valve_away_mode", "radiator_valve_frost_protection"],

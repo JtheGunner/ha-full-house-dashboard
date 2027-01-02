@@ -139,6 +139,10 @@ describe("discoveryOf", () => {
       expect(sockets(socket("plug", "bath"))).toEqual([]);
     });
 
+    it("does not take a valve that measures power for one", () => {
+      expect(sockets([...washer, ...socket("water_valve", "bath")])).toEqual([]);
+    });
+
     it("finds the power switch of a machine that measures no power", () => {
       const of = (id: string, key: string): FixtureEntity => ({ id, key, device: "washer" });
       const own = [of("switch.washer_power", "power"), of("switch.washer_dry", "super_dry")];

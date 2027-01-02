@@ -1,3 +1,4 @@
+import { groupMembers } from "./groups";
 import { domainOf } from "./state";
 import type { HassEntityState, HomeAssistant } from "./types";
 
@@ -86,18 +87,38 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
 
 /** What is there beside a gate or an engine, and harmless. */
 const HARMLESS = "(?!_(light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))";
-const VALVE = /(^|_)(valves?|\w*ventile?)(_|$)/;
+/** Also at the end of a longer word, and with a number, but not in `ventilation`. */
+const VALVE = /(valves?|ventile?)\d*(_|$)/;
 /** What is set up at a valve and lets nothing flow, by what its key or id ends with. */
 const OF_VALVE_SETTING =
-  /(^|_)(calibration|\w*lock|kindersicherung|\w*detection|\w*mode|modus|protection|schedule|zeitplan|type|timer|boost|eco|light|lights|lamp|led|sound|volume|enabled?|window|fenster)(_\d+)?$/;
+  /(^|_)(calibration|(child|auto|key)?lock|kindersicherung|\w*detection|\w*mode|modus|protection|schedule|zeitplan|type|duration|dauer|interval|unit|boost|eco|light|lights|lamp|led|sound|volume|enabled?)(_\d+)?$/;
 
 /**
- * Whether a switch or a list is a valve, which some integrations have only as such. The key can say
- * just what flows, as in `water`, so the id counts as well; a setting says so in one of the two.
+ * Whether a switch or a list is a valve, which some integrations have only as such. A key that names
+ * the valve or its setting decides alone, because anybody can change an id. One that says just what
+ * flows, such as `water`, leaves it to the id.
  */
-function isValve(key: string | null | undefined, id: string): boolean {
-  const names = [key ?? "", id.slice(domainOf(id).length + 1)];
-  return names.some((name) => VALVE.test(name)) && !names.some((it) => OF_VALVE_SETTING.test(it));
+function isValve(hass: HomeAssistant, id: string): boolean {
+  const entry = hass.entities[id];
+  const key = entry?.translation_key ?? "";
+  if (entry?.entity_category || OF_VALVE_SETTING.test(key)) return false;
+  const name = id.slice(domainOf(id).length + 1);
+  return VALVE.test(key) || (VALVE.test(name) && !OF_VALVE_SETTING.test(name));
+}
+
+/** Whether a switch is a valve, or a group that opens one with the others. */
+export function isValveSwitch(
+  hass: HomeAssistant,
+  id: string,
+  seen: ReadonlySet<string> = new Set(),
+): boolean {
+  if (domainOf(id) === "valve") return seen.size > 0;
+  if (domainOf(id) !== "switch" || seen.has(id)) return false;
+  const path = new Set([...seen, id]);
+  return (
+    isValve(hass, id) ||
+    (groupMembers(hass, id) ?? []).some((member) => isValveSwitch(hass, member, path))
+  );
 }
 
 /** What opens the home, starts an engine or makes a noise, as the key of a switch names it. */
@@ -127,14 +148,34 @@ export function asksToSwitchOn(
   const words = key || id.slice(domainOf(id).length + 1);
   if (RESETTING.test(words) && !AUTOMATIC.test(words)) return true;
   if (entry?.entity_category) return false;
-  if (isValve(key, id)) return true;
+  if (isValveSwitch(hass, id)) return true;
   return key ? SWITCHED_WORDS.test(key) || STARTS_GENERATOR.test(key) : SWITCHED_AT_END.test(words);
 }
+
+const wordsOf = (option: string): string => option.toLowerCase().replace(/[^a-z0-9]+/g, "_");
 
 /** An option that lets somebody in, and one that ends what is running, in the words of the integration. */
 const OPENING = /(^|_)(open|opened|partial|partially|pedestrian|unlock|unlocked)(_|$)/;
 const ENDING_OPTION = /(^|_)(stop|cancel|abort|power_off)(_|$)/;
 const OF_ENTRANCE = /(^|_)(gate|garage|garage_door|door|lock|open_closed\w*)(_|$)/;
+/** What a list of a valve calls its two ends, in the languages in which the ids are understood. */
+const VALVE_OPEN = /^(on|auf|offen|oeffnen|_ffnen|geoeffnet|ge_ffnet|(voll|ganz)_\w+)$/;
+const VALVE_CLOSED =
+  /(^|_)(close|closed|closing|shut|stop|off|zu|geschlossen|schlie\w*|aus)(_|$)|^0_?$/;
+
+/**
+ * Whether an option can let something flow: on a list that opens or closes the valve, every one that
+ * does not close it, such as `50 %`. A list about something else has neither.
+ */
+function opensValve(hass: HomeAssistant, id: string, wanted: string): boolean {
+  const { options } = hass.states[id]?.attributes ?? {};
+  const all = Array.isArray(options) ? options.map((option) => wordsOf(String(option))) : [];
+  const isItself = [wanted, ...all].some(
+    (option) => OPENING.test(option) || VALVE_OPEN.test(option) || VALVE_CLOSED.test(option),
+  );
+  return isItself && !VALVE_CLOSED.test(wanted);
+}
+
 /** Which zones an alarm system watches; any other choice may leave one out. */
 const OF_ALARM = /(^|_)(active_zones|arm_state|arm_mode|alarm_mode)$/;
 
@@ -143,14 +184,15 @@ export function asksToChoose(hass: HomeAssistant, id: string, option: string): b
   if (domainOf(id) !== "select") return false;
   const key = hass.entities[id]?.translation_key;
   const words = key || id.slice(domainOf(id).length + 1);
-  const wanted = option.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  const wanted = wordsOf(option);
   if (key && OF_ALARM.test(key)) return true;
   if (
     OPENING.test(wanted) &&
     !wanted.startsWith("no_") &&
-    (OF_ENTRANCE.test(words) || isValve(key, id) || isOnEntrance(hass, id))
+    (OF_ENTRANCE.test(words) || isOnEntrance(hass, id))
   )
     return true;
+  if (isValve(hass, id) && opensValve(hass, id, wanted)) return true;
   return ENDING_OPTION.test(wanted) && runsProgram(hass, id);
 }
 

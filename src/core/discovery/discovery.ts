@@ -3,6 +3,7 @@ import { groupMembers } from "../groups";
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { browsersOf, screenLights, type Home } from "../home-model";
 import { pairableIn, type PairableLights } from "../light-pairs";
+import { isValveSwitch } from "../press";
 import { domainOf } from "../state";
 import { relationsOf } from "../relations/store";
 import type { HomeAssistant } from "../types";
@@ -166,8 +167,9 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const direct = [...new Set([...near, ...confirmedPlugs(config)])];
   const guarded = direct.filter((id) => !switchable.has(id));
   const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
-  const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>
-    visible.has(id),
+  // A valve asks before it opens and closes at once, the other way round than a socket.
+  const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter(
+    (id) => visible.has(id) && !isValveSwitch(hass, id),
   );
   const presence = findPresence(hass, inventory, topics);
   const { household, security } = topicItems(recognised);
