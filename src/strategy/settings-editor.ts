@@ -143,6 +143,10 @@ export class SettingsEditor extends LitElement {
         --fh-accent-foreign: var(--fh-accent-text);
         ${unsafeCSS(HA_THEME_CSS)}
       }
+      :host([in-own-dialog]) {
+        display: flex;
+        flex-direction: column;
+      }
       .layout,
       .panels {
         display: grid;
@@ -222,18 +226,13 @@ export class SettingsEditor extends LitElement {
         background: color-mix(in srgb, var(--fh-warning) 14%, var(--fh-surface-solid));
       }
       @container (min-width: 720px) {
-        :host([in-own-dialog]) {
-          display: block;
-          height: 100%;
-          min-height: 0;
-        }
         .layout {
           grid-template-columns: 220px minmax(0, 1fr);
           gap: 0;
           align-items: start;
         }
         :host([in-own-dialog]) .layout {
-          height: 100%;
+          flex: 1;
           min-height: 0;
           align-items: stretch;
         }
@@ -294,6 +293,9 @@ export class SettingsEditor extends LitElement {
         .nav [role="tab"][aria-selected="true"] {
           background: var(--fh-surface);
           font-weight: 600;
+        }
+        :host(:not([in-own-dialog])) .nav [role="tab"][aria-selected="true"] {
+          background: color-mix(in srgb, var(--fh-text) 6%, transparent);
         }
         .nav [role="tab"][aria-selected="true"] ha-icon {
           color: var(--fh-accent-text);
