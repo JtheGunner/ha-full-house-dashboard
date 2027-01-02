@@ -308,7 +308,7 @@ export class FoundSession {
       await saveSettings(hass, this.urlPath, made.change);
     } catch (error) {
       if (!(error instanceof SaveError) || error.reason !== "yaml") {
-        if (error instanceof SaveError && error.isRefused) await putBack();
+        if (!(error instanceof SaveError && error.isAnswerLost)) await putBack();
         throw error;
       }
       file = error;
