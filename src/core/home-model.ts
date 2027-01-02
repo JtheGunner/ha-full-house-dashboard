@@ -1,3 +1,4 @@
+import { areaIdOf, areasAmong, assumedRooms, type AssumedAreas } from "./assumed-rooms";
 import { groupMembers } from "./groups";
 import {
   entityIdOf,
@@ -8,7 +9,8 @@ import {
 } from "./config";
 import { BROWSERS } from "./discovery/integrations";
 import { languageOf } from "./i18n";
-import { activePairs, areaIdOf, partsOfLight, shownId, type LightPairs } from "./light-pairs";
+import { activePairs, partsOfLight, shownId, type LightPairs } from "./light-pairs";
+import type { Relation } from "./relations/types";
 import { roomGroups, type DeviceGroup } from "./room-groups";
 import { reportedState } from "./state";
 import { ROOM_COLORS } from "./tokens";
@@ -41,6 +43,8 @@ export interface Home {
   problems: string[];
   /** As in the rooms, and also those without an area. */
   lightPairs: LightPairs;
+  /** The rooms of devices that have none in Home Assistant; missing where nothing is assumed. */
+  assumedAreas?: AssumedAreas;
   weather?: string;
 }
 
@@ -203,6 +207,7 @@ class HomeBuilder {
   constructor(
     private readonly hass: HomeAssistant,
     private readonly config: FullHouseConfig,
+    private readonly relations: readonly Relation[],
   ) {
     this.hiddenIds = new Set((config.hide ?? []).map(entityIdOf));
     this.screens = screenLights(hass);
@@ -228,11 +233,12 @@ class HomeBuilder {
       main.map((entry) => entry.entity_id).filter((id) => domainOf(id) === "light"),
     );
     const isLamp = (id: string): boolean => lights.has(id) && !this.screens.has(id);
-    const lightPairs = activePairs(this.hass, this.config, isLamp);
+    const assumed = areasAmong(assumedRooms(this.hass, this.relations), this.config);
+    const lightPairs = activePairs(this.hass, this.config, isLamp, assumed);
     const leftOut = entityIdSet(this.config.topics?.leave_out);
     const byArea = new Map<string, string[]>();
     for (const entry of main) {
-      const area = areaIdOf(this.hass, entry.entity_id);
+      const area = areaIdOf(this.hass, entry.entity_id, assumed);
       if (!area) continue;
       const list = byArea.get(area);
       if (list) list.push(entry.entity_id);
@@ -241,6 +247,7 @@ class HomeBuilder {
     return {
       rooms: this.rooms(byArea, lightPairs),
       lightPairs,
+      ...(Object.keys(assumed).length > 0 && { assumedAreas: assumed }),
       batteries: this.batteries(known),
       problems: main
         .map((entry) => entry.entity_id)
@@ -406,8 +413,13 @@ class HomeBuilder {
   }
 }
 
-export function buildHome(hass: HomeAssistant, config: FullHouseConfig): Home {
-  return new HomeBuilder(hass, config).build();
+/** `relations` tell the rooms of devices that have none; without them, such devices are in no room. */
+export function buildHome(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  relations: readonly Relation[] = [],
+): Home {
+  return new HomeBuilder(hass, config, relations).build();
 }
 
 /** Batteries that need attention, by level or by the device's own warning. */
@@ -464,6 +476,6 @@ export function batteryOf(hass: HomeAssistant, entityId: string): number | undef
 }
 
 export function roomOf(hass: HomeAssistant, home: Home, entityId: string): Room | undefined {
-  const area = areaIdOf(hass, entityId);
+  const area = areaIdOf(hass, entityId, home.assumedAreas);
   return home.rooms.find((room) => room.id === area);
 }

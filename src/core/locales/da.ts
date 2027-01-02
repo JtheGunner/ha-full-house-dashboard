@@ -738,6 +738,7 @@ export const da: Locale = {
   config_presence: "skal have punkter som person.ada: binary_sensor.ada_home",
   config_fields: "skal have punkter som development: show eller health: leave_out",
   config_sources: "skal have punkter som github: development eller github: leave_out",
+  config_assumed_rooms: "skal have punkter med id for en enhed og false",
   config_light_pairs:
     "skal have punkter som light.hall_switch: light.hall_lamp eller false i stedet for lampen",
   config_light_pair_twice: "indeholder et lys, der allerede står i et andet punkt",

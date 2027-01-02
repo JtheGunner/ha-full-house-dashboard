@@ -747,6 +747,7 @@ export const it: Locale = {
   config_presence: "deve contenere voci come person.ada: binary_sensor.ada_home",
   config_fields: "deve contenere voci come development: show o health: leave_out",
   config_sources: "deve contenere voci come github: development o github: leave_out",
+  config_assumed_rooms: "deve contenere voci con l'ID di un dispositivo e false",
   config_light_pairs:
     "deve contenere voci come light.hall_switch: light.hall_lamp, oppure false al posto della lampada",
   config_light_pair_twice: "contiene una luce già presente in un'altra voce",

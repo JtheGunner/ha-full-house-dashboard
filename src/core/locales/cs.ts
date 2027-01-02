@@ -1021,6 +1021,7 @@ export const cs: Locale = {
   config_presence: "potřebuje položky jako person.ada: binary_sensor.ada_home",
   config_fields: "potřebuje položky jako development: show nebo health: leave_out",
   config_sources: "potřebuje položky jako github: development nebo github: leave_out",
+  config_assumed_rooms: "potřebuje položky s id zařízení a false",
   config_light_pairs:
     "potřebuje položky jako light.hall_switch: light.hall_lamp nebo false místo lampy",
   config_light_pair_twice: "obsahuje světlo, které už je v jiné položce",

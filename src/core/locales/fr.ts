@@ -753,6 +753,7 @@ export const fr: Locale = {
   config_presence: "doit contenir des entrées comme person.ada: binary_sensor.ada_home",
   config_fields: "doit contenir des entrées comme development: show ou health: leave_out",
   config_sources: "doit contenir des entrées comme github: development ou github: leave_out",
+  config_assumed_rooms: "doit contenir des entrées formées de l'ID d'un appareil et de false",
   config_light_pairs:
     "doit contenir des entrées comme light.hall_switch: light.hall_lamp, ou false à la place de la lampe",
   config_light_pair_twice: "contient une lumière qui figure déjà dans une autre entrée",

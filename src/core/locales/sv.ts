@@ -739,6 +739,7 @@ export const sv: Locale = {
   config_presence: "behöver poster som person.ada: binary_sensor.ada_home",
   config_fields: "behöver poster som development: show eller health: leave_out",
   config_sources: "behöver poster som github: development eller github: leave_out",
+  config_assumed_rooms: "behöver poster med ID för en enhet och false",
   config_light_pairs:
     "behöver poster som light.hall_switch: light.hall_lamp, eller false i stället för lampan",
   config_light_pair_twice: "innehåller en lampa som redan finns i en annan post",

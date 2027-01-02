@@ -244,6 +244,8 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/core/air-purifier-preset.ts`              | What matters on an air purifier                                                                                                                                                                       |
 | `src/core/device-preset.ts`, `preset.ts`       | Which preset applies to a device, and what the presets share                                                                                                                                          |
 | `src/core/names.ts`, `state.ts`                | Short names within a room; icon, colour and text of a state                                                                                                                                           |
+| `src/core/relations/`                          | What belongs together, found out from the past of the home                                                                                                                                            |
+| `src/core/assumed-rooms.ts`                    | Rooms for devices without one, as `relations/` tells them; the only place that answers in which area an entity is                                                                                     |
 | `src/core/light-pairs.ts`, `lamp-values.ts`    | A lamp and its switch as one light: its state and what switches it; the values that wait for a lamp that is starting                                                                                  |
 | `src/core/tokens.ts`, `fonts.ts`               | Design values of the styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md)                                                                                                         |
 | `src/core/scenes.ts`, `time-of-day.ts`         | The backgrounds, and which time of day it is by the sun or the clock                                                                                                                                  |
@@ -320,6 +322,14 @@ What was found is decided in `src/core/discovery/` and `src/core/found/`, in six
 6. **Suggestions** (`src/core/found/suggestions.ts`): which open fields, and devices or integrations without a field, are worth a question now.
 
 A lamp and its switch are not found by these steps, but by `pairableIn` in `src/core/light-pairs.ts`: exactly one light that only switches and exactly one that can do more in a room, on different devices, without groups, screens and what `light_pairs` names already. The question comes before all others, within the three places, and only while the switch is off and the lamp unavailable, because then the lamp probably has no power (`src/core/found/pair-choices.ts`).
+
+**What belongs together** (`src/core/relations/`) is found out from the past of the home, never from names, languages or manufacturers:
+
+- **Read:** `store.ts` asks for the last seven days of motion, presence, contact, light and temperature sensors, lamps, switches and power meters, a few at a time with a rest in between. What speaks of somebody's health and what somebody carries around is never asked for. The past stays in the browser and is forgotten after the calculation.
+- **Calculated** in a worker, or in small steps beside the display where there is none (`calculate.ts`). Only the result is kept, in `localStorage` under `full-house-relations`, for a day or until other entities count. `ALGORITHM` in `remembered-relations.ts` has to be raised when a rule changes.
+- **Rooms** (`rooms.ts`, `lamps.ts`): sensors that answer each other on the same walks, without a door between them, and see the same light. Where most sensors have an area, one without is compared with whole areas. The weights and limits in `room-model.ts` come from recordings of real homes, and were checked on homes that had no part in them.
+- **Machines, the switch that feeds a lamp, and the result of a presence sensor** (`machines.ts`, `feeds.ts`, `results.ts`) rest on few cases. They may be asked about, but never count by themselves.
+- **Assumed rooms** (`src/core/assumed-rooms.ts`): a sure room of a device without one is `assumedAreas` of the home model. Nothing is written into Home Assistant before somebody accepts it. `assumed_rooms` with `false` refuses it for good. The calculation knows only the areas of Home Assistant, so that it never learns from its own assumptions.
 
 The anchors of the fields exist because one value alone misleads:
 

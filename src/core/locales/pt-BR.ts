@@ -743,6 +743,7 @@ export const ptBR: Locale = {
   config_presence: "precisa de entradas como person.ada: binary_sensor.ada_home",
   config_fields: "precisa de entradas como development: show ou health: leave_out",
   config_sources: "precisa de entradas como github: development ou github: leave_out",
+  config_assumed_rooms: "precisa de entradas com o ID de um dispositivo e false",
   config_light_pairs:
     "precisa de entradas como light.hall_switch: light.hall_lamp, ou false no lugar da lâmpada",
   config_light_pair_twice: "contém uma luz que já está em outra entrada",

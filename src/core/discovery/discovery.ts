@@ -121,7 +121,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const { topics } = config;
   const browsers = browsersOf(hass, topics);
   // As if the user had hidden them, so that nothing here ever counts them.
-  const inventory = takeInventory(hass, [...(config.hide ?? []), ...browsers]);
+  const inventory = takeInventory(hass, [...(config.hide ?? []), ...browsers], home.assumedAreas);
   const { found, doubts } = understand(inventory, topics);
   const leftOut = entityIdSet(topics?.leave_out);
   const dismissed = doubts

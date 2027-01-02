@@ -752,6 +752,7 @@ export const nl: Locale = {
   config_presence: "heeft items nodig zoals person.ada: binary_sensor.ada_home",
   config_fields: "heeft items nodig zoals development: show of health: leave_out",
   config_sources: "heeft items nodig zoals github: development of github: leave_out",
+  config_assumed_rooms: "heeft items nodig met de ID van een apparaat en false",
   config_light_pairs:
     "heeft items nodig zoals light.hall_switch: light.hall_lamp, of false in plaats van de lamp",
   config_light_pair_twice: "bevat een lamp die al in een ander item staat",

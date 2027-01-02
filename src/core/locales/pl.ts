@@ -1022,6 +1022,7 @@ export const pl: Locale = {
   config_presence: "wymaga wpisów takich jak person.ada: binary_sensor.ada_home",
   config_fields: "wymaga wpisów takich jak development: show lub health: leave_out",
   config_sources: "wymaga wpisów takich jak github: development lub github: leave_out",
+  config_assumed_rooms: "wymaga wpisów z identyfikatorem urządzenia i wartością false",
   config_light_pairs:
     "wymaga wpisów takich jak light.hall_switch: light.hall_lamp lub false zamiast lampy",
   config_light_pair_twice: "zawiera światło, które jest już w innym wpisie",

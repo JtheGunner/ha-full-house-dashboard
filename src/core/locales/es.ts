@@ -748,6 +748,7 @@ export const es: Locale = {
   config_presence: "necesita entradas como person.ada: binary_sensor.ada_home",
   config_fields: "necesita entradas como development: show o health: leave_out",
   config_sources: "necesita entradas como github: development o github: leave_out",
+  config_assumed_rooms: "necesita entradas con el ID de un dispositivo y false",
   config_light_pairs:
     "necesita entradas como light.hall_switch: light.hall_lamp, o false en lugar de la lámpara",
   config_light_pair_twice: "contiene una luz que ya está en otra entrada",

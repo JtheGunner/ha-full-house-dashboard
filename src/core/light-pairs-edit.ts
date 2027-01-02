@@ -1,6 +1,6 @@
 import type { FullHouseConfig } from "./config";
 import type { LocaleKey } from "./i18n";
-import { areaIdOf } from "./light-pairs";
+import { areaIdOf } from "./assumed-rooms";
 import { changeSettings } from "./settings-edit";
 import type { HomeAssistant } from "./types";
 

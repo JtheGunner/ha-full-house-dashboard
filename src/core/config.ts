@@ -168,6 +168,11 @@ export interface FullHouseConfig {
    * of the lamp: that switch and its lamp stay two, and are not suggested again.
    */
   light_pairs?: Record<string, string | false>;
+  /**
+   * `false` by the id of a device: no room is assumed for it, whatever its past tells. A room that is
+   * accepted is written into Home Assistant instead.
+   */
+  assumed_rooms?: Record<string, false>;
   weather?: string;
   popups?: PopupsConfig;
   /** Further pages. */
@@ -346,6 +351,12 @@ function checkLightPairs(pairs: unknown, fail: Fail): void {
   if (new Set(ids).size < ids.length) fail("light_pairs", "config_light_pair_twice");
 }
 
+function checkAssumedRooms(rooms: unknown, fail: Fail): void {
+  if (rooms === undefined) return;
+  if (!isRecord(rooms) || !Object.values(rooms).every((choice) => choice === false))
+    fail("assumed_rooms", "config_assumed_rooms");
+}
+
 function checkBar(bar: unknown, fail: Fail): void {
   if (bar === undefined) return;
   if (!isRecord(bar)) return fail("bar", "config_bar");
@@ -472,6 +483,7 @@ export function validateConfig(
   checkTopics(config.topics, fail);
   checkHints(config.hints, fail);
   checkLightPairs(config.light_pairs, fail);
+  checkAssumedRooms(config.assumed_rooms, fail);
   checkBar(config.bar, fail);
   checkMoment(config.moment, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {

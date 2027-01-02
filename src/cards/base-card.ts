@@ -23,6 +23,8 @@ import {
   shownDashboard,
   type DashboardAnswer,
 } from "../core/shown-dashboard";
+import { relationsOf } from "../core/relations/store";
+import type { Relation } from "../core/relations/types";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
 import { dangersAmong, hintsOf, type Hint } from "../core/topics/hints";
 import type { HassEntityState, HomeAssistant } from "../core/types";
@@ -46,6 +48,8 @@ interface CachedHome {
   ids: string[];
   /** Those whose attributes decide what the home is made of, as they were last seen. */
   deciding: [id: string, state: HassEntityState][];
+  /** What was found out about the devices of this home, as far as it is known. */
+  relations: Relation[] | undefined;
   home: Home;
 }
 
@@ -76,7 +80,8 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
   if (
     cached.entities !== hass.entities ||
     cached.devices !== hass.devices ||
-    cached.areas !== hass.areas
+    cached.areas !== hass.areas ||
+    cached.relations !== relationsOf(hass)
   ) {
     return false;
   }
@@ -92,7 +97,7 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
 
 /**
  * The rooms and their devices; computed again only when the registries, the entities, the groups of
- * lights and switches or the sources of people change.
+ * lights and switches, the sources of people or what was found out about the devices change.
  */
 export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const cached = homes.get(config);
@@ -102,13 +107,14 @@ export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
     cached.deciding = cached.deciding.map(([id]) => [id, hass.states[id]!]);
     return cached.home;
   }
-  const home = buildHome(hass, config);
+  const relations = relationsOf(hass);
+  const home = buildHome(hass, config, relations);
   const { entities, devices, areas, states } = hass;
   const ids = Object.keys(states);
   const deciding = ids
     .filter((id) => DECIDING.test(id))
     .map((id): [string, HassEntityState] => [id, states[id]!]);
-  homes.set(config, { hass, entities, devices, areas, ids, deciding, home });
+  homes.set(config, { hass, entities, devices, areas, ids, deciding, relations, home });
   return home;
 }
 

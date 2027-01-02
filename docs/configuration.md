@@ -56,25 +56,26 @@ strategy:
           - { type: text, title: Note, text: Close the curtain first. }
 ```
 
-| Option         | Meaning                                                                                                                           | Without it                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                | No title                                                             |
-| `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`       | `lamplight`                                                          |
-| `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                        | Teal                                                                 |
-| `theme_color`  | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight` | `false`                                                              |
-| `backgrounds`  | Own background per style, see [Own backgrounds](#own-backgrounds)                                                                 | The built-in background                                              |
-| `weather`      | Weather entity                                                                                                                    | The first one found                                                  |
-| `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile  |
-| `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                    |
-| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight`, `rooms` and, while a light is on, `sky`), `hide`        | Name and icon of the area                                            |
-| `moment`       | An area on the home view that shows what matters now, by time, date or calendar, see [Moment](#moment)                            | The area is not there                                                |
-| `light_pairs`  | Lamps by the smart switches that give them their power, see [Lamp and switch](#lamp-and-switch)                                   | Both are lights of their own; the dashboard suggests to connect them |
-| `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                                |
-| `hide_found`   | `true`: no link leads to "What was found", see [Topics](#topics)                                                                  | Links on the pages of the topics and in the settings                 |
-| `hints`        | `leave_out`: entities without a hint, see [Hints](#hints)                                                                         | Every hint is shown                                                  |
-| `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                             |
-| `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                       |
-| `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                             |
+| Option          | Meaning                                                                                                                           | Without it                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `title`         | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                | No title                                                             |
+| `style`         | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`       | `lamplight`                                                          |
+| `accent_color`  | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                        | Teal                                                                 |
+| `theme_color`   | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight` | `false`                                                              |
+| `backgrounds`   | Own background per style, see [Own backgrounds](#own-backgrounds)                                                                 | The built-in background                                              |
+| `weather`       | Weather entity                                                                                                                    | The first one found                                                  |
+| `room_order`    | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile  |
+| `hide`          | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                    |
+| `rooms`         | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight`, `rooms` and, while a light is on, `sky`), `hide`        | Name and icon of the area                                            |
+| `moment`        | An area on the home view that shows what matters now, by time, date or calendar, see [Moment](#moment)                            | The area is not there                                                |
+| `light_pairs`   | Lamps by the smart switches that give them their power, see [Lamp and switch](#lamp-and-switch)                                   | Both are lights of their own; the dashboard suggests to connect them |
+| `assumed_rooms` | `false` per device id: the dashboard assumes no room for this device                                                              | A room is assumed where the past of the home tells it clearly        |
+| `topics`        | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                                |
+| `hide_found`    | `true`: no link leads to "What was found", see [Topics](#topics)                                                                  | Links on the pages of the topics and in the settings                 |
+| `hints`         | `leave_out`: entities without a hint, see [Hints](#hints)                                                                         | Every hint is shown                                                  |
+| `views`         | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                             |
+| `bar`           | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                       |
+| `popups`        | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                             |
 
 Lists of entities, in `hide`, `topics`, `hints` and popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
 

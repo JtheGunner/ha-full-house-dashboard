@@ -735,6 +735,7 @@ export const nb: Locale = {
   config_presence: "må ha oppføringer som person.ada: binary_sensor.ada_home",
   config_fields: "må ha oppføringer som development: show eller health: leave_out",
   config_sources: "må ha oppføringer som github: development eller github: leave_out",
+  config_assumed_rooms: "må ha oppføringer med ID-en til en enhet og false",
   config_light_pairs:
     "må ha oppføringer som light.hall_switch: light.hall_lamp, eller false i stedet for lampen",
   config_light_pair_twice: "inneholder et lys som allerede står i en annen oppføring",

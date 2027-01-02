@@ -753,6 +753,8 @@ export const hu: Locale = {
   config_presence: "olyan bejegyzéseket igényel, mint person.ada: binary_sensor.ada_home",
   config_fields: "olyan bejegyzéseket igényel, mint development: show vagy health: leave_out",
   config_sources: "olyan bejegyzéseket igényel, mint github: development vagy github: leave_out",
+  config_assumed_rooms:
+    "olyan bejegyzéseket igényel, amelyek egy eszköz azonosítójából és a false értékből állnak",
   config_light_pairs:
     "olyan bejegyzéseket igényel, mint light.hall_switch: light.hall_lamp, vagy false a lámpa helyett",
   config_light_pair_twice: "olyan lámpát tartalmaz, amely már egy másik bejegyzésben szerepel",

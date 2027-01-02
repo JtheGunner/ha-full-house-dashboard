@@ -1031,6 +1031,7 @@ export const ru: Locale = {
   config_presence: "требует записей, например person.ada: binary_sensor.ada_home",
   config_fields: "требует записей, например development: show или health: leave_out",
   config_sources: "требует записей, например github: development или github: leave_out",
+  config_assumed_rooms: "требует записей из ID устройства и false",
   config_light_pairs:
     "требует записей, например light.hall_switch: light.hall_lamp, или false вместо лампы",
   config_light_pair_twice: "содержит светильник, который уже есть в другой записи",

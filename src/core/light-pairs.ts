@@ -1,3 +1,4 @@
+import { areaIdOf, type AssumedAreas } from "./assumed-rooms";
 import { groupMembers } from "./groups";
 import type { FullHouseConfig } from "./config";
 import type { Home, Room } from "./home-model";
@@ -19,25 +20,19 @@ import type { HassEntityState, HomeAssistant } from "./types";
 export type LightPairs = Record<string, string>;
 export type WithPairs = Pick<Home, "lightPairs">;
 
-/** The area of an entity: its own, else that of its device. */
-export function areaIdOf(hass: HomeAssistant, entityId: string): string | undefined {
-  const entry = hass.entities[entityId];
-  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-  return entry?.area_id ?? device?.area_id ?? undefined;
-}
-
 /** The pairs that count now; one with a hidden or missing part rests until that part is back. */
 export function activePairs(
   hass: HomeAssistant,
   config: Pick<FullHouseConfig, "light_pairs">,
   isShown: (id: string) => boolean,
+  assumed?: AssumedAreas,
 ): LightPairs {
   const pairs = Object.entries(config.light_pairs ?? {}).filter(
     (pair): pair is [string, string] =>
       typeof pair[1] === "string" &&
       isShown(pair[0]) &&
       isShown(pair[1]) &&
-      areaIdOf(hass, pair[0]) === areaIdOf(hass, pair[1]),
+      areaIdOf(hass, pair[0], assumed) === areaIdOf(hass, pair[1], assumed),
   );
   return Object.fromEntries(pairs);
 }

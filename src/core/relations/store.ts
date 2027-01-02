@@ -30,6 +30,7 @@ let running: AbortController | undefined;
 let askAt = 0;
 /** The registries that the entities were last compared with. */
 let compared: [entities: unknown, devices: unknown] | undefined;
+const NOTHING: Relation[] = [];
 const listeners = new Set<() => void>();
 
 export function onRelations(listener: () => void): () => void {
@@ -56,7 +57,7 @@ function foundBefore(): Found | undefined {
 
 /** What is known to belong together; nothing until it was calculated once. */
 export const relationsOf = (hass: HomeAssistant): Relation[] | undefined =>
-  hass.callWS ? foundBefore()?.relations : [];
+  hass.callWS ? foundBefore()?.relations : NOTHING;
 
 /**
  * Calculates the relations when there are none, when they are a day old or when other entities count.

@@ -873,6 +873,7 @@ export const en = {
   config_presence: "needs entries such as person.ada: binary_sensor.ada_home",
   config_fields: "needs entries such as development: show or health: leave_out",
   config_sources: "needs entries such as github: development or github: leave_out",
+  config_assumed_rooms: "needs entries of the id of a device and false",
   config_light_pairs:
     "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",
   config_light_pair_twice: "contains a light that is in another entry already",

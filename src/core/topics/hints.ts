@@ -1,3 +1,4 @@
+import { areaIdOf } from "../assumed-rooms";
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import { areaRank, deviceEntities, isBatteryLow, lowBatteries, POPUP_DOMAINS } from "../home-model";
@@ -121,7 +122,7 @@ function dangersIn({ hass, config, home, discovery }: HintSource): Found[] {
         .map((id) => ({
           entity: id,
           kind: String(hass.states[id]!.attributes.device_class),
-          place: roomName(hass, config, areaOf(hass, id)),
+          place: roomName(hass, config, areaIdOf(hass, id, home.assumedAreas)),
           isUnreachable: reportedState(hass, id) === undefined,
         }))
     : dangerSigns(findingsOf(hass, config, discovery.items.security));
@@ -146,7 +147,7 @@ function dangersIn({ hass, config, home, discovery }: HintSource): Found[] {
       isDanger: true,
       tellers: [byState(entity, kind === "alarm" ? "triggered" : "on")],
       urgency: "danger",
-      areaId: areaOf(hass, entity),
+      areaId: areaIdOf(hass, entity, home.assumedAreas),
     };
   });
 }
@@ -172,7 +173,7 @@ function upkeepIn(
               ...batteryText(hass, battery),
               key: batteryKey(hass, battery ?? entity),
               tellers: tellersOf(ofKind),
-              areaId: thing.areaId ?? (battery && areaOf(hass, battery)),
+              areaId: thing.areaId ?? (battery && areaIdOf(hass, battery, home.assumedAreas)),
               icon: BATTERY_ICON,
               urgency: "battery",
             },
@@ -223,7 +224,7 @@ function batteriesIn({ hass, home, config }: HintSource, leftOut: ReadonlySet<st
         isDanger: false,
         tellers: [{ id, says: (later) => isBatteryLow(later, id) }],
         urgency: "battery",
-        areaId: areaOf(hass, id),
+        areaId: areaIdOf(hass, id, home.assumedAreas),
       };
     });
 }
@@ -264,9 +265,3 @@ const lookupClass = (hass: HomeAssistant, id: string): unknown =>
   hass.states[id]?.attributes.device_class;
 
 const deviceOf = (hass: HomeAssistant, id: string): string => hass.entities[id]?.device_id ?? id;
-
-function areaOf(hass: HomeAssistant, id: string): string | undefined {
-  const entry = hass.entities[id];
-  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-  return entry?.area_id ?? device?.area_id ?? undefined;
-}

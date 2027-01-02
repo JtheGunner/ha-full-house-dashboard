@@ -682,6 +682,7 @@ export const zhHans: Locale = {
   config_presence: "需要 person.ada: binary_sensor.ada_home 之类的条目",
   config_fields: "需要 development: show 或 health: leave_out 等条目",
   config_sources: "需要 github: development 或 github: leave_out 等条目",
+  config_assumed_rooms: "需要由设备 ID 和 false 组成的条目",
   config_light_pairs: "需要 light.hall_switch: light.hall_lamp 之类的条目，或用 false 代替灯",
   config_light_pair_twice: "包含已在另一条目中的灯",
   config_hints: "需要 leave_out 条目",

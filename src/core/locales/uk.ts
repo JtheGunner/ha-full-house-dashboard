@@ -1030,6 +1030,7 @@ export const uk: Locale = {
   config_presence: "потребує записів, наприклад person.ada: binary_sensor.ada_home",
   config_fields: "потребує записів, наприклад development: show або health: leave_out",
   config_sources: "потребує записів, наприклад github: development або github: leave_out",
+  config_assumed_rooms: "потребує записів з ID пристрою та false",
   config_light_pairs:
     "потребує записів, наприклад light.hall_switch: light.hall_lamp, або false замість лампи",
   config_light_pair_twice: "містить світильник, який уже є в іншому записі",
