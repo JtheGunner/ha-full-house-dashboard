@@ -280,6 +280,7 @@ What the page says about time:
 - A watch and a phone that count the same steps are never added. The watch counts, and the phone only once the watch has fallen silent.
 - Where clocks differ from UTC by a part of an hour, as in India or Nepal, the statistics do not know the last minutes before midnight: an earlier day then ends with its last value before them.
 - A phone often counts all steps since it was switched on. The page shows what was added on a day, so a new phone has no number on its first day.
+- Whether a device starts from zero every day is told by its past. Until that is clear, only the days are shown that are certain, the others have a dash, and for today the page says that it is not known from when the values are. With a watch that is synchronised once each evening, this mostly takes about a week. One that is synchronised only in the morning has no number, because nobody knows what the rest of the day added.
 - The last seven days come from the long-term statistics and the history of Home Assistant. Where neither has them, they are missing, and the rest of the page is there.
 
 > [!IMPORTANT]
