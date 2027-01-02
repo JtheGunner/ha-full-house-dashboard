@@ -1,10 +1,11 @@
 import { type Background, type Backgrounds, isPicture, paintableAt } from "./background";
-import { backgroundValues, type Picture } from "./background-paint";
+import { backgroundValues, layerOf, type Picture } from "./background-paint";
 import { pictureFor, type PictureHass } from "./background-picture";
 import type { FullHouseConfig } from "./config";
-import { parseColor, toCss } from "./color";
+import { mix, parseColor, type Rgb, toCss, WHITE } from "./color";
 import { filledValues } from "./filled";
 import { FONT_CSS } from "./fonts";
+import { occupiedValues } from "./occupied";
 import { remembered } from "./remembered";
 import { sceneCss, sceneValues } from "./scenes";
 import { type TimeOfDay, timeOfDay } from "./time-of-day";
@@ -82,6 +83,10 @@ const ALIKE: Tokens = {
 /** Sizes and shapes, the same in every style. */
 const SHAPES: Tokens = {
   "icon-rest": "var(--fh-text-soft)",
+  // A room in which somebody is without a light; where rooms have colours, `room-look.ts` sets them.
+  "surface-occupied": "var(--fh-surface)",
+  "text-soft-occupied": "var(--fh-text-soft)",
+  "icon-occupied": "var(--fh-icon-rest)",
   "on-icon": "var(--fh-surface-solid)",
   "round-on": "#fff",
   font: '"Full House Figtree", system-ui, sans-serif',
@@ -220,6 +225,9 @@ const PLAIN: Style = {
     header: "#fbfbfc",
     ...LIGHT,
     ...FILLED,
+    "surface-occupied": "#dbeaeb",
+    "text-soft-occupied": "#606872",
+    "icon-occupied": "#12707a",
   },
   dark: {
     "accent-text": "var(--fh-accent-bright)",
@@ -227,6 +235,9 @@ const PLAIN: Style = {
     header: "#101215",
     ...DARK,
     ...FILLED,
+    "surface-occupied": "#25363a",
+    "text-soft-occupied": "#a0a8b2",
+    "icon-occupied": "#6cc7d0",
   },
 };
 
@@ -392,6 +403,25 @@ interface Own {
   picture: Picture | undefined;
 }
 
+/** In `focus` and `theme`, for the colours of the user; those of the style are in `PLAIN`. */
+function withOccupied({ mode, values }: Look, style: StyleName): Look {
+  if (!isPlain(style) || Object.keys(values).length === 0) return { mode, values };
+  const colorOf = (name: string, ground: Rgb): Rgb => {
+    const { color, alpha } = layerOf(name, style, mode, values);
+    return mix(color, alpha * 100, ground);
+  };
+  const surface = colorOf("surface", WHITE);
+  const occupied = occupiedValues({
+    // On a dark tile the accent that fills a card can be hard to see.
+    accent: colorOf(mode === "dark" ? "accent-text" : "accent", surface),
+    surface,
+    text: colorOf("text", surface),
+    soft: colorOf("text-soft", surface),
+    mode,
+  });
+  return { mode, values: { ...values, ...occupied } };
+}
+
 /** Light or dark, and the values that differ from those of the style. */
 export function lookFor(
   hass: LookHass,
@@ -402,7 +432,7 @@ export function lookFor(
   const look = usualLook(hass, config, mode);
   const values =
     background && backgroundValues(background, styleOf(config), look.mode, look.values, picture);
-  return values ? { ...look, values: { ...look.values, ...values } } : look;
+  return withOccupied({ ...look, values: { ...look.values, ...values } }, styleOf(config));
 }
 
 interface Painted {

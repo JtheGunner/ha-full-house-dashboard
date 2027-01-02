@@ -46,12 +46,19 @@ export interface Picture {
 }
 
 /** A token of the look, or else of the style; what refers to another token is followed. */
-function layerOf(name: string, style: StyleName, mode: Mode, values: Tokens): Layer {
+export function layerOf(name: string, style: StyleName, mode: Mode, values: Tokens): Layer {
   const { shared, [mode]: ofMode } = STYLES[style];
-  const all: Tokens = { "accent-base": ACCENT.base, ...shared, ...ofMode, ...values };
+  const accents: Tokens = { "accent-base": ACCENT.base, "accent-bright": ACCENT.bright };
+  const all: Tokens = { ...accents, ...shared, ...ofMode, ...values };
   const value = all[name]!;
   const other = /^var\(--fh-([a-z-]+)\)$/.exec(value)?.[1];
-  return other ? layerOf(other, style, mode, values) : readThemeColor(value)!;
+  if (other) return layerOf(other, style, mode, values);
+  // The way `softText` writes a softer one.
+  const [, mixed, percent] =
+    /^color-mix\(in srgb, var\(--fh-([a-z-]+)\) (\d+)%, transparent\)$/.exec(value) ?? [];
+  if (!mixed) return readThemeColor(value)!;
+  const { color, alpha } = layerOf(mixed, style, mode, values);
+  return { color, alpha: (alpha * Number(percent)) / 100 };
 }
 
 /** The style whose card that is on `sky` borrows in front of a picture. */
