@@ -341,3 +341,14 @@ export const formatDay = (
   parts: Intl.DateTimeFormatOptions,
 ): string =>
   new Intl.DateTimeFormat(languageOf(hass), { ...parts, timeZone: "UTC" }).format(Date.parse(day));
+
+/** A longer short form, such as "segunda", does not fit into the seventh part of a phone. */
+const MAX_WEEKDAY_LETTERS = 4;
+
+/** What stands above or below seven columns, all in the same form. */
+export function weekdaysOf(hass: HomeAssistant, days: string[]): string[] {
+  const named = (weekday: "short" | "narrow"): string[] =>
+    days.map((day) => formatDay(hass, day, { weekday }));
+  const short = named("short");
+  return short.some((name) => name.length > MAX_WEEKDAY_LETTERS) ? named("narrow") : short;
+}

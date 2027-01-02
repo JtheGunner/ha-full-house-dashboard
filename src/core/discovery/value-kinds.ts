@@ -34,6 +34,15 @@ const NOT_NOW = [
   ...["goal", "target", "workout", "record", "lifetime", "yesterday", "weekly", "monthly"],
   ...["week", "month", "year", "average", "avg", "mean", "max", "min", "maximum", "minimum"],
 ];
+/** Whether the key of an integration says that a value is the total of one day, whatever day that is. */
+export function isOfOneDay(key: string): boolean {
+  const words = key.split("_");
+  return (
+    words.some((word) => word === "today" || word === "daily") &&
+    !words.some((word) => NOT_NOW.includes(word))
+  );
+}
+
 const LENGTH_UNITS = ["km", "mi", "m", "ft", "yd"];
 /** They are lengths as well. */
 const OTHER_LENGTHS = ["elevation", "altitude", "height", "stride", "waist"];

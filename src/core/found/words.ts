@@ -1,7 +1,9 @@
+import type { FullHouseConfig } from "../config";
 import type { AbilityName, Question } from "../discovery/abilities";
 import type { FieldName } from "../discovery/meanings";
 import { MAX_PER_INTEGRATION, type Rated, type Reason } from "../discovery/rating";
 import { languageOf, t, type LocaleKey } from "../i18n";
+import { nameOfTopic } from "../page-names";
 import type { HomeAssistant } from "../types";
 
 /** Why something is not shown. */
@@ -97,8 +99,15 @@ export const abilityIcon = (ability: AbilityName, entityId?: string): string =>
 export const abilityText = (hass: HomeAssistant, { ability, entities }: Rated): string =>
   t(hass, isMower(entities[0]) ? "found_mows" : ABILITIES[ability].text);
 
-export const reasonText = (hass: HomeAssistant, reason: LeftReason): string =>
-  t(hass, REASONS[reason], { count: MAX_PER_INTEGRATION });
+export const reasonText = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  reason: LeftReason,
+): string =>
+  t(hass, REASONS[reason], {
+    count: MAX_PER_INTEGRATION,
+    today: nameOfTopic(hass, config, "today"),
+  });
 
 const MAX_NAMES = 4;
 

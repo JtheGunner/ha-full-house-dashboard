@@ -239,7 +239,12 @@ export const sv: Locale = {
   pair_same: "Välj två olika lampor.",
   pair_taken: "En av de två är redan ihopkopplad. Koppla isär det paret först.",
   pair_other_area: "Båda måste vara i samma område, eller ingen av dem i något.",
-  pages_note: "Dina egna sidor. Menyraden längst ner visar dem också.",
+  pages_note:
+    "Alla sidor på den här kontrollpanelen. Vissa visas av sig själva när det finns tillräckligt för dem; utan ett eget namn behåller de det vanliga. Ögat döljer bara en sida i menyraden längst ner.",
+  pages_note_by_hand:
+    "Sidorna på den här kontrollpanelen. Ett nytt namn gäller för brickor och menyraden längst ner; rubriken överst på en sida är ett kort som du ändrar själv. Ögat döljer bara en sida i menyraden.",
+  pages_note_without_bar:
+    "Sidorna på den här kontrollpanelen. Ett nytt namn gäller för deras brickor; rubriken överst på en sida är ett kort som du ändrar själv.",
   add_page: "Lägg till sida",
   new_page: "Ny sida",
   sections_note: "Den här sidan består av sektioner. Ändra innehållet i koden för kontrollpanelen.",
@@ -253,11 +258,7 @@ export const sv: Locale = {
     "Formuläret är inte tillgängligt här. Ändra inställningarna i koden för kontrollpanelen.",
   not_applied: "Den senaste ändringen gäller inte än: {details}",
   pages: "Sidor",
-  bar: "Menyrad",
   bar_home: "Start",
-  bar_note:
-    "Menyraden längst ner växlar mellan de här sidorna. ”Start” är alltid först. En dold sida saknas bara i menyraden.",
-  bar_empty: "Menyraden visas så snart det finns en sida utöver ”Start”.",
   default_order: "Standardordning",
   program: "Program",
   phase: "Fas",
@@ -352,11 +353,9 @@ export const sv: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Den här sidan är för administratörer. De kan visa den för alla i kontrollpanelens inställningar.",
-  field_pages_note:
-    "De här sidorna visas av sig själva när det finns tillräckligt för dem. Utan ett eget namn behåller de det vanliga.",
   show_to_everyone: "Visa för alla",
   show_to_everyone_note:
-    "Annars ser bara administratörer de här sidorna. Det håller kontrollpanelen överskådlig och är inget skydd: alla användare av Home Assistant kan ändå läsa värdena.",
+    "Gäller för Projekt och Teknik tillsammans. Annars ser bara administratörer de här sidorna. Det håller kontrollpanelen överskådlig och är inget skydd: alla användare av Home Assistant kan ändå läsa värdena.",
   steps_today: "Steg i dag",
   steps_today_at: "Steg i dag, kl. {time}",
   steps: "Steg",
@@ -402,7 +401,7 @@ export const sv: Locale = {
   found_by_values: "Igenkänt på värdena",
   found_too_little: "Igenkänt, men ännu för lite för en sida",
   config_names:
-    "behöver poster som development: Arbete, med nycklarna activity, development och technology",
+    "behöver poster som development: Arbete, med nycklarna today, household, security, development, technology och activity",
   no_danger: "Ingen fara",
   danger_smoke: "Rök",
   danger_carbon_monoxide: "Kolmonoxid",
@@ -553,11 +552,11 @@ export const sv: Locale = {
   found_note_by_hand:
     "Detta är vad det automatiska urvalet hittar. Du kan rätta det, och ditt val gäller direkt för de kort som finns på din kontrollpanel. Nya brickor, kort och sidor dyker inte längre upp av sig själva, eftersom du nu redigerar den för hand.",
   found_no_tile:
-    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där.",
+    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från {security} eller {household} som alltid visar dem. Det som har ett rum finns kvar där.",
   found_no_tile_but_header:
-    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet säger till när de här enheterna behöver dig.",
+    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från {security} eller {household} som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet säger till när de här enheterna behöver dig.",
   found_no_tile_but_header_and_hints:
-    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet och kortet med meddelanden säger till när de här enheterna behöver dig.",
+    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från {security} eller {household} som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet och kortet med meddelanden säger till när de här enheterna behöver dig.",
   found_alone:
     "En ensam enhet får inget eget ämne. Den finns kvar i sitt rum, och på startsidan står det när den behöver dig.",
   found_nothing:
@@ -643,7 +642,7 @@ export const sv: Locale = {
     "Är detta en hushållsmaskin, till exempel en tvättmaskin? Det kan också vara en skrivare eller en dator.",
   found_by_user: "Utelämnat av dig",
   found_default_list:
-    "Home Assistant skapar den här listan på egen hand. Den visas under I dag så snart det finns en kalender eller en annan lista.",
+    "Home Assistant skapar den här listan på egen hand. Den visas under {today} så snart det finns en kalender eller en annan lista.",
   found_today_gone: "Din kontrollpanel har inte längre något kort för i dag",
   found_too_many: "Den här tjänsten har fler än {count} sådana, och bara de första {count} visas",
   found_counting: "Veckonummer och liknande är utelämnade",

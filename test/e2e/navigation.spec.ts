@@ -3,6 +3,7 @@ import { en } from "../../src/core/locales/en";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
+import { entryOf } from "./support/pages-settings";
 
 const LOCK = "lock.front_lock";
 const FINGER_PX = 44;
@@ -10,8 +11,6 @@ const FINGER_PX = 44;
 const TOLERANCE_PX = 0.5;
 
 const barOn = (page: Page): Locator => page.getByRole("navigation", { name: en.pages });
-const entry = (page: Page, name: string): Locator =>
-  barOn(page).getByRole("button", { name: new RegExp(`^${name}`) });
 
 /** Pages of the user with these titles. */
 const pagesNamed = (titles: string[]): object[] =>
@@ -45,9 +44,9 @@ test("the bar changes pages from a room, and back takes one step at a time", asy
   await page.goto(`${dashboard}/home`);
   await press(page.locator("fh-room-card").getByRole("button", { name: /^Küche/ }));
   await expect(page).toHaveURL(`${dashboard}/room-kuche`);
-  await expect(entry(page, en.bar_home)).toHaveAttribute("aria-current", "page");
+  await expect(entryOf(page, en.bar_home)).toHaveAttribute("aria-current", "page");
 
-  await press(entry(page, en.topic_security));
+  await press(entryOf(page, en.topic_security));
   await expect(page).toHaveURL(`${dashboard}/topic-security`);
   await expect(page.locator("fh-security-card")).toBeVisible();
   await expect(barOn(page)).toHaveCount(1);
@@ -55,8 +54,8 @@ test("the bar changes pages from a room, and back takes one step at a time", asy
     new RegExp(en.topic_security),
   );
   // The page that is open already.
-  await press(entry(page, en.topic_security));
-  await press(entry(page, en.today));
+  await press(entryOf(page, en.topic_security));
+  await press(entryOf(page, en.today));
   await expect(page).toHaveURL(`${dashboard}/topic-today`);
 
   await page.goBack();
@@ -69,7 +68,7 @@ test("the bar changes pages from a room, and back takes one step at a time", asy
   await expect(page).toHaveURL(`${dashboard}/topic-security`);
   await page.goBack();
   await expect(page).toHaveURL(`${dashboard}/room-kuche`);
-  await press(entry(page, en.bar_home));
+  await press(entryOf(page, en.bar_home));
   await expect(page).toHaveURL(`${dashboard}/home`);
 });
 
@@ -109,7 +108,7 @@ test("a number in the bar follows at once and changes no size", async ({
     });
   await act("lock");
   await page.goto(`${dashboard}/room-kuche`);
-  const security = entry(page, en.topic_security);
+  const security = entryOf(page, en.topic_security);
   // The door to the balcony stands open.
   await expect(security).toHaveAccessibleName(`${en.topic_security} 1`);
   await page.evaluate(() => document.fonts.ready);
@@ -172,9 +171,9 @@ test.describe("on a phone", () => {
     expect(pageOverflow).toBeLessThanOrEqual(0);
     for (const { width, height } of entries)
       expect(Math.min(width, height)).toBeGreaterThanOrEqual(FINGER_PX - TOLERANCE_PX);
-    await entry(page, "Energy").tap();
+    await entryOf(page, "Energy").tap();
     await expect(page).toHaveURL(`${dashboard}/own-0`);
-    await expect(entry(page, "Energy")).toHaveAttribute("aria-current", "page");
+    await expect(entryOf(page, "Energy")).toHaveAttribute("aria-current", "page");
     expect(await isInView()).toBe(true);
   });
 });

@@ -8,8 +8,9 @@ import type { Tile } from "../core/discovery/layout";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
+import { nameOfPage, nameOfTopic } from "../core/page-names";
 import { ACTIVITY_ICON } from "../core/topics/activity";
-import { FIELD_TOPIC_ICONS, nameOfFieldTopic, nameOfPageField } from "../core/topics/field-pages";
+import { FIELD_TOPIC_ICONS } from "../core/topics/field-pages";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import {
@@ -126,7 +127,7 @@ function unassignedView(
 }
 
 function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
-  const title = t(hass, "today");
+  const title = nameOfPage(hass, config, "today");
   return subview({
     config,
     title,
@@ -138,8 +139,8 @@ function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView 
 }
 
 function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): GeneratedView {
-  const { name, icon } = TOPIC_LOOKS[tile.topic];
-  const title = t(hass, name);
+  const { icon } = TOPIC_LOOKS[tile.topic];
+  const title = nameOfPage(hass, config, tile.topic);
   const household = householdSections(hass, config, tile);
   const security = securitySections(hass, config, tile);
   return subview({
@@ -158,7 +159,7 @@ function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): Ge
 
 /** The card itself says to others that the page is for administrators. */
 function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTopic): GeneratedView {
-  const title = nameOfFieldTopic(hass, config, topic);
+  const title = nameOfPage(hass, config, topic);
   return subview({
     config,
     title,
@@ -174,7 +175,7 @@ function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTop
 
 /** The card itself says to everybody else that the page is not about them. */
 function activityView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
-  const title = nameOfPageField(hass, config, "activity");
+  const title = nameOfPage(hass, config, "activity");
   return subview({
     config,
     title,
@@ -209,7 +210,8 @@ function householdSections(
     machines: true,
     robots: true,
   };
-  const title = heading(config, t(hass, isShared ? "topic_household" : "devices"));
+  const name = isShared ? nameOfTopic(hass, config, "household") : t(hass, "devices");
+  const title = heading(config, name);
   if (!hasDevices) return [{ type: "grid", cards: [...(isShared ? [title] : []), lines] }];
   return [
     { type: "grid", cards: [title, devices] },
@@ -226,6 +228,6 @@ function securitySections(
   const isShared = household.length > 0;
   const card = { type: "custom:fh-security-card", dashboard: config, below_heading: isShared };
   return isShared
-    ? [{ type: "grid", cards: [heading(config, t(hass, "topic_security")), card] }]
+    ? [{ type: "grid", cards: [heading(config, nameOfTopic(hass, config, "security")), card] }]
     : [{ type: "grid", column_span: 3, cards: [card] }];
 }

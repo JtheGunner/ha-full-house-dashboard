@@ -5,12 +5,8 @@ import type { Note } from "../core/discovery/notes";
 import { EveryMinute } from "../core/every-minute";
 import { loadedNames } from "../core/integration-names";
 import { TOPIC_PATHS } from "../core/navigate";
-import {
-  FIELD_TOPIC_ICONS,
-  FIELD_TOPICS,
-  maySeeFieldTopic,
-  nameOfFieldTopic,
-} from "../core/topics/field-pages";
+import { nameOfPage } from "../core/page-names";
+import { FIELD_TOPIC_ICONS, FIELD_TOPICS, maySeeFieldTopic } from "../core/topics/field-pages";
 import { fieldSummary, watchedOfField } from "../core/topics/field-summary";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -65,9 +61,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
     if (!tile || !config) return nothing;
     const named = loadedNames(hass, this);
     const { figure, line, isQuiet } = fieldSummary(named, tile, new Date());
-    const content = html`<span class="name"
-        >${nameOfFieldTopic(hass, this.dashboard, config.topic)}</span
-      >
+    const content = html`<span class="name">${nameOfPage(hass, this.dashboard, config.topic)}</span>
       <span class="figure">${figure}</span>
       <span class="label">${line}</span>`;
     const path = TOPIC_PATHS[config.topic];
@@ -87,7 +81,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
   /** Too few for a page: the popup has all about the only one, or what counts of each. */
   private openNotes(hass: HomeAssistant, notes: Note[]): void {
     this.popup({
-      title: nameOfFieldTopic(hass, this.dashboard, "good_to_know"),
+      title: nameOfPage(hass, this.dashboard, "good_to_know"),
       icon: FIELD_TOPIC_ICONS.good_to_know,
       readings: notes.length === 1 ? notes[0]!.entities : notes.flatMap(({ headline }) => headline),
     });

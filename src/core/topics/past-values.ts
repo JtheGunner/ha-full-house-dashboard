@@ -27,14 +27,23 @@ const MAX_TIME = 8.64e15 - HOUR;
 const LATE_HOURS = 3;
 /** Converted into another unit, the same value differs a little. */
 const TOLERANCE = 5e-4;
-/** So many nights without a fall, before a counter passes for one that never starts anew. */
-const MIN_NIGHTS = 3;
+/** Before this hour, a value can still be all of the day before, sent late. */
+const NOON = 12;
+/** Until this hour, a counter that is read often has told more than what is left of yesterday. */
+const AFTERNOON = 15;
+/** So many days that only go on, before a counter passes for one that never starts anew. */
+const MIN_CARRIED = 3;
+/** Nobody walks that much twice in a week, so a counter with more has run for longer than a day. */
+const MAX_DAILY_STEPS = 50_000;
+const MIN_HUGE = 2;
 /** Up to this part of the value before is small: the counter began anew. */
 const SMALL = 0.5;
 /** A correction takes away less than what this leaves. */
 const CORRECTED = 0.9;
-/** One fall alone can be that of a phone that was switched off and on. */
-const MIN_FALLS = 2;
+/** So far both readings of a day may differ, by a correction or by what came right after midnight. */
+const AGREED = 0.01;
+/** What the falls of a week weigh together. Two small ones can be those of a phone started twice. */
+const MIN_WEIGHT = 3;
 
 /** Whole numbers, such as steps and points in time, are the same or not. */
 export const isSame = (a: number, b: number): boolean =>
@@ -232,42 +241,185 @@ export interface DailyTotals {
   isRestarting: boolean;
 }
 
+export interface CounterHints {
+  /** Whether the sensor itself says that it starts anew every day. */
+  isDaily?: boolean;
+  /** Whether its key says so, which its past can still contradict. */
+  isNamedDaily?: boolean;
+  /** More than this is no total of a day. */
+  most?: number;
+}
+
+/** Where a value falls by more than a correction does; the first one is compared with the night. */
+const dropsIn = (day: Day): { index: number; isMiddling: boolean; isZero: boolean }[] =>
+  day.points.flatMap(({ value }, index) => {
+    const last = lastOf(day, index);
+    if (last === undefined || last <= 0 || value >= last * CORRECTED) return [];
+    return [{ index, isMiddling: !isSmall(value, last), isZero: value === 0 }];
+  });
+
+/**
+ * Whether a day only went on from the evening before. By the afternoon, a counter that starts every
+ * day would have fallen, or would have to be above all of yesterday already at the second value.
+ */
+function isCarried(hass: HomeAssistant, day: Day): boolean {
+  const { before, beforeAt, points } = day;
+  if (before === undefined || before <= 0 || isAfterSilence(hass, day)) return false;
+  if (hourAt(hass, beforeAt) < NOON) return false;
+  // A phone that is started later on the day went on as well until then.
+  const end = dropsIn(day)[0]?.index ?? points.length;
+  const early = points.slice(0, end).filter(({ at }) => {
+    const hour = hourAt(hass, at);
+    return hour >= LATE_HOURS && hour < AFTERNOON;
+  });
+  return early.length >= 2 && early.at(-1)!.at - early[0]!.at >= HOUR;
+}
+
+type Counting = "daily" | "since a start" | "unsure";
+
+/**
+ * What a counter is. One that runs since a start falls only when it starts anew, and then to almost
+ * nothing. So a fall to more than half of the value, or to zero at midnight, weighs double for one
+ * that starts every day. A phone can be started several times in a week, so small falls alone have
+ * to be many.
+ */
+function countingOf(hass: HomeAssistant, all: Day[], most = MAX_DAILY_STEPS): Counting {
+  const nights = all.filter(({ before }) => before !== undefined && before > 0);
+  const carried = new Set(nights.filter((day) => isCarried(hass, day)));
+  let [middling, weight] = [0, 0];
+  for (const day of nights) {
+    const drops = dropsIn(day);
+    const [first] = drops;
+    if (!first) continue;
+    const isMiddling = drops.some((drop) => drop.isMiddling);
+    // After a morning that only went on, it was started during the day.
+    if (!isMiddling && carried.has(day)) continue;
+    const isMidnight = first.isZero && hourAt(hass, day.points[first.index]!.at) < LATE_HOURS;
+    middling += Number(isMiddling);
+    weight += isMiddling || isMidnight ? 2 : 1;
+  }
+  const huge = all.filter(({ points }) => points.some(({ value }) => value >= most)).length;
+  const fitsDaily = carried.size === 0 || (middling >= 2 && carried.size * 3 <= weight);
+  if (weight >= MIN_WEIGHT && fitsDaily) return huge >= MIN_HUGE ? "unsure" : "daily";
+  if (huge >= MIN_HUGE) return "since a start";
+  return carried.size >= MIN_CARRIED && middling === 0 && weight <= carried.size
+    ? "since a start"
+    : "unsure";
+}
+
 /**
  * What a counter reached on each day at home. One that starts from zero every day says so with its
- * highest value, and what it still had of the day before does not count. Every other one says so
- * with what was added: it can be one that never starts anew, such as all steps since a phone was
- * switched on, and its value alone is never that of a day.
+ * highest value, and what it still had of the day before does not count. One that runs since a
+ * start, such as all steps since a phone was switched on, says so with what was added. While its
+ * past does not tell which one it is, only a day counts that is the same in both readings.
  */
-export function dailyTotals(hass: HomeAssistant, past: Past): DailyTotals {
+export function dailyTotals(
+  hass: HomeAssistant,
+  past: Past,
+  hints: CounterHints = {},
+): DailyTotals {
   const all = daysOf(hass, past);
-  const nights = all.filter(({ before }) => before !== undefined && before > 0);
-  const falls = nights.filter((day) => fallOf(hass, day) >= 0);
-  return falls.length >= MIN_FALLS && falls.length * 2 >= nights.length
-    ? reachedIn(hass, all)
-    : addedIn(hass, all, past.start, nights.length < MIN_NIGHTS);
+  const counting = hints.isDaily ? "daily" : countingOf(hass, all, hints.most);
+  if (hints.isNamedDaily && counting === "since a start") return unclearIn(all);
+  if (counting === "daily" || hints.isNamedDaily) {
+    // What was there when a sensor came can be that of any day.
+    const isNew = all.length === 1 && all[0]!.before === undefined && all[0]!.points[0]!.value > 0;
+    return isNew ? { ...unclearIn(all), first: all[0]!.name } : reachedIn(hass, all);
+  }
+  const added = addedIn(hass, all, past.start, counting === "unsure");
+  return counting === "unsure" ? agreed(reachedIn(hass, all), added) : added;
 }
 
+const unclearIn = (all: Day[]): DailyTotals => ({
+  days: new Map(),
+  unclear: new Set(all.map(({ name }) => name)),
+  isRestarting: false,
+});
+
+/** What both readings say. Of a correction, the one counts that follows it. */
+function agreed(reached: DailyTotals, added: DailyTotals): DailyTotals {
+  const days = new Map<string, number>();
+  const unclear = new Set([...reached.unclear, ...added.unclear]);
+  for (const name of new Set([...reached.days.keys(), ...added.days.keys()])) {
+    const [high, sum] = [reached.days.get(name), added.days.get(name)];
+    const isAgreed =
+      !unclear.has(name) &&
+      high !== undefined &&
+      sum !== undefined &&
+      Math.abs(high - sum) <= high * AGREED;
+    if (isAgreed) days.set(name, sum);
+    else unclear.add(name);
+  }
+  return { ...added, days, unclear };
+}
+
+/** Where the values of the day begin, and not what is left of the day before; -1 if none fell. */
+function beginOf(hass: HomeAssistant, day: Day): number {
+  const fall = fallOf(hass, day);
+  if (fall >= 0) return fall;
+  // What came in the morning and was higher than all that followed was that of yesterday.
+  const drop = dropsIn(day)[0]?.index ?? -1;
+  return drop > 0 && hourAt(hass, day.points[drop - 1]!.at) < NOON ? drop : -1;
+}
+
+/**
+ * The days of a counter that starts from zero each day. One value in the morning can be all of
+ * yesterday that was sent late, or what there is of today, and what came after it is not known.
+ */
 function reachedIn(hass: HomeAssistant, all: Day[]): DailyTotals {
   const days = new Map<string, number>();
-  for (const day of all) {
-    const { name, before, points } = day;
-    const fall = fallOf(hass, day);
-    const isLate = ({ at }: Point, index: number): boolean => {
-      if (before === undefined || before === 0) return false;
-      return fall < 0 ? hourAt(hass, at) < LATE_HOURS : index < fall;
-    };
+  const unclear = new Set<string>();
+  const add = (name: string, value: number): void => {
+    if (value > 0) days.set(name, Math.max(value, days.get(name) ?? 0));
+  };
+  for (const [index, day] of all.entries()) {
+    const { name, before, beforeAt, points } = day;
+    const yesterday = daysAfter(name, -1);
+    const hasBefore = before !== undefined && before > 0;
+    const begin = hasBefore ? beginOf(hass, day) : 0;
     // What is late then can be that of any day of the silence.
     const isOfSeveral = isAfterSilence(hass, day);
-    for (const [index, point] of points.entries()) {
-      if (isOfSeveral && isLate(point, index)) continue;
-      const to = isLate(point, index) ? daysAfter(name, -1) : name;
-      if (point.value > 0) days.set(to, Math.max(point.value, days.get(to) ?? 0));
+    const isMorning = (at: number): boolean => {
+      const hour = hourAt(hass, at);
+      return hour >= LATE_HOURS && hour < NOON;
+    };
+    // After a morning without anything since, even a fall does not tell of which day it is.
+    const wasOnlyMorning = hasBefore && !isOfSeveral && isMorning(beforeAt);
+    let isSure = false;
+    for (const [place, { at, value }] of points.entries()) {
+      const isLate = begin < 0 ? hourAt(hass, at) < LATE_HOURS : place < begin;
+      if (isLate) {
+        if (!isOfSeveral) add(yesterday, value);
+        continue;
+      }
+      const isOpen =
+        isMorning(at) && (begin < 0 || (begin === place && place === 0 && wasOnlyMorning));
+      if (isOpen) continue;
+      if (value > 0) isSure = true;
+      add(name, value);
+    }
+    const next = all[index + 1];
+    const last = points.at(-1)!;
+    // It was read next on the following day, so nobody knows what the rest of this day added.
+    const isCut =
+      next?.name === daysAfter(name, 1) &&
+      isMorning(last.at) &&
+      hourAt(hass, next.points[0]!.at) >= LATE_HOURS &&
+      !(next.before !== undefined && beginOf(hass, next) > 0);
+    if (isCut || (!isSure && points.some(({ at, value }) => value > 0 && isMorning(at)))) {
+      unclear.add(name);
+      if (isCut) days.delete(name);
     }
   }
-  return { days, unclear: new Set(), isRestarting: true };
+  for (const name of unclear) days.delete(name);
+  return { days, unclear, isRestarting: true };
 }
 
-/** `isNew`: it may still turn out to start from zero every day. */
+/** Less than before, but by more than a correction and not by enough for a start. */
+const isDoubtful = (value: number, last: number | undefined): boolean =>
+  last !== undefined && value < last * (1 - AGREED) && !isSmall(value, last);
+
+/** `isNew`: it can also be one that starts from zero every day. */
 function addedIn(hass: HomeAssistant, all: Day[], start: number, isNew: boolean): DailyTotals {
   const days = new Map<string, number>();
   const unclear = new Set<string>();
@@ -284,7 +436,7 @@ function addedIn(hass: HomeAssistant, all: Day[], start: number, isNew: boolean)
       continue;
     }
     // It may have begun anew or have lost a part: both are possible, so the day has no number.
-    if (fall >= 0 && !isSmall(points[fall]!.value, lastOf(day, fall)!)) unclear.add(name);
+    if (points.some(({ value }, index) => isDoubtful(value, lastOf(day, index)))) unclear.add(name);
     let last = before ?? 0;
     for (const [index, { at, value }] of points.entries()) {
       // A correction takes away what was too much.

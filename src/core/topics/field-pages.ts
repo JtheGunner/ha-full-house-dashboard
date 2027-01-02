@@ -1,10 +1,10 @@
 /** What the pages of fields of life have in common: Projects, Technology, what is good to know. */
 import { relative } from "../ago";
-import type { FullHouseConfig, NamedTopic, PageField } from "../config";
+import type { FullHouseConfig, PageField } from "../config";
 import { NOTE_FIELDS } from "../discovery/notes";
 import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
-import { languageOf, t } from "../i18n";
+import { t } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
 import { domainOf, isUnavailable, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
@@ -29,26 +29,6 @@ const FIELDS_OF: Record<FieldTopic, PageField[]> = {
   good_to_know: [...NOTE_FIELDS],
 };
 export const fieldsOf = (topic: FieldTopic): PageField[] => FIELDS_OF[topic];
-
-export const nameOfPageField = (
-  hass: HomeAssistant,
-  { topics }: FullHouseConfig,
-  name: NamedTopic,
-): string => topics?.names?.[name]?.trim() || t(hass, `field_${name}`);
-
-export function nameOfFieldTopic(
-  hass: HomeAssistant,
-  config: FullHouseConfig,
-  topic: FieldTopic,
-): string {
-  const fields = fieldsOf(topic);
-  // Three names would not fit, and each stands above its own part of the page.
-  if (topic === "good_to_know") return t(hass, "topic_good_to_know");
-  if (fields.length > 1 && !fields.some((name) => config.topics?.names?.[name]))
-    return t(hass, "topic_projects_technology");
-  const names = fields.map((name) => nameOfPageField(hass, config, name));
-  return new Intl.ListFormat(languageOf(hass)).format(names);
-}
 
 /**
  * Prices and the air outside concern everybody, servers only those who look after them. This keeps

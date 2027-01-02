@@ -68,3 +68,31 @@ export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
       }, point),
   };
 }
+
+/**
+ * How long a finger rests before it is lifted. Lifted while it moves, it gives a swing, and Chromium on
+ * Linux takes the next tap only as the end of that swing: it makes no click of it.
+ */
+const REST_MS = 100;
+
+/**
+ * Moves a finger from the middle of an element by `x` and `y`, in small steps, and lets it rest there
+ * before it is lifted, as a hand does that puts something down.
+ */
+export async function dragFinger(page: Page, from: Locator, x: number, y: number): Promise<void> {
+  const box = (await from.boundingBox())!;
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const client = await page.context().newCDPSession(page);
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    touchPoints: { x: number; y: number }[],
+  ): Promise<unknown> => client.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await touch("touchStart", [start]);
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", [{ x: start.x + (x * step) / 10, y: start.y + (y * step) / 10 }]);
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(REST_MS);
+  await touch("touchEnd", []);
+  await client.detach();
+}

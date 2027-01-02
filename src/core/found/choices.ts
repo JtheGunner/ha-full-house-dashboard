@@ -88,6 +88,8 @@ export interface LineState {
 
 export interface Choice {
   label: LocaleKey;
+  /** A button for this field has its name, which the user can choose for those with a page. */
+  field?: FieldName;
   /** Instead of the label, such as the name of a source. */
   text?: string;
   /** The label that the button has after a press; both take the same space. */

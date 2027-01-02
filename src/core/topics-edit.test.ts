@@ -8,6 +8,8 @@ import {
   chooseSource,
   leaveOutThing,
   makeSwitchable,
+  nameStart,
+  nameTopic,
   showThing,
 } from "./topics-edit";
 
@@ -115,4 +117,28 @@ it("changes nothing the second time, not even the order, and never its input", (
     expect(JSON.stringify(change(once))).toBe(JSON.stringify(once));
   }
   expect(before).toEqual(config({ show: ["a.b"] }));
+});
+
+describe("naming a page", () => {
+  it("stores the name as typed, and removes it when it is blank", () => {
+    const one = nameTopic(config(), "household", "Chores ");
+    expect(one).toEqual(config({ names: { household: "Chores " } }));
+    const two = nameTopic(one, "development", "Work");
+    expect(two).toEqual(config({ names: { household: "Chores ", development: "Work" } }));
+    expect(nameTopic(two, "household", "")).toEqual(config({ names: { development: "Work" } }));
+    expect(nameTopic(one, "household", "  ")).toEqual(config());
+  });
+
+  it("keeps the other choices of the topics", () => {
+    const named = nameTopic(config({ hide: ["security"] }), "today", "Agenda");
+    expect(nameTopic(named, "today", "")).toEqual(config({ hide: ["security"] }));
+  });
+
+  it("names Start in the bar, and keeps the rest of the bar", () => {
+    const ordered: FullHouseConfig = { ...config(), bar: { order: ["topic-today"] } };
+    const named = nameStart(ordered, "Base ");
+    expect(named).toEqual({ ...config(), bar: { order: ["topic-today"], home: "Base " } });
+    expect(nameStart(named, " ")).toEqual(ordered);
+    expect(nameStart(nameStart(config(), "Base"), "")).toEqual(config());
+  });
 });

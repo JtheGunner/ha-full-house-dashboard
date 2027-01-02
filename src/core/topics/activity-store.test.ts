@@ -126,7 +126,8 @@ describe("the totals of a day", () => {
       `2026-12-${day}T12:00:00Z`,
       value,
     ];
-    expect(totals(at(24, 1000), at(25, 1500), at(26, 2500), at(27, 2600), at(28, 4600))).toEqual({
+    const since = [0, 500, 1500, 1600, 3600];
+    expect(totals(...since.map((added, index) => at(24 + index, 200_000 + added)))).toEqual({
       "2026-12-25": 500,
       "2026-12-26": 1000,
       "2026-12-27": 100,
@@ -219,7 +220,8 @@ describe("the totals of a day", () => {
       const { days, unclear } = daysFrom([row(27, lastHour, 8800), row(28, "10:00", 9000)]);
       expect(Object.keys(days)).not.toContain("2026-12-26");
       expect(days["2026-12-27"]).toBeUndefined();
-      expect(unclear).toEqual([isAcross ? "2026-12-28" : "2026-12-27"]);
+      // 9,000 steps of today, or 200 that came since the evening.
+      expect(unclear.sort()).toEqual(isAcross ? ["2026-12-28"] : ["2026-12-27", "2026-12-28"]);
     });
   });
 
@@ -262,7 +264,15 @@ describe("the totals of a day", () => {
       totals(...begin, ["2026-12-28T11:00:00Z", 3990], ["2026-12-28T12:00:00Z", 4100]),
     ).toEqual({ "2026-12-28": 4100 });
     // A phone that was switched off and on.
-    expect(totals(...begin, ["2026-12-28T11:00:00Z", 50])).toEqual({ "2026-12-28": 4050 });
+    expect(
+      totals(
+        ["2026-12-27T20:00:00Z", 200_000],
+        ["2026-12-28T10:00:00Z", 204_000],
+        ["2026-12-28T11:00:00Z", 50],
+      ),
+    ).toEqual({ "2026-12-28": 4050 });
+    // Of a watch, 4,000 can also be what it sent late of yesterday.
+    expect(totals(...begin, ["2026-12-28T11:00:00Z", 50])).toEqual({});
   });
 
   it("do not take corrections at night for a counter that starts every day", () => {

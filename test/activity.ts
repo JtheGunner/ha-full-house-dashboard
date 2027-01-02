@@ -149,7 +149,7 @@ export type Values = Record<string, [at: string, value: string | number][]>;
 const HOUR = 3_600_000;
 
 /** What Home Assistant answers about them, as its history and as its statistics by the hour. */
-export function answersOf(values: Values): NonNullable<HomeAssistant["callWS"]> {
+export function answersOf(values: Values, now = NOW): NonNullable<HomeAssistant["callWS"]> {
   const pointsOf = (id: string) =>
     (values[id] ?? []).map(([at, value]) => ({ at: Date.parse(at), value }));
   const history = (id: string, start: number): unknown[] => {
@@ -158,13 +158,13 @@ export function answersOf(values: Values): NonNullable<HomeAssistant["callWS"]> 
     return [
       ...(before ? [{ s: String(before.value), lu: start / 1000 }] : []),
       ...points
-        .filter(({ at }) => at > start && at <= NOW.getTime())
+        .filter(({ at }) => at > start && at <= now.getTime())
         .map(({ at, value }) => ({ s: String(value), lu: at / 1000 })),
     ];
   };
   const statistics = (id: string, start: number, step: number): unknown[] => {
     const rows = [];
-    for (let from = start; from + step <= NOW.getTime(); from += step) {
+    for (let from = start; from + step <= now.getTime(); from += step) {
       const last = pointsOf(id)
         .filter(({ at }) => at < from + step)
         .at(-1);

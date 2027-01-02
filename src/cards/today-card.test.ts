@@ -122,6 +122,16 @@ describe("fh-today-card", () => {
     expect(window.location.pathname).toBe("/full-house/topic-today");
   });
 
+  it("has the name that the user chose for Today", async () => {
+    const dashboard = { type: "x", topics: { names: { today: "Agenda" } } };
+    const element = await mount<Card>("fh-today-card", {
+      hass: homeWith(CALENDARS),
+      config: { type: "", dashboard },
+    });
+    expect(textOf(find(element, "h2"))).toBe("Agenda");
+    expect(find(element, "button").getAttribute("aria-label")).toBe("Agenda");
+  });
+
   it("has three rows of the same lines in every state", async () => {
     const element = await card(homeWith(CALENDARS));
     const check = (...expected: string[]): void => {
@@ -624,6 +634,19 @@ describe("fh-today-page-card", () => {
     expect(lines(element)[0]).toBe("# Friday, January 1");
     await press(element, button(element, "Today"));
     expect(lines(element)[0]).toBe("# Tuesday, December 29");
+  });
+
+  it("keeps calling the day Today, also while the page has another name", async () => {
+    const dashboard = { type: "x", topics: { names: { today: "Agenda" } } };
+    const element = await mount<Card>("fh-today-page-card", {
+      hass: homeWith(CALENDARS),
+      config: { type: "", dashboard },
+    });
+    connection.last(FAMILY).push([film]);
+    connection.last(WASTE).push([]);
+    await element.updateComplete;
+    expect(button(element, "Today")).toBeDefined();
+    expect(lines(element)[0]).toBe("# Today");
   });
 
   it("counts and lists events of one title and begin that end at different times", async () => {
