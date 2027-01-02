@@ -91,6 +91,16 @@ describe("lights", () => {
     expect(room.lights).toEqual(["light.group", "light.floor_lamp"]);
     expect(room.lightMembers).toEqual({ "light.group": ["light.bulb_1", "light.bulb_2"] });
   });
+  it("does the same for a group that an integration has taken over", () => {
+    const room = living([
+      { id: "light.bulb_1" },
+      { id: "light.bulb_2" },
+      { id: "light.floor_lamp" },
+      { id: "light.group", attributes: { group_entities: ["light.bulb_1", "light.bulb_2"] } },
+    ]);
+    expect(room.lights).toEqual(["light.group", "light.floor_lamp"]);
+    expect(room.lightMembers).toEqual({ "light.group": ["light.bulb_1", "light.bulb_2"] });
+  });
 });
 
 describe("a lamp and its switch", () => {

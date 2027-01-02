@@ -1,3 +1,4 @@
+import { groupMembers } from "./groups";
 import {
   entityIdOf,
   entityIdSet,
@@ -148,11 +149,12 @@ function foldLights(
   const ids = [...new Set(all.map((id) => shownId({ lightPairs }, id)))].sort();
   const members: Record<string, string[]> = {};
   for (const id of ids) {
-    const list = hass.states[id]?.attributes.entity_id;
-    if (!Array.isArray(list)) continue;
+    const list = groupMembers(hass, id);
+    if (!list) continue;
     const inside = ids.filter(
       (other) =>
-        other !== id && partsOfLight({ lightPairs }, other).some((part) => list.includes(part)),
+        other !== id &&
+        partsOfLight({ lightPairs }, other).some((part) => part && list.includes(part)),
     );
     if (inside.length > 0) members[id] = inside;
   }

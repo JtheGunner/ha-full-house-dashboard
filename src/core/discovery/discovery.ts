@@ -1,3 +1,4 @@
+import { groupMembers } from "../groups";
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { browsersOf, screenLights, type Home } from "../home-model";
 import { pairableIn, type PairableLights } from "../light-pairs";
@@ -276,10 +277,10 @@ function groupsWith(hass: HomeAssistant, { things }: Inventory, sockets: string[
   if (sockets.length === 0) return [];
   const known = new Set(sockets);
   const switchesOne = (id: string, seen: ReadonlySet<string> = new Set()): boolean => {
-    const members = hass.states[id]?.attributes.entity_id;
-    if (!Array.isArray(members) || seen.has(id)) return false;
+    const members = groupMembers(hass, id);
+    if (!members || seen.has(id)) return false;
     const path = new Set([...seen, id]);
-    return members.some((member) => known.has(member) || switchesOne(String(member), path));
+    return members.some((member) => known.has(member) || switchesOne(member, path));
   };
   return things
     .flatMap(({ facts }) => facts)

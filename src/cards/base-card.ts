@@ -61,6 +61,7 @@ const DECIDING = /^(light|switch|person|group|binary_sensor|device_tracker)\./;
 const decisionOf = ({ attributes }: HassEntityState): string =>
   [
     attributes.entity_id,
+    attributes.group_entities,
     attributes.supported_color_modes,
     attributes.device_trackers,
     attributes.source_type,

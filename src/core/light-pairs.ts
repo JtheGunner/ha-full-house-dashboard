@@ -1,3 +1,4 @@
+import { groupMembers } from "./groups";
 import type { FullHouseConfig } from "./config";
 import type { Home, Room } from "./home-model";
 import {
@@ -196,7 +197,7 @@ export function pairableIn(
 ): PairableLights[] {
   const settled = new Set<string | false>(Object.entries(config.light_pairs ?? {}).flat());
   const isGroup = (id: string): boolean =>
-    Array.isArray(hass.states[id]?.attributes.entity_id) || hass.entities[id]?.platform === "group";
+    groupMembers(hass, id) !== undefined || hass.entities[id]?.platform === "group";
   return rooms.flatMap(({ id: roomId, lights, lightMembers }) => {
     const all = new Set([...lights, ...Object.values(lightMembers).flat()]);
     const open = [...all].filter((id) => !settled.has(id) && !isGroup(id));
