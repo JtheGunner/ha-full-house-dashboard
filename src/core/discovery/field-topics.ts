@@ -187,6 +187,9 @@ export function fieldTilesOf({ development, technology }: FieldItems): FieldTile
     : [];
 }
 
+/** For as long as the devices are the same: what is watched is kept by the tile. */
+const madeTiles = new WeakMap<FieldItems, Map<FieldTopic, FieldTile>>();
+
 /**
  * What the tile and the page of a topic speak of. Like those of the other topics, they stay when
  * the home has less than they need by now, as long as there is anything.
@@ -196,16 +199,19 @@ export function fieldTileFor(
   topic: FieldTopic,
 ): FieldTile | undefined {
   const tile = layout.fieldTiles.find((item) => item.topic === topic);
-  if (tile) return tile;
+  const known = tile ?? madeTiles.get(fieldItems)?.get(topic);
+  if (known) return known;
   const { development, technology } = fieldItems;
   const hasProjects = topic !== "technology" && countOf(development) > 0;
   const hasTechnology = topic !== "projects" && weightOf(technology) > 0;
   if (!hasProjects && !hasTechnology) return undefined;
-  return {
+  const made = {
     topic,
     ...(hasProjects && { development }),
     ...(hasTechnology && { technology }),
   };
+  madeTiles.set(fieldItems, new Map(madeTiles.get(fieldItems)).set(topic, made));
+  return made;
 }
 
 const countOf = ({ projects, others }: Development): number => projects.length + others.length;

@@ -4,7 +4,7 @@ import { FakeConnection } from "../../test/connection";
 import { ADA, BEN, discover, homeWith, measured, NOW, scale, watch } from "../../test/activity";
 import type { FixtureEntity } from "../../test/fixture";
 import { light } from "../../test/homes/parts";
-import { mount } from "../../test/mount";
+import { mount, textOf } from "../../test/mount";
 import { topicHass } from "../../test/topics";
 import { pagesInBar, pagesOf } from "../core/bar";
 import type { BarConfig, FullHouseConfig, MomentRule, TopicsConfig } from "../core/config";
@@ -74,9 +74,23 @@ describe.each(WHO)("for %s", (_, user, isAdmin, isSeen) => {
   it("the heading above is there only with the tile", async () => {
     const element = await mount<HeadingCard>("fh-heading-card", {
       hass,
-      config: { type: "", heading: "Topics", for_activity: true, dashboard: generated(OF_ADA) },
+      config: {
+        type: "",
+        heading: "Topics",
+        for_topics: ["activity"],
+        dashboard: generated(OF_ADA),
+      },
     });
     expect(element.hidden).toBe(!isSeen);
+  });
+
+  it("nothing is left of it on a saved dashboard once the user hides the topic", async () => {
+    const config = { type: "", dashboard: generated({ ...OF_ADA, hide: ["activity"] }) };
+    const heading = { ...config, heading: "Topics", for_topics: ["activity"] };
+    expect((await mount("fh-heading-card", { hass, config: heading })).hidden).toBe(true);
+    expect((await mount("fh-activity-card", { hass, config })).hidden).toBe(true);
+    const page = await mount("fh-activity-page-card", { hass, config });
+    expect(textOf(page.shadowRoot!.querySelector(".page, .note, .empty")!)).toBe("Nothing so far");
   });
 
   it("a low battery of a watch opens nothing that somebody else may not see", () => {

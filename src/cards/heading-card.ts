@@ -1,8 +1,11 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
+import { tileFor } from "../core/discovery/discovery";
+import { fieldTileFor, type FieldTopic } from "../core/discovery/field-topics";
+import type { Tile } from "../core/discovery/layout";
 import { t } from "../core/i18n";
 import { hasOwnActivity } from "../core/topics/activity";
-import { maySeeFieldTopics } from "../core/topics/field-pages";
+import { isFieldTopic, maySeeFieldTopics } from "../core/topics/field-pages";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { hiddenStyles, setHidden } from "./hiding";
@@ -10,10 +13,8 @@ import { hiddenStyles, setHidden } from "./hiding";
 export interface HeadingCardConfig extends FullHouseCardConfig {
   heading: string;
   icon?: string;
-  /** Stands only above tiles that not everybody sees, and hides with them. */
-  for_field_topics?: boolean;
-  /** The same for the tile of Activity. */
-  for_activity?: boolean;
+  /** The topics whose tiles stand below it. It hides while none of them has anything to show. */
+  for_topics?: (Tile["topic"] | FieldTopic | "activity")[];
 }
 
 export const headingStyles = css`
@@ -75,12 +76,19 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     const { hass, config } = this;
-    if (!hass || !(config?.for_field_topics || config?.for_activity)) return;
-    const isForMe =
-      this.isLookKnown &&
-      ((config.for_field_topics && maySeeFieldTopics(hass, this.dashboard)) ||
-        (config.for_activity && hasOwnActivity(hass, this.discovery(hass))));
-    setHidden(this, !this.preview && !isForMe);
+    if (!hass || !config?.for_topics) return;
+    const isEmpty = !config.for_topics.some((topic) => this.hasTile(hass, topic));
+    setHidden(this, !this.preview && isEmpty);
+  }
+
+  private hasTile(hass: HomeAssistant, topic: Tile["topic"] | FieldTopic | "activity"): boolean {
+    const isForSome = topic === "activity" || isFieldTopic(topic);
+    // Until the saved settings are known, such a tile is hidden as well, and any other is there.
+    if (!this.isLookKnown) return !isForSome;
+    const discovery = this.discovery(hass);
+    if (topic === "activity") return hasOwnActivity(hass, discovery);
+    if (!isFieldTopic(topic)) return tileFor(discovery, topic) !== undefined;
+    return maySeeFieldTopics(hass, this.dashboard) && fieldTileFor(discovery, topic) !== undefined;
   }
 
   protected override render(): TemplateResult {

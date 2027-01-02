@@ -201,6 +201,8 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass } = this;
     if (!hass || !this.isLookKnown) return nothing;
+    if (this.discovery(hass).layout.isActivityHidden)
+      return html`<div class="surface empty">${t(hass, "found_none")}</div>`;
     const devices = this.devices(hass);
     if (devices.length === 0) return html`<p class="note">${t(hass, "only_for_person")}</p>`;
     const now = new Date();

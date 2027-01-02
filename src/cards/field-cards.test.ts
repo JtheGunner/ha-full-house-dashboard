@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FixtureEntity } from "../../test/fixture";
-import { many } from "../../test/homes/parts";
+import { contact, many } from "../../test/homes/parts";
 import {
   device,
   guest,
@@ -16,6 +16,10 @@ import { limit } from "../../test/speed";
 import { topicHass } from "../../test/topics";
 import type { Page } from "../core/bar";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
+import { discoveryOf } from "../core/discovery/discovery";
+import { fieldTileFor } from "../core/discovery/field-topics";
+import { buildHome } from "../core/home-model";
+import { watchedOfField } from "../core/topics/field-summary";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
@@ -596,19 +600,38 @@ describe("the other cards", () => {
   });
 
   it("hide a heading that has no other tile below it", async () => {
-    const heading = (hass: HomeAssistant, forFields: boolean): Promise<HeadingCard> =>
-      mount("fh-heading-card", {
-        hass,
-        config: {
-          type: "",
-          heading: "Topics",
-          for_field_topics: forFields,
-          dashboard: dashboardOf(),
-        },
-      });
-    expect((await heading(at(PROJECTS), true)).hidden).toBe(false);
-    expect((await heading(at(PROJECTS, false), true)).hidden).toBe(true);
-    expect((await heading(at(PROJECTS, false), false)).hidden).toBe(false);
+    const isHidden = async (
+      hass: HomeAssistant,
+      for_topics?: string[],
+      topics?: TopicsConfig,
+    ): Promise<boolean> => {
+      const config = { type: "", heading: "Topics", for_topics, dashboard: dashboardOf(topics) };
+      return (await mount<HeadingCard>("fh-heading-card", { hass, config })).hidden === true;
+    };
+    expect(await isHidden(at(PROJECTS), ["projects"])).toBe(false);
+    expect(await isHidden(at(PROJECTS, false), ["projects"])).toBe(true);
+    expect(await isHidden(at(PROJECTS, false))).toBe(false);
+    // The user hid the topic after the dashboard was saved, or has no such devices any more.
+    expect(await isHidden(at(PROJECTS), ["projects"], { hide: ["development"] })).toBe(true);
+    expect(await isHidden(at(MACHINES), ["projects"])).toBe(true);
+    const all = ["household", "security", "projects"];
+    expect(await isHidden(at(MACHINES), all)).toBe(true);
+    expect(await isHidden(at(PROJECTS), all)).toBe(false);
+    expect(await isHidden(at([...MACHINES, ...contact("door")]), all)).toBe(false);
+    expect(await isHidden(at([...MACHINES, ...contact("door")]), all, { hide: ["security"] })).toBe(
+      true,
+    );
+  });
+
+  it("do not build what they watch anew with every state, also without a tile of their own", () => {
+    const hass = at([...PROJECTS, ...MACHINES]);
+    const config = dashboardOf();
+    const discovery = discoveryOf(hass, config, buildHome(hass, config));
+    expect(discovery.layout.fieldTiles.map(({ topic }) => topic)).not.toContain(
+      "projects_technology",
+    );
+    const watched = () => watchedOfField(fieldTileFor(discovery, "projects_technology")!);
+    expect(watched()).toBe(watched());
   });
 
   it("do not say that all is good above a tile that needs the user", async () => {
