@@ -1,3 +1,4 @@
+import { isShowable } from "./finding.ts";
 import type { Assembled, Checked, Objection, PartResult } from "./stages.ts";
 import type { Verdict } from "./types.ts";
 
@@ -32,36 +33,37 @@ export function parsePart(name: string): Part {
 }
 
 const RESULTS = ["fine", "broken", "unclear"];
+const FIELDS = ["part", "sha256", "objections", "result", "tests"];
+const MOST_OBJECTIONS = 100;
+const MOST_TESTS = 100_000;
+const hasOnly = (value: object, names: string[]): boolean =>
+  Object.keys(value).every((name) => names.includes(name));
+
+function isObjection(value: unknown): value is Objection {
+  if (typeof value !== "object" || value === null) return false;
+  const { text, isForPerson } = value as Partial<Objection>;
+  const isKnown = hasOnly(value, ["text", "isForPerson"]) && isShowable(text);
+  return isKnown && [undefined, true, false].includes(isForPerson);
+}
 
 /** Reads what a part left. Code of others ran where it was written, so nothing about it is certain. */
-export function readPartResult(text: string): PartResult {
-  const { part, sha256, objections, result, tests } = (JSON.parse(text) ?? {}) as Record<
-    keyof PartResult,
-    unknown
-  >;
-  const areObjections =
-    Array.isArray(objections) &&
-    objections.every(
-      (one: Partial<Objection> | null) =>
-        typeof one?.text === "string" && [undefined, true, false].includes(one.isForPerson),
-    );
+export function readPartResult(source: string): PartResult {
+  const found = (JSON.parse(source) ?? {}) as Partial<Record<keyof PartResult, unknown>>;
+  const { part, sha256, objections, result, tests } = found;
   const isKnown =
+    hasOnly(found, FIELDS) &&
     typeof part === "string" &&
     typeof sha256 === "string" &&
-    areObjections &&
+    /^[0-9a-f]{64}$/.test(sha256) &&
+    Array.isArray(objections) &&
+    objections.length <= MOST_OBJECTIONS &&
+    objections.every(isObjection) &&
     (result === undefined || RESULTS.includes(result as string)) &&
-    (tests === undefined || (Number.isSafeInteger(tests) && Number(tests) >= 0));
+    (tests === undefined ||
+      (Number.isSafeInteger(tests) && Number(tests) >= 0 && Number(tests) <= MOST_TESTS));
   if (!isKnown) throw new Error("This is no result of a part");
   parsePart(part);
-  return {
-    ...{ part, sha256 },
-    objections: (objections as Objection[]).map(({ text: reason, isForPerson }) => ({
-      text: reason,
-      ...(isForPerson && { isForPerson }),
-    })),
-    ...(result !== undefined && { result: result as Verdict["result"] }),
-    ...(tests !== undefined && { tests: Number(tests) }),
-  };
+  return found as PartResult;
 }
 
 /** The worst of several counts. */
@@ -76,9 +78,15 @@ function together(results: Verdict["result"][]): Verdict["result"] | undefined {
 export function conclude(
   assembled: Assembled,
   results: PartResult[],
-  options: { shares: number; hasBrowserTests?: boolean; isCutShort?: boolean },
+  options: {
+    shares: number;
+    hasBrowserTests?: boolean;
+    isCutShort?: boolean;
+    /** What was wrong with the results themselves. Any of it turns the repair down. */
+    problems?: string[];
+  },
 ): Checked {
-  const { shares, hasBrowserTests = true, isCutShort = false } = options;
+  const { shares, hasBrowserTests = true, isCutShort = false, problems = [] } = options;
   const { versions, sha256 } = assembled;
   const expected = partsOf(versions.length, shares, hasBrowserTests);
   const found = expected.flatMap((name) => {
@@ -107,6 +115,7 @@ export function conclude(
     ...assembled,
     objections: [
       ...assembled.objections,
+      ...problems.map((text) => ({ text })),
       ...found.flatMap(({ objections }) => objections),
       ...(isCutShort ? [] : missing.map((name) => ({ text: `The part ${name} left no result` }))),
     ],
@@ -115,6 +124,6 @@ export function conclude(
       return result ? [{ build, result }] : [];
     }),
     details,
-    isComplete: assembled.isComplete && !missing.length,
+    isComplete: assembled.isComplete && !missing.length && !problems.length,
   };
 }

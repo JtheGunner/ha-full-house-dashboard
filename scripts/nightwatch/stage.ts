@@ -1,7 +1,6 @@
 import {
   appendFileSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -10,6 +9,7 @@ import {
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { run } from "./command.ts";
+import { cleanTexts, readFinding } from "./finding.ts";
 import { requireSeal, sealOf } from "./handover.ts";
 import {
   load,
@@ -17,7 +17,6 @@ import {
   type Assembled,
   type Checked,
   type Finding,
-  type PartResult,
   type Project,
   type Proposal,
 } from "./stages.ts";
@@ -32,8 +31,6 @@ const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const WATCH = fileURLToPath(new URL("./watch.ts", import.meta.url));
 const LIMITS = { seconds: 40 * 60, dollars: 5 };
 const BRANCH = "fix/night-watch";
-/** Of what a part of the checks says. More is no result. */
-const MOST_BYTES = 1024 * 1024;
 
 const project = async (): Promise<Project> => {
   const { DASHBOARD } = await import("./watch.ts");
@@ -64,7 +61,6 @@ const foldersIn = (root: string) => ({
   proposal: join(root, "proposal"),
   assembled: join(root, "assembled"),
   result: join(root, "result"),
-  results: join(root, "results"),
   checked: join(root, "checked"),
   costs: join(root, "costs"),
   logs: [join(root, "propose.log"), join(root, "proxy.log")],
@@ -85,7 +81,10 @@ function received(root: string, name: "watch" | "proposal" | "assembled" | "chec
   return folder;
 }
 const findingIn = (root: string): Finding =>
-  JSON.parse(readFileSync(join(received(root, "watch"), "finding.json"), "utf8")) as Finding;
+  readFinding(
+    readFileSync(join(received(root, "watch"), "finding.json"), "utf8"),
+    join(foldersIn(root).watch, "pictures"),
+  );
 
 /** The builds that a part needs, on this computer: a job before had them on another one. */
 async function installedFor(
@@ -132,7 +131,10 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
         ...{ install: installBuild, compare, judge, subject: DASHBOARD },
         ...{ folder: join(work, "cause"), upstream: upstreamIn(join(work, "upstream")) },
       });
-      writeFileSync(join(folder, "finding.json"), JSON.stringify({ verdict, cause }, null, 2));
+      const finding = JSON.stringify(cleanTexts({ verdict, cause }), null, 2);
+      writeFileSync(join(folder, "finding.json"), finding);
+      // Better now than in the job that reads it.
+      readFinding(finding, join(folder, "pictures"));
     }
     tell("result", verdict.result);
     tell("broken", String(isBroken));
@@ -248,31 +250,25 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
       ...{ compare: confinedCompare(WATCH), judge },
     });
     mkdirSync(to, { recursive: true });
-    writeFileSync(join(to, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
+    writeFileSync(join(to, "result.json"), `${JSON.stringify(cleanTexts(result), null, 2)}\n`);
     for (const { text } of result.objections) say(text);
     say(`${part}: ${result.result ?? (result.objections.length ? "broken" : "fine")}`);
   },
 
   /** Puts the results together. Runs nothing of others. */
   async conclude(root) {
-    const { conclude, readPartResult, SHARES } = await import("./conclude.ts");
-    const { results: from, checked: to } = foldersIn(root);
+    const { conclude, MOST_VERSIONS, partsOf, SHARES } = await import("./conclude.ts");
+    const { collectResults } = await import("./results.ts");
+    const { checked: to } = foldersIn(root);
     const assembled = load<Assembled>(received(root, "assembled"), "assembled");
-    const results: PartResult[] = [];
-    for (const name of existsSync(from) ? readdirSync(from) : []) {
-      const file = join(from, name, "result.json");
-      try {
-        const found = lstatSync(file);
-        if (!found.isFile() || found.size > MOST_BYTES) throw new Error("This is no plain file");
-        const result = readPartResult(readFileSync(file, "utf8"));
-        if (name !== `result-${result.part}`) throw new Error("It is from another part");
-        results.push(result);
-      } catch (error) {
-        // Then the part is missing, which turns the repair down.
-        say(`${name}: ${(error as Error).message}`);
-      }
-    }
-    const checked = conclude(assembled, results, { shares: SHARES });
+    const collected = collectResults({
+      repository: needed("GITHUB_REPOSITORY"),
+      runId: Number(needed("GITHUB_RUN_ID")),
+      attempt: Number(needed("GITHUB_RUN_ATTEMPT")),
+      parts: partsOf(MOST_VERSIONS, SHARES),
+    });
+    const { results, problems } = collected;
+    const checked = conclude(assembled, results, { shares: SHARES, problems });
     save(to, "checked", checked);
     for (const { text } of checked.objections) say(text);
     tell("usable", String(checked.objections.every(({ isForPerson }) => isForPerson)));

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Run } from "../../scripts/nightwatch/command";
+import { showHidden } from "../../scripts/nightwatch/finding";
 import { describePullRequest, openPullRequest } from "../../scripts/nightwatch/pullRequest";
 import { describeTask, quote } from "../../scripts/nightwatch/task";
 import type { Cause, Repair, Verdict } from "../../scripts/nightwatch/types";
@@ -110,6 +111,45 @@ describe("the pull request", () => {
     const [, lines] = /`src\/a\.ts`: (.*)/.exec(body)!;
     expect(lines!.split(", ")).toHaveLength(2000);
     expect(() => bodyWith(linesOf(40_000))).toThrow("too many");
+  });
+
+  it.each<[string, string]>([
+    ["a mention", "@someone"],
+    ["an issue", "#12"],
+    ["a link", "[a](https://a.b)"],
+    ["a picture", "![a](https://a.b)"],
+    ["HTML", "<img src=https://a.b>"],
+    ["the end of a block", "~~~\n@someone <b>"],
+    ["the end of code", "` @someone <b> `"],
+    ["a longer end of code", "``` @someone"],
+    ["a table", "| @someone | <b>"],
+  ])("shows %s in any text of others only as code", (_, text) => {
+    const reason = { ...reasons[0]!, where: text, before: text, after: text };
+    const verdict = { ...VERDICT, reasons: [reason] };
+    const commits = CAUSE.commits.map((commit) => ({ ...commit, title: text }));
+    const repair = {
+      ...{ ...REPAIR, flags: [text], needsPerson: true, rejected: text },
+      description: { title: "Use it", explanation: text },
+    };
+    const details = { evidence: EVIDENCE, pictureUrl: () => "https://x/1.png" };
+    const cause = { ...CAUSE, commits, explanation: text };
+    const { body } = describePullRequest(verdict, cause, repair, details);
+    const open = body
+      .replace(/^~~~text\n[^]*?\n~~~$/gm, "")
+      .replace(/`[^`\n]+`/g, "")
+      .replaceAll("](https://x/1.png)", "");
+    expect(open).not.toMatch(/@someone|#12|a\.b|<(img|b)/);
+    expect(open).not.toContain("`");
+  });
+
+  it("shows what would hide or turn around a text", () => {
+    const flag = "src/a.ts:1 uses `a`: if (a\u202e\u2066) \u200b\u001b[31m";
+    const description = { title: "Use\u202e it", explanation: "a\u202eb\u0000" };
+    const repair = { ...REPAIR, flags: [flag, ""], description };
+    const { title, body } = describePullRequest(VERDICT, CAUSE, repair, DETAILS);
+    expect(showHidden(title + body)).toBe(title + body);
+    expect(body).toContain("\\u{202e}\\u{2066}");
+    expect(body).not.toMatch(/``/);
   });
 
   it("mentions nobody and links no issue of others", () => {

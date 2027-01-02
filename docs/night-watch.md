@@ -82,10 +82,16 @@ A run of tests whose end does not fit its report, such as a signal or a code wit
 
 **Where code of others runs.** Packages run code while they are installed, and Home Assistant is code of others itself. Both happen only in `watch` and `test`, which have no secret but a token that can read this public repository. The job with the key neither installs nor starts Home Assistant: Claude gets its source to read. In the others only the core is built from source, and six packages that nobody publishes ready to use (`BUILT_FROM_SOURCE` in `builds.ts`). Nothing is taken from a cache, and the versions of Node, uv and Claude Code are fixed, the latter with the hashes in `scripts/nightwatch/claude-code/`.
 
-**What the jobs hand over.** Every job can replace the files of another one. So each tells GitHub itself a hash of what it leaves (`handover.ts`), which no other job can change, and the next one compares. The patch, its hash and the built file come from `assemble`, where no code of others runs, and `publish` looks again at what the patch changes (`guard.ts`). What stays possible:
+**What the jobs hand over.** Every job can replace the files of another one. So each tells GitHub itself a hash of what it leaves (`handover.ts`), which no other job can change, and the next one compares. The patch, its hash and the built file come from `assemble`, where no code of others runs, and `publish` looks again at what the patch changes (`guard.ts`).
+
+A seal would not do for the sixteen parts of `test`, as a job with many parts has one output for all. Their results are bound to the job that made them in the same way as the record of the costs (`artifacts.ts`): that job writes the hash of its file into its own log, GitHub says that the job and its upload went well, and `conclude` compares. A part that is missing, doubled, unknown, not understood or not bound counts as not passed.
+
+Every value that comes from another job is checked before it is used (`finding.ts`): known fields only, known repositories, hashes, builds and pictures in their folder, limited lengths, and no characters that cannot be seen. A finding that is not as it should be stops the run; nothing is left out without a word. In the pull request all such texts stand as code, so they mention nobody and link nowhere. To watch a card of another repository, add its repository to `REPOSITORIES` there.
+
+What stays possible:
 
 - Home Assistant could forge what `watch` found. Then Claude works on a break that is none, which costs an attempt, and a person sees the result.
-- The repair or Home Assistant could forge the results of `test`, and say that a broken repair works. They cannot change what is handed over, nor what is flagged.
+- **Each part of `test` runs the repair and Home Assistant itself, and can therefore lie about its own part**, and say that a broken repair works. It cannot speak for another part, and it cannot change what is handed over, nor what is flagged. This is why the owner reads the change.
 
 Texts of others are never part of a command.
 

@@ -293,12 +293,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: node scripts/nightwatch/stage.ts part "$FOLDER"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Hand over the result
+        id: result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: result-${{ matrix.part }}
           path: ${{ env.FOLDER }}/result/result.json
           if-no-files-found: error
           retention-days: 30
+      # Only the result that this job names in its log counts for its part.
+      - name: Name the result
+        run: echo "night-watch-result $DIGEST"
+        env:
+          DIGEST: ${{ steps.result.outputs.artifact-digest }}
 
   # Puts the results together. Runs nothing of others, and a part without a result turns the repair down.
   conclude:
@@ -308,6 +315,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      # To read the results, and which job has made each of them.
+      actions: read
     outputs:
       usable: ${{ steps.conclude.outputs.usable }}
       seal: ${{ steps.conclude.outputs.seal }}
@@ -325,13 +334,10 @@ jobs:
         with:
           name: assembled
           path: ${{ env.FOLDER }}/assembled
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: result-*
-          path: ${{ env.FOLDER }}/results
       - id: conclude
         run: node scripts/nightwatch/stage.ts conclude "$FOLDER"
         env:
+          GH_TOKEN: ${{ github.token }}
           ASSEMBLED_SEAL: ${{ needs.assemble.outputs.seal }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

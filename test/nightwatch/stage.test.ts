@@ -4,9 +4,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { partsOf, SHARES } from "../../scripts/nightwatch/conclude";
+import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
 import { sealOf } from "../../scripts/nightwatch/handover";
 import { hashOf, load, save, type Assembled, type Checked } from "../../scripts/nightwatch/stages";
+import { fakeGitHub } from "./fake-gh";
 
 const KEY = "sk-ant-made-up-0123456789";
 const STAGE = join(import.meta.dirname, "../../scripts/nightwatch/stage.ts");
@@ -69,32 +70,35 @@ describe("what leaves the job that has the key", () => {
   });
 });
 
-describe("the job that puts the results together", () => {
+// Each result takes three calls of a program.
+describe("the job that puts the results together", { timeout: 60_000 }, () => {
   const ASSEMBLED: Assembled = {
     ...{ ref: "HEAD", base: "a".repeat(40), tree: "b".repeat(40), title: "Use the new picker" },
     ...{ patch: "a patch", sha256: hashOf("a patch"), versions: ["nightly-20270101"] },
     ...{ objections: [], flags: ["src/a.ts:1 fetch"], ownTests: [], isComplete: true },
   };
   let root: string;
+  let left: Map<string, string>;
   const leave = (part: string, more: object = {}): void => {
-    const folder = join(root, "results", `result-${part}`);
-    mkdirSync(folder, { recursive: true });
     const result = part === "checks" ? {} : { result: "fine" };
     const all = { part, sha256: ASSEMBLED.sha256, objections: [], ...result, ...more };
-    writeFileSync(join(folder, "result.json"), JSON.stringify(all));
+    left.set(part, JSON.stringify(all));
   };
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), "night-watch-"));
     save(join(root, "assembled"), "assembled", ASSEMBLED);
-    for (const part of partsOf(1, SHARES)) leave(part);
+    left = new Map();
+    for (const part of partsOf(MOST_VERSIONS, SHARES)) leave(part);
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
   const concludeWith = (seal = sealOf(join(root, "assembled"))) => {
     const file = join(root, "github-output");
     writeFileSync(file, "");
-    const { PATH, HOME } = process.env;
+    fakeGitHub(join(root, "bin"), left);
+    const run = { GITHUB_REPOSITORY: "a/b", GITHUB_RUN_ID: "9", GITHUB_RUN_ATTEMPT: "1" };
+    const PATH = `${join(root, "bin")}:${process.env.PATH}`;
     const { status } = spawnSync(process.execPath, [STAGE, "conclude", root], {
-      env: { PATH, HOME, ASSEMBLED_SEAL: seal, GITHUB_OUTPUT: file },
+      env: { ...run, PATH, HOME: process.env.HOME, ASSEMBLED_SEAL: seal, GITHUB_OUTPUT: file },
       encoding: "utf8",
     });
     return { status, told: readFileSync(file, "utf8") };
@@ -107,16 +111,16 @@ describe("the job that puts the results together", () => {
     expect(told).toContain(`seal=${sealOf(join(root, "checked"))}\n`);
   });
 
-  it("takes nothing from a part but its result", () => {
-    leave("looks-1", { patch: "other", flags: [], objections: [] });
-    concludeWith();
+  it("takes nothing from a part that says more than its result", () => {
+    leave("looks-1", { patch: "other", flags: [] });
+    expect(concludeWith().told).toContain("usable=false\n");
     const { patch, flags } = load<Checked>(join(root, "checked"), "checked");
     expect({ patch, flags }).toEqual({ patch: "a patch", flags: ASSEMBLED.flags });
   });
 
   it.each<[string, () => void]>([
-    ["is missing", () => rmSync(join(root, "results/result-checks"), { recursive: true })],
-    ["is about another patch", () => leave("looks-1", { sha256: "c" })],
+    ["is missing", () => left.delete("checks")],
+    ["is about another patch", () => leave("looks-1", { sha256: "c".repeat(64) })],
     ["says that it is another one", () => leave("looks-1", { part: "checks" })],
     ["is not understood", () => leave("looks-1", { result: "good" })],
     ["found something", () => leave("looks-1", { objections: [{ text: "no rooms" }] })],

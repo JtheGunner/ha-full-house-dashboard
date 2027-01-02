@@ -1,5 +1,6 @@
 import { outputOf, run as runCommand, type Run } from "./command.ts";
 import type { Evidence } from "./evidence.ts";
+import { showHidden } from "./finding.ts";
 import { MINOR } from "./guard.ts";
 import type { Cause, Repair, Verdict } from "./types.ts";
 
@@ -28,10 +29,10 @@ const cut = (text: string, limit: number): string =>
  * Text of others in a pull request: as code, so that it mentions nobody, links no issue of another
  * project and brings no formatting along.
  */
-const asCode = (text: string): string =>
-  `\`${cut(text.replace(/[`|\s]+/g, " ").trim(), CODE_LIMIT)}\``;
+const asCode = (text: string, limit = CODE_LIMIT): string =>
+  `\`${cut(showHidden(text.replace(/[`|\s]+/g, " ").trim()), limit) || "nothing"}\``;
 const asBlock = (text: string): string =>
-  `~~~text\n${cut(text, BLOCK_LIMIT).replaceAll("~~~", "~ ~ ~")}\n~~~`;
+  `~~~text\n${cut(showHidden(text), BLOCK_LIMIT).replaceAll("~~~", "~ ~ ~")}\n~~~`;
 
 const PLACE = /^(\S+):(\d+) /;
 
@@ -53,7 +54,7 @@ function namePlaces(flags: string[]): string[] {
  * only the file and the line are named, but none is left out without a word.
  */
 function listFlags(flags: string[]): string[] {
-  const asLine = (flag: string): string => `- \`${flag.replace(/[`|\s]+/g, " ").trim()}\``;
+  const asLine = (flag: string): string => `- ${asCode(flag, Infinity)}`;
   const sizeOf = (lines: string[]): number => lines.join("\n").length;
   const minor = flags.filter((flag) => flag.startsWith(MINOR));
   const others = flags.filter((flag) => !flag.startsWith(MINOR));
@@ -124,7 +125,7 @@ export function describePullRequest(
   if (rejected && !needsPerson) throw new Error(`The repair was turned down: ${rejected}`);
   const { before, after } = verdict.comparison;
   const summary = description?.title ?? `Work with Home Assistant ${after.core.version}`;
-  const title = `fix: ${summary.replace(/[`@#\s]+/g, " ").trim()}`;
+  const title = `fix: ${showHidden(summary.replace(/[`@#\s]+/g, " ")).trim()}`;
 
   const commits = cause.commits.slice(0, COMMITS_SHOWN).map(({ repository, sha, title: text }) => {
     const url = `https://github.com/${repository}/commit/${sha}`;

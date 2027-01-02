@@ -57,8 +57,8 @@ describe("the parts of the checks", () => {
 
   it("can say nothing but how their own check went", () => {
     const forged = { ...RESULTS[0], patch: "other", flags: [], tree: "c", isComplete: true };
-    const result = readPartResult(JSON.stringify(forged));
-    expect(result).toEqual(RESULTS[0]);
+    expect(() => readPartResult(JSON.stringify(forged))).toThrow("no result");
+    const result = { ...RESULTS[0]!, ...forged } as PartResult;
     const checked = conclude(ASSEMBLED, [result, ...RESULTS.slice(1)], { shares: 2 });
     expect(checked).toMatchObject({
       patch: "a patch",
@@ -75,6 +75,10 @@ describe("the parts of the checks", () => {
     [JSON.stringify({ ...RESULTS[1], objections: [{ text: 1 }] })],
     [JSON.stringify({ ...RESULTS[1], objections: [{ text: "a", isForPerson: "yes" }] })],
     [JSON.stringify({ ...RESULTS[1], tests: -1 })],
+    [JSON.stringify({ ...RESULTS[1], tests: 1e9 })],
+    [JSON.stringify({ ...RESULTS[1], sha256: "@a" })],
+    [JSON.stringify({ ...RESULTS[1], objections: [{ text: "a\u202e" }] })],
+    [JSON.stringify({ ...RESULTS[1], objections: [{ text: "a", more: 1 }] })],
     [JSON.stringify({ ...RESULTS[1], part: "../../checked" })],
   ])("are no result when they say %s", (text) => {
     expect(() => readPartResult(text)).toThrow();

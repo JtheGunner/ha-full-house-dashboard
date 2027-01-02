@@ -102,12 +102,20 @@ describe("the jobs of the night watch on GitHub", () => {
     expect(text).toContain("npm ci --ignore-scripts --prefix scripts/nightwatch/claude-code");
   });
 
-  it("say in the log which record of the costs they left", () => {
-    const steps = jobs.propose!.split(/^ {6}- /m);
-    const at = steps.findIndex((step) => step.startsWith("name: Hand over the costs\n"));
-    expect(steps[at]).toContain("name: night-watch-costs");
-    expect(steps[at + 1]).toContain('echo "night-watch-costs $DIGEST"');
-    expect(steps[at + 1]).toContain("DIGEST: ${{ steps.costs.outputs.artifact-digest }}");
+  it.each([
+    ["propose", "costs", "night-watch-costs", "night-watch-costs"],
+    ["test", "result", "result-${{ matrix.part }}", "night-watch-result"],
+  ])("say in the log of %s what they left as the %s", (job, id, name, word) => {
+    const steps = jobs[job]!.split(/^ {6}- /m);
+    const at = steps.findIndex((step) => step.startsWith(`name: Hand over the ${id}\n`));
+    expect(steps[at]).toContain(`name: ${name}\n`);
+    expect(steps[at + 1]).toContain(`echo "${word} $DIGEST"`);
+    expect(steps[at + 1]).toContain(`DIGEST: \${{ steps.${id}.outputs.artifact-digest }}`);
+  });
+
+  it("read the results by way of GitHub, which knows the job that made each", () => {
+    expect(jobs.conclude).toContain("actions: read");
+    expect(jobs.conclude).not.toMatch(/name: result|path: .*results/);
   });
 
   it("put no value of GitHub into a command, where it would be run", () => {
@@ -130,7 +138,7 @@ describe("the jobs of the night watch on GitHub", () => {
 
   it("hand over named files, each job from a folder of its own", () => {
     expect(text).not.toContain("merge-multiple");
-    expect(text.match(/pattern: .*/g)).toEqual(["pattern: result-*"]);
+    expect(text).not.toContain("pattern:");
     const paths = [...text.matchAll(/^ +(?:path: )?(\$\{\{ env\.FOLDER \}\}.*)$/gm)];
     expect(paths.length).toBeGreaterThan(8);
     for (const [, path] of paths)
