@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
  * something, and the hash of the archive stands in the log of that job, which no other job can write to.
  */
 export const PAGE = 100;
-const ANSWER = fileURLToPath(new URL("./github-answer.ts", import.meta.url));
 const LARGEST_FILE = 1024 * 1024;
 /** One line of a log, without `m`: then `^` would also fit after what is no end of a line there. */
 const NAMED =
@@ -20,7 +19,8 @@ const NAMED =
 /** Asks GitHub and gives back what it answers, which may be a file. */
 export type Api = (path: string) => Buffer;
 export const askGitHub: Api = (path) => {
-  const { status, stdout, stderr, error } = spawnSync(process.execPath, [ANSWER, path], {
+  const program = fileURLToPath(new URL("./github-answer.ts", import.meta.url));
+  const { status, stdout, stderr, error } = spawnSync(process.execPath, [program, path], {
     maxBuffer: 64 * LARGEST_FILE,
   });
   if (status === 0) return stdout;
