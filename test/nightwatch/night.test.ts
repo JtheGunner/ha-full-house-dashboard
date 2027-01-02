@@ -38,7 +38,7 @@ function tools(found: Partial<Comparison> = {}, changes: Partial<NightTools> = {
       ...{ name: "a-card", bundle: "/a-card.js", dashboard: { views: [] }, hasBrowserTests: true },
     },
     newest: () => Promise.resolve(`nightly-2027010${day}`),
-    pinned: () => Promise.resolve("2026.12.2"),
+    versions: () => Promise.resolve({ pinned: "2026.12.2", lowest: "2026.11.0" }),
     install: (id) => Promise.resolve(build(id)),
     compare: (subject, before, after, folder) => {
       mkdirSync(join(folder, "first"), { recursive: true });
@@ -151,7 +151,7 @@ describe("a night", () => {
     day = 5;
     expect(await night({ differences: [GONE] })).toMatchObject({ isAlarm: true });
     day = 6;
-    const pinned = () => Promise.resolve("2027.1.0");
+    const versions = () => Promise.resolve({ pinned: "2027.1.0", lowest: "2026.11.0" });
     const fails = (times: number): NightTools["install"] => {
       let left = times;
       return (id) =>
@@ -164,12 +164,12 @@ describe("a night", () => {
       tools({ differences: before.id === "2027.1.0" ? [] : [GONE] }).compare(
         ...([subject, before, after, folder] as const),
       );
-    const lost = await night({}, { pinned, compare, install: fails(Infinity) });
+    const lost = await night({}, { versions, compare, install: fails(Infinity) });
     expect(lost).toMatchObject({ counts: false, isAlarm: false });
     expect(lost.steps[0]).toMatchObject({ name: "builds", state: "failed" });
     expect(lost.notes?.join()).toContain("nightly-20270104 was fine, but cannot be had: is silent");
     day = 7;
-    const again = await night({}, { pinned, compare, install: fails(1) });
+    const again = await night({}, { versions, compare, install: fails(1) });
     expect(again).toMatchObject({ isAlarm: true, builds: { before: "nightly-20270104" } });
   });
 

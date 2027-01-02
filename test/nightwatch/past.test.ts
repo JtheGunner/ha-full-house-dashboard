@@ -164,7 +164,7 @@ describe("the nights before, as GitHub has them", () => {
     const WEEK = [13, 12, 11, 10, 9, 8];
     const BEGIN = [against(6, nightly(5), ALARM), against(5, nightly(4)), against(4, nightly(3))];
     const baseAfter = (nights: Night[]): string =>
-      basesFor(read(nights, MONDAY).nights, PINNED, MONDAY)[0]!;
+      basesFor(read(nights, MONDAY).nights, { pinned: PINNED, lowest: "2026.11.0" }, MONDAY)[0]!;
 
     it("do not end at a fine Sunday, which says nothing about the break", () => {
       const lost = WEEK.map((day) => against(day, nightly(5), LOST));

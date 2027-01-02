@@ -119,12 +119,29 @@ export const isBeginning = (night: RecordedNight): boolean =>
     (night.isAlarm && new Date(night.started).getUTCDay() !== PINNED_DAY));
 
 /**
- * The first release of the month before a nightly. It was out before that one was built, so a break that
- * came later is not in it. Releases stay on PyPI, while GitHub deletes nightlies after about 90 days.
+ * The first release of the month before a nightly, to compare with when nothing better is left: releases
+ * stay on PyPI, while GitHub deletes nightlies after about 90 days. It was out before that nightly, but
+ * was never compared with it, so it can end a break only after the break was seen against it.
  */
 function releaseBefore(nightly: string): string {
   const [, year, month] = /^nightly-(\d{4})(\d\d)/.exec(nightly)!.map(Number);
   return month === 1 ? `${year! - 1}.12.0` : `${year}.${month! - 1}.0`;
+}
+
+/** Whether a release is older than another one, by year, month and patch. */
+function isBelow(release: string, other: string): boolean {
+  const numbersOf = (id: string): number[] => id.split(".").map((part) => parseInt(part, 10));
+  const [one, two] = [numbersOf(release), numbersOf(other)];
+  const at = one.findIndex((part, index) => part !== two[index]);
+  return at >= 0 && one[at]! < two[at]!;
+}
+
+/** The releases that always have to work. */
+export interface SupportedReleases {
+  /** The one that the tests run with. */
+  pinned: string;
+  /** The lowest one, see `hacs.json`. */
+  lowest: string;
 }
 
 interface Known {
@@ -132,7 +149,7 @@ interface Known {
   good: string[];
   /** What a break that is still open was first seen against. */
   open?: string;
-  /** What nights were compared with before that break, and it: none of them has the break. */
+  /** What nights were compared with before that break, and what it was seen against: none of them has it. */
   without: Set<string>;
 }
 
@@ -147,9 +164,7 @@ function knownFrom(nights: RecordedNight[]): Known {
   for (const { isAlarm, builds } of nights.filter(isDecisive)) {
     const [before, after] = [builds.before!, builds.after!];
     if (!isAlarm) {
-      const isWithout = (id: string): boolean =>
-        without.has(id) || (isNightly(open!) && id === releaseBefore(open!));
-      if (open && !isWithout(before)) continue;
+      if (open && !without.has(before)) continue;
       open = undefined;
       good = [after, ...good];
       without.add(before);
@@ -160,6 +175,9 @@ function knownFrom(nights: RecordedNight[]): Known {
       // What was first known of the break is a Sunday, on which it was compared with the pinned release.
       open = before;
       without = new Set([before]);
+    } else if (isNightly(open) && before === releaseBefore(open)) {
+      // Only now it is known that the break shows against it, so that a fine night can end it.
+      without.add(before);
     }
   }
   return { good, without, ...(open && { open }) };
@@ -171,21 +189,29 @@ function knownFrom(nights: RecordedNight[]): Known {
  *
  * Usually it is the build of the last night that was fine, so that a break is looked for in one night and
  * not in weeks. Two rules keep a break from becoming the new normal:
- * - While one is open, the build from before it stays, until a night is fine with that one. None that may
- *   have the break takes its place.
+ * - While one is open, the build from before it stays, until a night is fine with that one. A release that
+ *   may have the break ends it only after the break was seen against it, and none is below the lowest
+ *   version, with which the dashboard does not have to work.
  * - Every Sunday it is the pinned release, which shows what came in steps too small to be seen, or what a
  *   night did not say as it was. That is up to the calendar alone, for the Home Assistant of a night can
  *   write whatever it likes into its record. When nothing is known of a Sunday, the next night makes up
  *   for it.
  */
-export function basesFor(nights: RecordedNight[], pinned: string, now: Date): string[] {
+export function basesFor(
+  nights: RecordedNight[],
+  { pinned, lowest }: SupportedReleases,
+  now: Date,
+): string[] {
   if (!nights.some(isDecisive) || now.getUTCDay() === PINNED_DAY) return [pinned];
   const { good, open, without } = knownFrom(nights);
   if (open) {
     const older = good.includes(open) ? good.slice(good.indexOf(open)) : [];
     const releases = [...without].filter((id) => !isNightly(id)).reverse();
     const last = isNightly(open) ? [releaseBefore(open)] : [];
-    return [...new Set([open, ...older, ...releases, ...last])];
+    const others = [...older, ...releases, ...last].filter(
+      (id) => isNightly(id) || !isBelow(id, lowest),
+    );
+    return [...new Set([open, ...others])];
   }
   const isPinnedKnown = nights.some(
     ({ counts, builds, started }) =>

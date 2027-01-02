@@ -6,7 +6,15 @@ import { mayRepair } from "./evidence.ts";
 import { findingWithCause } from "./cause.ts";
 import { cleanTexts, readFinding } from "./finding.ts";
 import { endsWithin, isTimeUp } from "./deadline.ts";
-import { basesFor, newNight, readRecords, recordOf, summaryOf, writeRecord } from "./report.ts";
+import {
+  basesFor,
+  newNight,
+  readRecords,
+  recordOf,
+  summaryOf,
+  writeRecord,
+  type SupportedReleases,
+} from "./report.ts";
 import type { Finding } from "./stages.ts";
 import type {
   Build,
@@ -24,8 +32,8 @@ export interface NightTools {
   subject: Subject;
   /** Id of the build of last night. Fails when there is none: an older one proves nothing. */
   newest: () => Promise<string>;
-  /** Id of the version that is known to work, for the first night and once a week, see `basesFor`. */
-  pinned: () => Promise<string>;
+  /** The pinned one is known to work: it is for the first night and once a week, see `basesFor`. */
+  versions: () => Promise<SupportedReleases>;
   install: (id: string) => Promise<Build>;
   compare: (subject: Subject, before: Build, after: Build, folder: string) => Promise<Comparison>;
   judge: (comparison: Comparison) => Verdict;
@@ -118,11 +126,11 @@ export async function runNight(
    */
   const installGood = async (): Promise<Build> => {
     if (options.before) return tools.install(options.before);
-    const pinned = await tools.pinned();
+    const versions = await tools.versions();
     let last: unknown;
     // The record of this night is there already, and says nothing yet.
-    for (const id of basesFor(options.earlier ?? readRecords(root), pinned, started)) {
-      if (id === builds.after && id !== pinned) continue;
+    for (const id of basesFor(options.earlier ?? readRecords(root), versions, started)) {
+      if (id === builds.after && id !== versions.pinned) continue;
       try {
         // GitHub may just have been silent for a moment.
         return await tools.install(id).catch((error: unknown) => {
@@ -210,7 +218,10 @@ export async function ownTools(work: string, seconds?: () => number): Promise<Ni
   return {
     ...{ subject: DASHBOARD, install: installBuild, compare, judge },
     newest: async () => requireLastNightly(await listBuilds(new Date(Date.now() - WEEK_MS))),
-    pinned: async () => (await supportedVersions(gitIn(run, repository), "HEAD"))[0]!,
+    versions: async () => {
+      const [pinned, lowest] = await supportedVersions(gitIn(run, repository), "HEAD");
+      return { pinned, lowest };
+    },
     findCause: (verdict, folder) =>
       findCause(verdict, {
         ...{ install: installBuild, compare, judge, subject: DASHBOARD, folder },

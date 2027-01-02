@@ -3,6 +3,7 @@ import { basesFor, describeNight } from "../../scripts/nightwatch/report";
 import type { NightRecord, RecordedNight } from "../../scripts/nightwatch/types";
 
 const PINNED = "2026.12.2";
+const LOWEST = "2026.11.0";
 const nightly = (day: number): string => `nightly-202701${String(day).padStart(2, "0")}`;
 const startOf = (day: number): string => `2027-01-${String(day).padStart(2, "0")}T05:00:00.000Z`;
 const night = (day: number, before: string, changes: Partial<RecordedNight> = {}) => ({
@@ -12,7 +13,7 @@ const night = (day: number, before: string, changes: Partial<RecordedNight> = {}
 });
 const ALARM = { isAlarm: true, result: "broken" as const };
 const basesOn = (day: number, nights: RecordedNight[]): string[] =>
-  basesFor(nights, PINNED, new Date(startOf(day)));
+  basesFor(nights, { pinned: PINNED, lowest: LOWEST }, new Date(startOf(day)));
 
 describe("the build that the next one is compared with", () => {
   it("is the pinned release as long as no night was fine", () => {
@@ -71,7 +72,9 @@ describe("the build that the next one is compared with", () => {
     nights[2] = night(NEXT_SUNDAY, PINNED);
     expect(basesOn(11, nights)[0]).toBe(nightly(10));
     // Another release is pinned.
-    expect(basesFor(nights, "2027.1.0", new Date(startOf(11)))).toEqual(["2027.1.0"]);
+    expect(basesFor(nights, { pinned: "2027.1.0", lowest: LOWEST }, new Date(startOf(11)))).toEqual(
+      ["2027.1.0"],
+    );
   });
 
   it("is the one from before an open break again after a Sunday", () => {
@@ -85,7 +88,7 @@ describe("the build that the next one is compared with", () => {
   it("is never one that may have an open break itself", () => {
     const NEWER = "2027.1.0";
     const on = (day: number, nights: RecordedNight[]) =>
-      basesFor(nights, NEWER, new Date(startOf(day)));
+      basesFor(nights, { pinned: NEWER, lowest: LOWEST }, new Date(startOf(day)));
     const open = [night(4, PINNED), night(5, nightly(4)), night(6, nightly(5), ALARM)];
     // The one that was pinned before the break is known to be without it.
     expect(basesOn(7, open)).toEqual([nightly(5), nightly(4), PINNED, "2026.12.0"]);
@@ -105,16 +108,37 @@ describe("the build that the next one is compared with", () => {
     const NEWER = "2027.1.0";
     const OLD = "2026.12.0";
     const on = (day: number, nights: RecordedNight[]) =>
-      basesFor(nights, NEWER, new Date(startOf(day)));
+      basesFor(nights, { pinned: NEWER, lowest: LOWEST }, new Date(startOf(day)));
     const open = [night(11, nightly(5), ALARM), night(12, OLD, ALARM)];
     expect(on(13, open)).toEqual([nightly(5), OLD]);
     // It is from before the break, so it can end it.
     expect(on(14, [...open, night(13, OLD)])).toEqual([NEWER]);
     const since = [...open, night(13, OLD), night(17, NEWER)];
     expect(on(18, since)[0]).toBe(nightly(17));
+    // As long as nothing was seen to differ from it, it may have the break as well.
+    const unproven = [open[0]!, night(12, OLD)];
+    expect(on(13, unproven)).toEqual([nightly(5), OLD]);
+    expect(on(14, [...unproven, night(13, OLD, ALARM)])).toEqual([nightly(5), OLD]);
+    expect(on(15, [...unproven, night(13, OLD, ALARM), night(14, OLD)])).toEqual([NEWER]);
     // In January that is one of the year before.
     const later = night(6, "nightly-20270301", ALARM);
     expect(on(7, [later])).toEqual(["nightly-20270301", "2027.2.0"]);
+  });
+
+  it("is never a release below the lowest version that is supported", () => {
+    const on = (lowest: string) =>
+      basesFor(
+        [night(4, "2026.9.3"), night(5, nightly(4)), night(6, nightly(5), ALARM)],
+        { pinned: "2027.1.0", lowest },
+        new Date(startOf(7)),
+      );
+    const good = [nightly(5), nightly(4)];
+    expect(on("2026.9.0")).toEqual([...good, "2026.9.3", "2026.12.0"]);
+    // As numbers: 9 comes before 11.
+    expect(on("2026.11.0")).toEqual([...good, "2026.12.0"]);
+    expect(on("2026.12.0")).toEqual([...good, "2026.12.0"]);
+    expect(on("2026.12.1")).toEqual(good);
+    expect(on("2027.1.0")).toEqual(good);
   });
 
   it("stays the pinned release when only that comparison showed a break", () => {
