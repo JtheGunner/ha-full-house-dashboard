@@ -3,18 +3,14 @@
  * each by what it has to do physically; everything else stays open. A refrigerator and a freezer
  * are both `cooling`, because their compressors run alike.
  */
-import type { Change, Recording, Relation, Steps } from "./types";
+import { BIN_MINUTES, meansOf } from "./power";
+import type { Recording, Relation, Steps } from "./types";
 
 type Machine = "cooling" | "dishwasher" | "washing_machine";
 /** From one bin up to, but not including, another. */
 type Span = readonly [from: number, to: number];
 
-const MINUTE = 60_000;
-/** Means over this time are alike for plugs that report every 30 seconds and every few minutes. */
-const BIN_MINUTES = 5;
-const BIN = BIN_MINUTES * MINUTE;
 const BINS_PER_DAY = (24 * 60) / BIN_MINUTES;
-const CHANGES_PER_STEP = 1_000;
 
 /**
  * What the compressor of a refrigerator draws while it runs, in watts; that of a dehumidifier draws
@@ -69,29 +65,6 @@ const isWithin = (value: number, [low, high]: readonly [number, number]): boolea
 function quantile(values: readonly number[], share: number): number {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? Number.NaN;
-}
-
-/** The mean power of each bin; `NaN` where less than half of it is known. */
-function* meansOf(changes: readonly Change[], start: number, end: number): Steps<number[]> {
-  const count = Math.max(0, Math.floor((end - start) / BIN));
-  const energy = new Float64Array(count);
-  const known = new Float64Array(count);
-  for (const [index, [at, value]] of changes.entries()) {
-    if (index % CHANGES_PER_STEP === CHANGES_PER_STEP - 1) yield;
-    if (Number.isNaN(value)) continue;
-    const until = Math.min(changes[index + 1]?.[0] ?? end, start + count * BIN);
-    for (let from = Math.max(at, start); from < until;) {
-      const bin = Math.floor((from - start) / BIN);
-      const to = Math.min(until, start + (bin + 1) * BIN);
-      energy[bin]! += value * (to - from);
-      known[bin]! += to - from;
-      from = to;
-    }
-  }
-  yield;
-  return Array.from(energy, (sum, bin) =>
-    known[bin]! * 2 >= BIN ? sum / known[bin]! : Number.NaN,
-  );
 }
 
 /** Where the values hold, with pauses of up to `maxPause` bins bridged. */

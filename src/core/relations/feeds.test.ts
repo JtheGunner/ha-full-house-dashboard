@@ -45,6 +45,17 @@ describe("the switch that feeds a smart lamp", () => {
     expect(shown(feedsIn({ s1: SWITCH, l1: fedLamp() }))).toEqual(["s1 l1"]);
   });
 
+  it("is found at whatever time of the day the week begins", () => {
+    for (let hour = 0; hour < 6; hour += 1) {
+      const from = 5 * 6 * HOUR + hour * HOUR;
+      const cut = (changes: Change[]): Change[] => {
+        const before = changes.filter(([at]) => at < from).at(-1)!;
+        return later([[from, before[1]], ...changes.filter(([at]) => at >= from)], -from);
+      };
+      expect(shown(feedsIn({ s1: cut(SWITCH), l1: cut(fedLamp()) }))).toEqual(["s1 l1"]);
+    }
+  });
+
   it("is told from one that goes off at the same times but on later", () => {
     const feeds = feedsIn({ s1: later(SWITCH, -20 * MINUTE), s2: SWITCH, l1: fedLamp() });
     expect(shown(feeds)).toEqual(["s2 l1"]);

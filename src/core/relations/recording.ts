@@ -2,6 +2,7 @@
 import { isRecord } from "../config";
 import { takeInventory } from "../discovery/inventory";
 import { meaningOf, speaksOfHealth } from "../discovery/meanings";
+import { groupMembers } from "../groups";
 import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Change, Kind, Recorded } from "./types";
@@ -18,7 +19,6 @@ const SENSES: Record<string, Kind> = {
 };
 const MEASURES: Record<string, Kind> = {
   illuminance: "illuminance",
-  temperature: "temperature",
   power: "power",
 };
 const MEASURED: ReadonlySet<Kind> = new Set(Object.values(MEASURES));
@@ -36,7 +36,8 @@ export type IsPrivate = (id: string) => boolean;
 
 function kindOf(hass: HomeAssistant, id: string): Kind | undefined {
   const domain = domainOf(id);
-  if (domain === "light" || domain === "switch") return domain;
+  // A group is in no room and has no power of its own; its members are asked about themselves.
+  if (domain === "light" || domain === "switch") return groupMembers(hass, id) ? undefined : domain;
   const kinds = { binary_sensor: SENSES, sensor: MEASURES }[domain];
   const deviceClass = String(hass.states[id]?.attributes.device_class);
   return kinds && Object.hasOwn(kinds, deviceClass) ? kinds[deviceClass] : undefined;
@@ -54,12 +55,15 @@ function onPersonalDevices(hass: HomeAssistant): IsPrivate {
   return (id) => ids.has(id);
 }
 
-/** Devices that somebody carries around, such as a phone: they belong to no room. */
+/**
+ * Devices that somebody carries around, such as a phone or a tag: they belong to no room. Only a
+ * router tells of things that stay; a tracker that says nothing at the moment may be any of them.
+ */
 function carriedDevices(hass: HomeAssistant): ReadonlySet<string> {
   const carried = new Set<string>();
   for (const { entity_id, device_id } of Object.values(hass.entities)) {
     if (!device_id || domainOf(entity_id) !== "device_tracker") continue;
-    if (hass.states[entity_id]?.attributes.source_type === "gps") carried.add(device_id);
+    if (hass.states[entity_id]?.attributes.source_type !== "router") carried.add(device_id);
   }
   return carried;
 }
@@ -112,7 +116,8 @@ export function addRow(changes: Change[], kind: Kind, row: unknown, start: numbe
   const at = Math.max(Number(row.lu) * 1000, start);
   if (!Number.isFinite(at)) return;
   const value = valueOf(kind, row.s);
-  // Before the first value nothing is known anyway.
-  if (Object.is(value, changes.at(-1)?.[1] ?? UNKNOWN)) return;
+  const last = changes.at(-1)?.[1];
+  // Before the first value nothing is known anyway, but that a lamp is gone tells something.
+  if (last === undefined ? Number.isNaN(value) && kind !== "light" : Object.is(value, last)) return;
   changes.push([at, value]);
 }

@@ -8,8 +8,17 @@ import type { HomeAssistant } from "../types";
 import { calculate } from "./calculate";
 import { Pace } from "./pace";
 import { addRow, isWorthReading, isMeasured, type IsPrivate, relevantEntities } from "./recording";
-import { dropFound, type Found, keepFound, readFound, signatureOf } from "./remembered-relations";
-import type { Change, Recorded, Recording, Relation } from "./types";
+import { thinned } from "./power";
+import {
+  dropFound,
+  type Found,
+  keepFound,
+  keepStarted,
+  readFound,
+  readStarted,
+  signatureOf,
+} from "./remembered-relations";
+import type { Change, Kind, Recorded, Recording, Relation } from "./types";
 
 const DAY = 24 * 60 * 60_000;
 const HISTORY_DAYS = 7;
@@ -21,6 +30,12 @@ const REST_MS = 250;
 /** New devices often come one after the other; not each of them is worth a calculation. */
 const AFTER_SUCCESS_MS = 10 * 60_000;
 const AFTER_FAILURE_MS = 60 * 60_000;
+/** When the page was left or broke down meanwhile, the next one does not begin again at once. */
+const AFTER_BREAK_MS = 15 * 60_000;
+/** With more that cannot be read, something is wrong in the home, such as a network that is down. */
+const MOST_UNREAD = 0.2;
+/** What changes more often, about every six seconds, would only fill the memory. */
+const MOST_CHANGES = 100_000;
 
 /** Nothing until the browser was asked for it. */
 let found: Found | undefined;
@@ -28,8 +43,10 @@ let isRead = false;
 /** Stops the calculation that is running. */
 let running: AbortController | undefined;
 let askAt = 0;
-/** The registries that the entities were last compared with. */
-let compared: [entities: unknown, devices: unknown] | undefined;
+/** What the entities that count depend on, as it was when they were last compared. */
+let compared: readonly unknown[] | undefined;
+/** Whether others count than those that the result is about. */
+let areOthers = false;
 const NOTHING: Relation[] = [];
 const listeners = new Set<() => void>();
 
@@ -46,6 +63,7 @@ export function forgetRelations(): void {
   isRead = false;
   askAt = 0;
   compared = undefined;
+  areOthers = false;
   dropFound();
 }
 
@@ -61,23 +79,52 @@ export const relationsOf = (hass: HomeAssistant): Relation[] | undefined =>
 
 /**
  * Calculates the relations when there are none, when they are a day old or when other entities count.
- * It may be called with every new state. Values for which `isPrivate` is true are never read.
+ * It may be called with every new state. Values for which `isPrivate` is true are never read;
+ * `reasons` are what that depends on, compared by identity.
  */
-export function askForRelations(hass: HomeAssistant, isPrivate?: IsPrivate): void {
-  const now = Date.now();
-  if (!hass.callWS || running || now < askAt || isStarting(hass)) return;
-  const before = foundBefore();
-  const isFresh = before !== undefined && now < before.calculatedAt + DAY;
-  if (isFresh && compared?.[0] === hass.entities && compared[1] === hass.devices) return;
-  compared = [hass.entities, hass.devices];
-  const entities = relevantEntities(hass, isPrivate);
-  const signature = signatureOf(entities);
-  const isSame = before?.entities.join() === signature.join();
-  if (isFresh && isSame) return;
-  if (before && !isSame) leaveOutOthers(before, entities);
+export function askForRelations(
+  hass: HomeAssistant,
+  isPrivate?: IsPrivate,
+  reasons: readonly unknown[] = [],
+): void {
+  if (!hass.callWS || running || isStarting(hass)) return;
+  const basis = [hass.entities, hass.devices, ...reasons];
+  if (compared?.length !== basis.length || basis.some((it, index) => it !== compared![index])) {
+    compared = basis;
+    compareWith(relevantEntities(hass, isPrivate));
+  }
+  if (Date.now() < askAt || !isDue()) return;
+  // Another tab may have done it in the meantime, or is doing it.
+  const before = found;
+  found = readFound() ?? found;
+  const relevant = relevantEntities(hass, isPrivate);
+  compareWith(relevant);
+  if (!isDue()) return found === before ? undefined : tell();
+  const started = readStarted();
+  if (started !== undefined && Date.now() < started + AFTER_BREAK_MS) {
+    askAt = started + AFTER_BREAK_MS;
+    return;
+  }
   running = new AbortController();
-  void find(hass, entities, signature, running);
+  keepStarted(Date.now());
+  void find(hass, relevant, running);
 }
+
+function isDue(): boolean {
+  if (!found || areOthers) return true;
+  return Date.now() >= found.calculatedAt + (found.isPartial ? AFTER_FAILURE_MS : DAY);
+}
+
+/** What is gone, hidden or private by now is forgotten at once, not only with the next result. */
+function compareWith(relevant: Recorded[]): void {
+  const before = foundBefore();
+  areOthers = before !== undefined && before.entities.join() !== signatureOf(relevant).join();
+  if (before && areOthers) leaveOutOthers(before, relevant);
+}
+
+const tell = (): void => {
+  for (const listener of [...listeners]) listener();
+};
 
 /** While it starts, entities are still missing. */
 const isStarting = ({ config }: HomeAssistant): boolean =>
@@ -100,7 +147,6 @@ function leaveOutOthers(before: Found, entities: Recorded[]): void {
 async function find(
   hass: HomeAssistant,
   relevant: Recorded[],
-  entities: string[],
   job: AbortController,
 ): Promise<void> {
   const { signal } = job;
@@ -109,16 +155,31 @@ async function find(
     const relations =
       readable.length === 0 ? [] : await calculate(await record(hass, readable, signal), signal);
     signal.throwIfAborted();
-    found = { relations, entities, calculatedAt: Date.now() };
+    const unread = relevant.length - readable.length;
+    found = {
+      relations: [...relations, ...relationsWithout(readable, relevant)],
+      entities: signatureOf(relevant),
+      calculatedAt: Date.now(),
+      ...(unread > MOST_UNREAD * relevant.length && { isPartial: true }),
+    };
     keepFound(found);
+    areOthers = false;
     askAt = Date.now() + AFTER_SUCCESS_MS;
   } catch (error) {
     if (signal.aborted) return;
     console.warn("Full House: what belongs together could not be found out", error);
     askAt = Date.now() + AFTER_FAILURE_MS;
   }
+  keepStarted(undefined);
   running = undefined;
-  for (const listener of [...listeners]) listener();
+  tell();
+}
+
+/** What was known about those that could not be read now. It stays until they can be. */
+function relationsWithout(readable: Recorded[], relevant: Recorded[]): Relation[] {
+  const read = new Set(readable.map(({ id }) => id));
+  const unread = new Set(relevant.flatMap(({ id }) => (read.has(id) ? [] : [id])));
+  return (found?.relations ?? []).filter(({ a, b }) => unread.has(a) || unread.has(b));
 }
 
 const noAnswer = (): Error => new Error("no answer");
@@ -133,29 +194,55 @@ async function record(
   const start = end - HISTORY_DAYS * DAY;
   const history = Object.fromEntries(entities.map(({ id }): [string, Change[]] => [id, []]));
   const pace = new Pace();
-  for (const group of groupsOf(entities))
-    for (let from = start; from < end; from += DAY) {
+  for (const group of groupsOf(entities)) {
+    let asked = group;
+    for (let from = start; from < end && asked.length > 0; from += DAY) {
       const question = {
         type: "history/history_during_period",
         start_time: new Date(from).toISOString(),
         end_time: new Date(Math.min(from + DAY, end)).toISOString(),
-        entity_ids: group.map(({ id }) => id),
+        entity_ids: asked.map(({ id }) => id),
         minimal_response: true,
         no_attributes: true,
       };
       const answer = await answerOf(hass.callWS!<unknown>(question), noAnswer);
       await pace.pause();
-      for (const { id, kind } of group) {
-        const rows = isRecord(answer) ? answer[id] : undefined;
-        for (const row of Array.isArray(rows) ? rows : []) {
-          addRow(history[id]!, kind, row, from);
-          if (pace.isDue()) await pace.pause();
-        }
-      }
+      for (const { id, kind } of asked)
+        await readDay(history[id]!, kind, isRecord(answer) ? answer[id] : undefined, from, pace);
+      asked = asked.filter(({ id }) => {
+        const isReadable = history[id]!.length <= MOST_CHANGES;
+        if (!isReadable) history[id] = [];
+        return isReadable;
+      });
       await pace.pause(REST_MS);
       signal.throwIfAborted();
     }
+  }
   return { start, end, entities, history };
+}
+
+/** Adds the changes of a day. Of the power only its means are kept, as there can be very many. */
+async function readDay(
+  changes: Change[],
+  kind: Kind,
+  rows: unknown,
+  from: number,
+  pace: Pace,
+): Promise<void> {
+  const day = kind === "power" ? [] : changes;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    addRow(day, kind, row, from);
+    if (pace.isDue()) await pace.pause();
+  }
+  if (kind !== "power") return;
+  const steps = thinned(day, from, from + DAY);
+  for (;;) {
+    const step = steps.next();
+    if (pace.isDue()) await pace.pause();
+    if (!step.done) continue;
+    for (const change of step.value) changes.push(change);
+    return;
+  }
 }
 
 function groupsOf(entities: Recorded[]): Recorded[][] {

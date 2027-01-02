@@ -59,7 +59,10 @@ export class SuggestionsCard extends FullHouseCard<FullHouseCardConfig> {
     if (!this.isLookKnown || Date.now() < this.quietUntil) return;
     const hidden = entityIdSet(this.dashboard.hide);
     const { all } = this.discovery(hass).privateOwners;
-    askForRelations(hass, (id) => hidden.has(id) || all.has(hass.entities[id]?.device_id ?? id));
+    askForRelations(hass, (id) => hidden.has(id) || all.has(hass.entities[id]?.device_id ?? id), [
+      this.dashboard.hide,
+      all,
+    ]);
   }
 
   override getCardSize(): number {

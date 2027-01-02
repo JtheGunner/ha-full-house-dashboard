@@ -70,7 +70,7 @@ function reported(watts: readonly number[], every = 1): Change[] {
   return changes;
 }
 
-function machinesOf(changes: Change[], kind: "power" | "temperature" = "power"): Relation[] {
+function machinesOf(changes: Change[], kind: "power" | "illuminance" = "power"): Relation[] {
   const steps = findMachines({
     start: 0,
     end: MINUTES * MINUTE,
@@ -134,7 +134,7 @@ describe("the machine behind a plug", () => {
   });
 
   it("is only looked for where power is measured", () => {
-    expect(machinesOf(reported(COMPRESSOR), "temperature")).toEqual([]);
+    expect(machinesOf(reported(COMPRESSOR), "illuminance")).toEqual([]);
     expect(machinesOf([])).toEqual([]);
   });
 });

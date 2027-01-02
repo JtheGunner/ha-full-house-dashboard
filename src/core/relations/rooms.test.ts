@@ -149,6 +149,11 @@ describe("a motion sensor without a room in a home whose rooms are known", () =>
     expect(found?.shown).toBe(false);
   });
 
+  it("is not placed by the weaker answer of a sensor that has a room", () => {
+    const shown = roomsIn(placedBut("m2a")).filter((found) => found.shown);
+    expect(shown.filter(({ a, b }) => [a, b].includes("m2a")).map(({ a }) => a)).toEqual(["m2a"]);
+  });
+
   it("is compared with single sensors while few rooms are known", () => {
     const most = ["m0a", "m0b", "m1a", "m1b", "m2a", "m2b"];
     const found = roomsIn(placedBut(...most)).find(({ a }) => a === "m2a");

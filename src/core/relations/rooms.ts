@@ -107,6 +107,12 @@ export function* findRooms(recording: Recording): Steps<Relation[]> {
   return sensors.flatMap((_, index) => roomOf(index, sensors, evidence) ?? []);
 }
 
+/** Whether a sensor without an area is compared with whole areas. */
+function hasMostPlaced(sensors: readonly Sensor[]): boolean {
+  const areas = sensors.flatMap(({ area }) => area ?? []);
+  return new Set(areas).size > 1 && areas.length >= MOST_PLACED * (sensors.length - 1);
+}
+
 /** Where a sensor belongs: to an area if most of the others have one, else beside another sensor. */
 function roomOf(index: number, sensors: readonly Sensor[], evidence: Matrix): Relation | undefined {
   const { id, area } = sensors[index]!;
@@ -131,7 +137,7 @@ function roomOf(index: number, sensors: readonly Sensor[], evidence: Matrix): Re
     .map((members) => ({ nearest: nearestOf(members)!, members }))
     .sort((a, b) => row[b.nearest]! - row[a.nearest]!);
   const [first, second] = areas;
-  if (area === null && first && second && placed.length >= MOST_PLACED * others.length) {
+  if (area === null && first && second && hasMostPlaced(sensors)) {
     const evidenceWith = (members: readonly number[]) => members.map((other) => row[other]!);
     const likelihood = likelihoodOfArea(evidenceWith(first.members), evidenceWith(second.members));
     return relationWith(first.nearest, likelihood, isSureOfArea(likelihood));
@@ -140,5 +146,9 @@ function roomOf(index: number, sensors: readonly Sensor[], evidence: Matrix): Re
   const nearest = nearestOf(others);
   if (nearest === undefined) return undefined;
   const likelihood = likelihoodOfEvidence(row[nearest]!);
-  return relationWith(nearest, likelihood, isSureOfRoom(likelihood));
+  // Where that one is asked for its area, only its own answer counts, which has to be surer.
+  const isSure =
+    isSureOfRoom(likelihood) &&
+    !(area !== null && sensors[nearest]!.area === null && hasMostPlaced(sensors));
+  return relationWith(nearest, likelihood, isSure);
 }

@@ -186,6 +186,91 @@ describe("the relations", () => {
     expect(asked).toHaveLength(count);
   });
 
+  it("outlive a time in which nothing can be read, and are then asked for soon", async () => {
+    const { hass, asked } = server();
+    const store = await open();
+    store.askForRelations(hass);
+    await settle();
+    const before = store.relationsOf(hass)!;
+    const count = asked.length;
+    const states = Object.fromEntries(
+      Object.entries(hass.states).map(([id, state]) => [id, { ...state!, state: "unavailable" }]),
+    );
+    vi.setSystemTime(END + DAY + HOUR);
+    store.askForRelations({ ...hass, states });
+    await settle();
+    expect(store.relationsOf(hass)).toEqual(expect.arrayContaining(before));
+    const during = asked.length;
+    vi.advanceTimersByTime(HOUR);
+    store.askForRelations(hass);
+    await settle();
+    expect(asked.length - during).toBe(count);
+    expect(store.relationsOf(hass)).toHaveLength(before.length);
+  });
+
+  it("are forgotten at once for what became private, without a change in Home Assistant", async () => {
+    const { hass } = server();
+    const store = await open();
+    const nobody = {};
+    store.askForRelations(hass, () => false, [nobody]);
+    await settle();
+    store.askForRelations(hass, (id) => id === "light.lamp_1", [nobody]);
+    expect(JSON.stringify(store.relationsOf(hass))).toContain("light.lamp_1");
+    store.askForRelations(hass, (id) => id === "light.lamp_1", [{}]);
+    expect(JSON.stringify(store.relationsOf(hass))).not.toContain("light.lamp_1");
+    expect(localStorage.getItem(KEY)).not.toContain('"a":"light.lamp_1"');
+  });
+
+  it("are not asked for again at once when the page was left meanwhile", async () => {
+    const { hass, asked } = server();
+    (await open()).askForRelations(hass);
+    await vi.advanceTimersByTimeAsync(100);
+    vi.clearAllTimers();
+    const count = asked.length;
+    const second = await open();
+    second.askForRelations(hass);
+    await settle();
+    expect(asked).toHaveLength(count);
+    vi.advanceTimersByTime(15 * 60_000);
+    second.askForRelations(hass);
+    await settle();
+    expect(second.relationsOf(hass)).not.toHaveLength(0);
+  });
+
+  it("are taken over from another tab that has them by then", async () => {
+    const { hass, asked } = server();
+    const first = await open();
+    expect(first.relationsOf(hass)).toBeUndefined();
+    const listener = vi.fn();
+    first.onRelations(listener);
+    const second = await open();
+    second.askForRelations(hass);
+    await settle();
+    const count = asked.length;
+    first.askForRelations(hass);
+    expect(first.relationsOf(hass)).toEqual(second.relationsOf(hass));
+    expect(listener).toHaveBeenCalledOnce();
+    await settle();
+    expect(asked).toHaveLength(count);
+  });
+
+  it("do without what changes all the time, which is not read to the end", async () => {
+    const { hass, asked } = server();
+    const callWS = async (question: Question) => {
+      const answer = (await hass.callWS!(question as never)) as Record<string, unknown>;
+      if (!question.entity_ids.includes("sensor.illuminance_0")) return answer;
+      const from = Date.parse(question.start_time) / 1000;
+      const rows = Array.from({ length: 60_000 }, (_, row) => ({ s: `${row}`, lu: from + row }));
+      return { ...answer, "sensor.illuminance_0": rows };
+    };
+    const store = await open();
+    store.askForRelations({ ...hass, callWS: callWS as never });
+    await settle();
+    const count = (id: string) => asked.filter(({ entity_ids }) => entity_ids.includes(id)).length;
+    expect([count("sensor.illuminance_0"), count("sensor.illuminance_1")]).toEqual([2, 7]);
+    expect(store.relationsOf(hass)).not.toHaveLength(0);
+  });
+
   it("read the past of a lamp that has no power at the moment", async () => {
     const entities = roomsWithSensors(2);
     entities.find(({ id }) => id === "light.lamp_1")!.state = "unavailable";
@@ -277,8 +362,8 @@ describe("what the browser keeps", () => {
     ["[]"],
     ["{}"],
     [JSON.stringify({ algorithm: 0, relations: [], entities: [], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 3, relations: [{}], entities: [], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 3, relations: [], entities: [1], calculatedAt: END })],
+    [JSON.stringify({ algorithm: 4, relations: [{}], entities: [], calculatedAt: END })],
+    [JSON.stringify({ algorithm: 4, relations: [], entities: [1], calculatedAt: END })],
     [JSON.stringify({ algorithm: 1, relations: [], entities: [], calculatedAt: END + 1 })],
   ])("counts for nothing when it is %s", async (kept) => {
     localStorage.setItem(KEY, kept);

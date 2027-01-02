@@ -3,7 +3,7 @@
  * apart, so nothing here depends on a language, a manufacturer or an integration.
  */
 export type Kind =
-  "motion" | "occupancy" | "contact" | "illuminance" | "temperature" | "light" | "switch" | "power";
+  "motion" | "occupancy" | "contact" | "illuminance" | "light" | "switch" | "power";
 
 /** A time in milliseconds and the value from then on; on is 1, off is 0 and unknown is `NaN`. */
 export type Change = readonly [at: number, value: number];

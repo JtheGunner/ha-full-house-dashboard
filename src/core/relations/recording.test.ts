@@ -37,7 +37,6 @@ describe("the relevant entities", () => {
       { id: "light.hall", kind: "light", device: null, area: "hall" },
       { id: "sensor.brightness", kind: "illuminance", device: "multi", area: "hall" },
       { id: "sensor.power", kind: "power", device: null, area: null },
-      { id: "sensor.warmth", kind: "temperature", device: null, area: null },
       { id: "switch.plug", kind: "switch", device: null, area: null },
     ]);
   });
@@ -47,7 +46,7 @@ describe("the relevant entities", () => {
       { id: "light.seen" },
       { id: "light.hidden", hidden: true },
       { id: "switch.setting", category: "config" },
-      classed("sensor.chip", "temperature", { category: "diagnostic" }),
+      classed("sensor.chip", "illuminance", { category: "diagnostic" }),
     ];
     const hass = fixtureHass({}, entities);
     // Disabled: it is in the registry, but has no state.
@@ -60,16 +59,16 @@ describe("the relevant entities", () => {
     const scale = { device: "scale" };
     const entities = [
       { id: "sensor.pulse", key: "heart_rate", hidden: true, ...watch },
-      classed("sensor.skin", "temperature", watch),
+      classed("sensor.skin", "illuminance", watch),
       {
         id: "sensor.weight",
         attributes: { device_class: "weight", unit_of_measurement: "kg" },
         ...scale,
       },
-      classed("sensor.scale_warmth", "temperature", scale),
+      classed("sensor.scale_warmth", "illuminance", scale),
       { id: "sensor.steps", key: "steps", device: "band" },
       classed("sensor.band_light", "illuminance", { device: "band" }),
-      classed("sensor.room", "temperature", { device: "thermometer" }),
+      classed("sensor.room", "illuminance", { device: "thermometer" }),
     ];
     expect(idsIn(entities)).toEqual(["sensor.room"]);
   });
@@ -88,6 +87,24 @@ describe("the relevant entities", () => {
         { id: "switch.plug", device: "plug" },
       ]),
     ).toEqual(["switch.plug"]);
+  });
+
+  it("are none of a tag, nor of a phone whose tracker says nothing at the moment", () => {
+    const tracker = (device: string, attributes: object): FixtureEntity[] => [
+      { id: `device_tracker.${device}`, device, attributes: { ...attributes } },
+      classed(`sensor.${device}_light`, "illuminance", { device }),
+    ];
+    expect(
+      idsIn([...tracker("tag", { source_type: "bluetooth_le" }), ...tracker("phone", {})]),
+    ).toEqual([]);
+  });
+
+  it("are the lamps of a group, but not the group", () => {
+    const groups = [
+      { id: "light.all", device: "all", attributes: { group_entities: ["light.a"] } },
+      { id: "light.both", attributes: { entity_id: ["light.a"] } },
+    ];
+    expect(idsIn([{ id: "light.a" }, ...groups])).toEqual(["light.a"]);
   });
 
   it("leave out what the caller calls private", () =>
@@ -138,6 +155,15 @@ describe("the rows of an answer", () => {
       [2000, UNKNOWN],
       [5000, 3],
     ]);
+  });
+
+  it("begin with a gap only for a lamp, whose absence tells something", () => {
+    const rows = states("unavailable", "on");
+    expect(read("light", rows)).toEqual([
+      [1000, UNKNOWN],
+      [2000, 1],
+    ]);
+    expect(read("contact", rows)).toEqual([[2000, 1]]);
   });
 
   it("begin no earlier than what was asked for", () =>
