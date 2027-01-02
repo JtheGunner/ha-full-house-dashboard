@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { startBrowser } from "./playwright-tests.ts";
-import { mayRepair } from "./may-merge.ts";
+import { mayRepair } from "./evidence.ts";
 import { withinBudget, type Budget } from "./budget.ts";
 import { askClaude, type Answer, type Request } from "./claude.ts";
 import { OWN_FILES } from "./guard.ts";
@@ -18,6 +19,7 @@ import {
 } from "./stages.ts";
 import { describeRejection, describeTask } from "./task.ts";
 import { installedSource } from "./upstream.ts";
+import type { Build } from "./types.ts";
 import { gitIn, patchSince, worktreesOf } from "./worktrees.ts";
 
 export interface ProposeOptions extends Project {
@@ -27,6 +29,11 @@ export interface ProposeOptions extends Project {
   budget?: Budget;
   /** What was proposed before, and why it was turned down. */
   earlier?: { patch: string; reasons: string[] };
+  /**
+   * The Python source of the builds, for reading. Given where no build is installed, because none may
+   * run there: then there are no browser tests for Claude either.
+   */
+  sources?: { build: Build; folder: string }[];
   /** No look at other branches, which may hold the solution. */
   isSealed?: boolean;
   model?: string;
@@ -36,12 +43,23 @@ export interface ProposeOptions extends Project {
   run?: Run;
 }
 
+const MOST_MARKS = 50;
+
+/** What a break is recognized by in the record of the costs: when it began, and each thing it breaks. */
+export const marksOf = ({ verdict, cause }: Finding): string[] =>
+  [
+    `since ${cause.firstBad.id}`,
+    ...verdict.reasons.map(({ kind, where }) => `${kind} ${where}`).slice(0, MOST_MARKS),
+  ].map((text) => createHash("sha256").update(text).digest("hex").slice(0, 16));
+
 /** The first stage: Claude works in a fresh worktree, and what it changed is taken as a patch. */
 export async function propose(
   { verdict, cause }: Finding,
   options: ProposeOptions,
 ): Promise<Proposal> {
-  const { repository, base = BASE, subject, browserTests = [], earlier, limits } = options;
+  const { repository, base = BASE, subject, earlier, limits } = options;
+  // What cannot be started cannot be tested.
+  const browserTests = options.sources ? false : (options.browserTests ?? []);
   const { build = OWN_BUILD, checks = OWN_CHECKS, isSealed = false, model } = options;
   const { ask = askClaude, browser = startBrowser, run = runCommand } = options;
   const obstacles = mayRepair(verdict);
@@ -63,10 +81,13 @@ export async function propose(
     }
     const common = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
     const commonGit = (await git(...common)).trim();
-    const sources = [good, bad].flatMap((one) => {
-      const source = installedSource(one.environment);
-      return source ? [{ build: one, folder: source }] : [];
-    });
+    const installedSources = (): { build: Build; folder: string }[] =>
+      [good, bad].flatMap((build) => {
+        const source = installedSource(build.environment);
+        return source ? [{ build, folder: source }] : [];
+      });
+    const sources = options.sources ?? installedSources();
+    const environments = options.sources ? [] : [bad.environment];
     const pictures = verdict.reasons.flatMap(({ pictures: both }) =>
       both ? [resolve(both.before, ".."), resolve(both.after, "..")] : [],
     );
@@ -96,7 +117,7 @@ export async function propose(
       folder: work.path,
       readable: [...sources.map((source) => source.folder), ...new Set(pictures)],
       needed: [
-        bad.environment,
+        ...environments,
         // Not the folder above: it may hold a sign-in.
         join(homedir(), ".local/share/uv/python"),
         join(homedir(), "Library/Caches/ms-playwright"),
@@ -104,17 +125,19 @@ export async function propose(
         ...(isSealed ? [] : [commonGit]),
       ],
       environment: {
-        HOME_ASSISTANT_ENVIRONMENT: bad.environment,
-        HOME_ASSISTANT_VERSION: bad.id,
+        ...(environments.length > 0 && {
+          HOME_ASSISTANT_ENVIRONMENT: bad.environment,
+          HOME_ASSISTANT_VERSION: bad.id,
+        }),
         ...(remote && { PW_TEST_CONNECT_WS_ENDPOINT: remote.url }),
       },
       limits,
       model,
     };
     const what = `${subject.name} with ${bad.id}`;
-    const answer = await withinBudget(options.budget, { most: limits.dollars, what }, () =>
-      ask(request),
-    );
+    const marks = marksOf({ verdict, cause });
+    const most = limits.dollars;
+    const answer = await withinBudget(options.budget, { most, what, marks }, () => ask(request));
     // Nothing that Claude started may still write while its changes are read.
     remote?.stop();
     remote = undefined;

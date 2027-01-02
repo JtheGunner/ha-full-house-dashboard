@@ -31,45 +31,103 @@ const REPAIR: Repair = {
   branch: "fix/picker",
   commit: "1234567",
   checkedWith: [{ build: "2026.11.0", result: "fine" }],
+  details: [{ build: "2026.11.0", looks: "fine", browserTests: "fine", count: 418 }],
   flags: ["test/e2e/support/server.ts belongs to the setup of the tests"],
   attempts: 2,
   description: { title: "Use the new picker", explanation: "It has another name" },
   seconds: 300,
   dollars: 1.234,
 };
+const EVIDENCE = { shown: ["It works with both."], notShown: ["What else it does."] };
+const DETAILS = { evidence: EVIDENCE };
 
 describe("the pull request", () => {
   it("says what broke, why, what changed, how it was checked and what it cost", () => {
-    const { title, body } = describePullRequest(
-      VERDICT,
-      CAUSE,
-      REPAIR,
-      (path) => `https://x${path}`,
-    );
+    const { title, body } = describePullRequest(VERDICT, CAUSE, REPAIR, {
+      evidence: EVIDENCE,
+      pictureUrl: (path) => `https://x${path}`,
+    });
     expect(title).toBe("fix: Use the new picker");
     for (const text of [
       MISSING_PICKER.where,
       "https://github.com/home-assistant/frontend/commit/abcdef1234567890",
       "It has another name",
       "![Before](https://x/results/before.png)",
-      "| `2026.11.0` | fine |",
+      "| `2026.11.0` | fine | fine (418 tests) |",
+      "It works with both.",
+      "What else it does.",
       "belongs to the setup of the tests",
       "2 attempts, 5 minutes and 1.23 dollars",
     ])
       expect(body).toContain(text);
   });
 
+  it("begins with what the owner decides by, and says that it waits for that", () => {
+    const { body } = describePullRequest(VERDICT, CAUSE, REPAIR, DETAILS);
+    const headings = [...body.matchAll(/^## (.*)$/gm)].map(([, heading]) => heading);
+    expect(headings.slice(0, 4)).toEqual([
+      ...["Look at this first", "What broke", "What was changed", "Results"],
+    ]);
+    expect(body).toContain("It waits for your approval");
+    expect(body).toContain("cannot show what else the new code does");
+    expect(body).not.toMatch(/merged by itself/i);
+    const without = describePullRequest(VERDICT, CAUSE, { ...REPAIR, flags: [] }, DETAILS);
+    for (const text of [body, without.body]) {
+      expect(text).toContain("Read the whole change in `src/`");
+      expect(text).not.toMatch(/(is|are|be|seems?) harmless\.?$/im);
+    }
+    expect(without.body).toContain("No line was flagged, which says nothing about the change");
+  });
+
+  const linesOf = (count: number, start = ""): string[] =>
+    Array.from(
+      { length: count },
+      (_, line) => `${start}src/a.ts:${line + 1} uses \`fetch\`: ${"x".repeat(160)}`,
+    );
+  const bodyWith = (flags: string[]): string => {
+    const long = { title: "Long", explanation: "x".repeat(90_000) };
+    const verdict = { ...VERDICT, reasons: Array.from({ length: 500 }, () => reasons[0]!) };
+    return describePullRequest(verdict, CAUSE, { ...REPAIR, flags, description: long }, DETAILS)
+      .body;
+  };
+
+  it("leaves out only what matters least, and says how much", () => {
+    const body = bodyWith([...linesOf(200, "Less important: "), ...linesOf(100)]);
+    expect(body.length).toBeLessThan(65_536);
+    for (let line = 1; line <= 100; line += 1) expect(body).toContain(`- \`src/a.ts:${line} uses`);
+    const [, count, places] =
+      /\*\*(\d+) less important ones are only named:\*\* `src\/a\.ts`: (.*)/.exec(body)!;
+    const shown = body.match(/^- `Less important: /gm)!;
+    expect(places!.split(", ")).toHaveLength(Number(count));
+    expect(shown.length + Number(count)).toBe(200);
+    expect(shown.length).toBeGreaterThan(10);
+    expect(body.lastIndexOf("- `src/a.ts:")).toBeLessThan(body.indexOf("- `Less important"));
+  });
+
+  it("names every line even when there is no room for what is in them", () => {
+    const body = bodyWith(linesOf(2000));
+    expect(body.length).toBeLessThan(65_536);
+    const [, lines] = /`src\/a\.ts`: (.*)/.exec(body)!;
+    expect(lines!.split(", ")).toHaveLength(2000);
+    expect(() => bodyWith(linesOf(40_000))).toThrow("too many");
+  });
+
   it("mentions nobody and links no issue of others", () => {
-    const { body } = describePullRequest(VERDICT, CAUSE, REPAIR);
+    const { body } = describePullRequest(VERDICT, CAUSE, REPAIR, DETAILS);
     expect(body).toContain("`Rename x for @someone (#123)`");
     expect(body).not.toContain("![Before]");
   });
 
   it("is not written for a repair that was turned down, unless a person has to decide", () => {
     const rejected = { ...REPAIR, rejected: "A test was skipped" };
-    expect(() => describePullRequest(VERDICT, CAUSE, rejected)).toThrow("turned down");
-    const { body } = describePullRequest(VERDICT, CAUSE, { ...rejected, needsPerson: true });
-    expect(body).toContain("A person has to decide");
+    expect(() => describePullRequest(VERDICT, CAUSE, rejected, DETAILS)).toThrow("turned down");
+    const { body } = describePullRequest(
+      VERDICT,
+      CAUSE,
+      { ...rejected, needsPerson: true },
+      DETAILS,
+    );
+    expect(body).toContain("Decide whether this may be");
   });
 
   it("is opened by a call of its own", async () => {
@@ -79,7 +137,7 @@ describe("the pull request", () => {
       stderr: "",
       isTimedOut: false,
     }));
-    const text = describePullRequest(VERDICT, CAUSE, REPAIR);
+    const text = describePullRequest(VERDICT, CAUSE, REPAIR, DETAILS);
     expect(await openPullRequest("/repository", "fix/picker", text, { run })).toContain("/pull/1");
     expect(run.mock.calls.map(([command]) => command.slice(0, 4).join(" "))).toEqual([
       "git -C /repository push",
@@ -90,7 +148,7 @@ describe("the pull request", () => {
     expect(JSON.parse(options!.input!)).toMatchObject({
       ...text,
       head: "fix/picker",
-      draft: false,
+      draft: true,
     });
   });
 });

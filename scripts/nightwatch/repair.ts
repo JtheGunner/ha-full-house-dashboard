@@ -75,6 +75,7 @@ export async function repair(
     save(place, "checked", checked);
     result.flags = checked.flags;
     result.checkedWith = checked.checkedWith;
+    result.details = checked.details;
     result.needsPerson = needsPerson(checked);
     // What a person is to look at is kept under the name of the branch, everything else is not.
     if (!checked.objections.length || result.needsPerson)

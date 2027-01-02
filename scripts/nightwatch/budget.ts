@@ -14,9 +14,16 @@ interface Entry {
   at: string;
   dollars: number;
   what: string;
+  /** What the break is recognized by in another night, see `withinBudget`. */
+  marks: string[];
 }
 
 const DOLLARS_PER_MONTH = 30;
+/** What all attempts to repair one break may cost together, and how many there are. */
+const DOLLARS_PER_BREAK = 15;
+const ATTEMPTS_PER_BREAK = 3;
+/** What breaks again after that is another break. */
+const SAME_BREAK_MS = 60 * 24 * 60 * 60_000;
 
 const monthOf = (at: string): string => at.slice(0, 7);
 
@@ -27,35 +34,48 @@ const AHEAD_MS = 60 * 60_000;
 export function readRecord(text: string, now = new Date()): Entry[] {
   const lines = text.split("\n").filter(Boolean);
   return lines.map((line, index) => {
-    const { id, at, dollars, what } = JSON.parse(line) as Partial<Entry>;
+    const { id, at, dollars, what, marks } = JSON.parse(line) as Partial<Entry>;
     const isKnown =
       [id, at, what].every((one) => typeof one === "string" && one) &&
       TIME.test(at!) &&
       // One of a month to come would be missing in this one.
       Date.parse(at!) <= now.getTime() + AHEAD_MS &&
       Number.isFinite(dollars) &&
-      dollars! >= 0;
+      dollars! >= 0 &&
+      Array.isArray(marks) &&
+      marks.length > 0 &&
+      marks.every((mark) => typeof mark === "string" && mark);
     if (!isKnown) throw new Error(`Line ${index + 1} is no record of a run`);
-    return { id: id!, at: at!, dollars: dollars!, what: what! };
+    return { id: id!, at: at!, dollars: dollars!, what: what!, marks: marks! };
   });
 }
 
-/** What the runs of a month have cost. One that never ended counts with all that it was allowed. */
-export function spentIn({ file }: Budget, month: string, now?: Date): number {
-  if (!existsSync(file)) return 0;
-  const runs = new Map<string, number>();
-  for (const { id, at, dollars } of readRecord(readFileSync(file, "utf8"), now))
-    if (monthOf(at) === month) runs.set(id, dollars);
-  return [...runs.values()].reduce((sum, dollars) => sum + dollars, 0);
+/** Every run with its last line. One that never ended counts with all that it was allowed. */
+function runsIn({ file }: Budget, now?: Date): Entry[] {
+  if (!existsSync(file)) return [];
+  const all = readRecord(readFileSync(file, "utf8"), now);
+  return [...new Map(all.map((entry) => [entry.id, entry])).values()];
 }
+const sumOf = (entries: Entry[]): number => entries.reduce((sum, { dollars }) => sum + dollars, 0);
+
+/** What the runs of a month have cost. */
+export const spentIn = (budget: Budget, month: string, now?: Date): number =>
+  sumOf(runsIn(budget, now).filter(({ at }) => monthOf(at) === month));
 
 /**
- * Runs Claude when the month has enough left for the most it may cost, and throws otherwise. The most
+ * Runs Claude when the month and the break have enough left for the most it may cost, and throws
+ * otherwise. Two runs are about the same break when they share a mark: from night to night it can look a
+ * little different, and rather too much is counted than too little. The most
  * is written down before, and what it did cost afterwards, so that nothing is lost when it breaks off.
  */
 export async function withinBudget<T extends { dollars: number }>(
   budget: Budget | undefined,
-  { most, what, now = new Date() }: { most: number; what: string; now?: Date },
+  {
+    most,
+    what,
+    marks,
+    now = new Date(),
+  }: { most: number; what: string; marks: string[]; now?: Date },
   work: () => Promise<T>,
 ): Promise<T> {
   if (!budget) return work();
@@ -66,10 +86,25 @@ export async function withinBudget<T extends { dollars: number }>(
     throw new BudgetReached(
       `The repairs of ${monthOf(at)} have cost ${spent.toFixed(2)} dollars. Another one of up to ${most.toFixed(2)} could exceed the limit of ${dollarsPerMonth.toFixed(2)}.`,
     );
+  if (!marks.length) throw new BudgetReached("It is not known which break this is");
+  const earlier = runsIn(budget, now).filter(
+    (one) =>
+      now.getTime() - Date.parse(one.at) < SAME_BREAK_MS &&
+      one.marks.some((mark) => marks.includes(mark)),
+  );
+  if (earlier.length >= ATTEMPTS_PER_BREAK)
+    throw new BudgetReached(`There were ${earlier.length} attempts to repair this break`);
+  if (sumOf(earlier) + most > DOLLARS_PER_BREAK)
+    throw new BudgetReached(
+      `To repair this break has cost ${sumOf(earlier).toFixed(2)} dollars. Another attempt of up to ${most.toFixed(2)} could exceed the limit of ${DOLLARS_PER_BREAK.toFixed(2)}.`,
+    );
   const id = randomUUID();
   const write = (dollars: number): void => {
     mkdirSync(dirname(budget.file), { recursive: true });
-    appendFileSync(budget.file, `${JSON.stringify({ id, at, dollars, what } satisfies Entry)}\n`);
+    appendFileSync(
+      budget.file,
+      `${JSON.stringify({ id, at, dollars, what, marks } satisfies Entry)}\n`,
+    );
   };
   write(most);
   const result = await work();

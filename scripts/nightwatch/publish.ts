@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { run as runCommand, type Run } from "./command.ts";
 import { guard, type AllowedFiles } from "./guard.ts";
 import { hashOf, type Checked } from "./stages.ts";
-import { changesSince, gitIn, worktreesOf } from "./worktrees.ts";
+import { changesSince, filesAt, gitIn, worktreesOf } from "./worktrees.ts";
 
 export interface PublishOptions {
   repository: string;
@@ -39,7 +39,11 @@ export async function publish(checked: Checked, options: PublishOptions): Promis
     await git("apply", "--index", "--binary", file);
     if ((await git("write-tree")).trim() !== tree)
       throw new Error("The patch does not make the files that were checked");
-    const { rejections, flags } = guard(await changesSince(git, base), options.allowed);
+    const { rejections, flags } = guard(
+      await changesSince(git, base),
+      options.allowed,
+      await filesAt(git, base),
+    );
     if (rejections.length) throw new Error(`It may not change that: ${rejections.join("; ")}`);
     if (flags.some((flag) => !checked.flags.includes(flag)))
       throw new Error("It changes something that the check did not mention");

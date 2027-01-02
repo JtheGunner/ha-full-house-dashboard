@@ -1,0 +1,82 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { conclude, parsePart, partsOf, readPartResult } from "../../scripts/nightwatch/conclude";
+import { hashOf, type Assembled, type PartResult } from "../../scripts/nightwatch/stages";
+
+const VERSIONS = ["nightly-20270101", "2026.12.2"];
+const ASSEMBLED: Assembled = {
+  ...{ ref: "main", base: "a".repeat(40), tree: "b".repeat(40), title: "Use the new picker" },
+  ...{ patch: "a patch", sha256: hashOf("a patch"), versions: VERSIONS },
+  ...{ objections: [], flags: ["src/a.ts:1 fetch"], ownTests: [], isComplete: true },
+};
+const RESULTS: PartResult[] = partsOf(2, 2).map((part) => ({
+  ...{ part, sha256: ASSEMBLED.sha256, objections: [] },
+  ...(part !== "checks" && { result: "fine" }),
+  ...(part.startsWith("tests") && { tests: 100 }),
+}));
+const withChange = (name: string, change: Partial<PartResult>): PartResult[] =>
+  RESULTS.map((one) => (one.part === name ? { ...one, ...change } : one));
+
+describe("the parts of the checks", () => {
+  it("are the checks, and the looks and the tests in shares for each version", () => {
+    expect(partsOf(1, 2)).toEqual(["checks", "looks-1", "tests-1-1", "tests-1-2"]);
+    expect(partsOf(1, 2, false)).toEqual(["checks", "looks-1"]);
+    expect(parsePart("tests-2-3")).toEqual({ kind: "tests", version: 2, share: 3 });
+    for (const name of ["", "looks", "tests-1", "../looks-1", "checks\n"])
+      expect(() => parsePart(name)).toThrow("no part");
+  });
+
+  it("are put together for each version", () => {
+    const checked = conclude(ASSEMBLED, RESULTS, { shares: 2 });
+    expect(checked).toMatchObject({ isComplete: true, objections: [], patch: "a patch" });
+    expect(checked.checkedWith).toEqual(VERSIONS.map((build) => ({ build, result: "fine" })));
+    expect(checked.details[0]).toEqual({
+      ...{ build: VERSIONS[0], looks: "fine", browserTests: "fine", count: 200 },
+    });
+  });
+
+  it("turn the repair down when one is missing, doubled or about another patch", () => {
+    const doubled = [...RESULTS, { ...RESULTS[0]! }];
+    const other = withChange("tests-2-1", { sha256: hashOf("another") });
+    const silent = withChange("looks-1", { result: undefined });
+    for (const results of [RESULTS.slice(1), doubled, other, silent, []]) {
+      const checked = conclude(ASSEMBLED, results, { shares: 2 });
+      expect(checked.isComplete).toBe(false);
+      expect(checked.objections.join()).not.toBe("");
+      expect(checked.objections.some(({ isForPerson }) => !isForPerson)).toBe(true);
+    }
+  });
+
+  it("count with the worst that one of them found", () => {
+    const objections = [{ text: "no rooms" }];
+    const results = withChange("tests-2-2", { result: "broken", objections });
+    const checked = conclude(ASSEMBLED, results, { shares: 2 });
+    expect(checked.checkedWith[1]).toEqual({ build: "2026.12.2", result: "broken" });
+    expect(checked.objections).toEqual(objections);
+  });
+
+  it("can say nothing but how their own check went", () => {
+    const forged = { ...RESULTS[0], patch: "other", flags: [], tree: "c", isComplete: true };
+    const result = readPartResult(JSON.stringify(forged));
+    expect(result).toEqual(RESULTS[0]);
+    const checked = conclude(ASSEMBLED, [result, ...RESULTS.slice(1)], { shares: 2 });
+    expect(checked).toMatchObject({
+      patch: "a patch",
+      flags: ASSEMBLED.flags,
+      tree: ASSEMBLED.tree,
+    });
+  });
+
+  it.each([
+    ["null"],
+    ["[]"],
+    ['{"part":"checks"}'],
+    [JSON.stringify({ ...RESULTS[1], result: "good" })],
+    [JSON.stringify({ ...RESULTS[1], objections: [{ text: 1 }] })],
+    [JSON.stringify({ ...RESULTS[1], objections: [{ text: "a", isForPerson: "yes" }] })],
+    [JSON.stringify({ ...RESULTS[1], tests: -1 })],
+    [JSON.stringify({ ...RESULTS[1], part: "../../checked" })],
+  ])("are no result when they say %s", (text) => {
+    expect(() => readPartResult(text)).toThrow();
+  });
+});

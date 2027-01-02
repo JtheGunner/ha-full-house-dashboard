@@ -22,58 +22,79 @@ The steps hand each other the types in `types.ts`. A **subject** is this dashboa
 - A difference in the looks alone is not a break: Home Assistant changes its looks on purpose. A control that is there and does nothing is one.
 - A run that fails for another reason, such as a download, is repeated and never reported as a break.
 - A repair counts only when the dashboard looks and reacts the same with the new and the lowest supported version (`hacs.json`). A loosened, skipped or deleted test turns it down.
-- The result is a pull request. Nothing is merged or released on its own yet, see [Merging](#cause-and-repair).
+- The result is a pull request, always as a draft. **Every repair waits for the approval of the owner** before it goes to `main` and into a release. Nothing merges or releases by itself.
 - No data of a real home: only the invented home of the browser tests is shown, and its pictures are the only ones kept.
 
 ## Cause and repair
 
 `findCause` halves first between core and frontend, then the nights between the last good and the first bad build, and ranks the commits in between by what the finding names. A build that cannot be judged is passed over, never counted as good or bad.
 
-`repair` goes through three stages that hand each other only files (`stages.ts`), so that each can be a job of its own with its own rights:
+`repair` goes through stages that hand each other only files (`stages.ts`), so that each can be a job of its own with its own rights:
 
-| Stage   | File         | May                                                                 | Leaves                                                            |
-| ------- | ------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| propose | `propose.ts` | Sign in to Claude, read the repository                              | `proposal.patch`, `proposal.json`                                 |
-| check   | `check.ts`   | Run what the patch changes, without secrets and in the sandbox      | `checked.patch` with the built file, `checked.json` with its hash |
-| publish | `publish.ts` | Write to the repository; runs nothing of the patch, not even a hook | A commit with exactly the files that were checked                 |
+| Stage    | File            | May                                                                           | Leaves                                                                |
+| -------- | --------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| propose  | `propose.ts`    | Sign in to Claude, read the repository; on GitHub starts no Home Assistant    | `proposal.patch`, `proposal.json`                                     |
+| assemble | `assemble.ts`   | Build the bundle in the sandbox; runs neither the repair nor Home Assistant   | `assembled.patch` with the built file, `assembled.json` with its hash |
+| test     | `check-part.ts` | Run the repair in the sandbox and Home Assistant, without secrets             | How its part went, and nothing else                                   |
+| conclude | `conclude.ts`   | Read the results; a part that is missing or about another patch turns it down | `checked.patch`, `checked.json`                                       |
+| publish  | `publish.ts`    | Write to the repository; runs nothing of the patch, not even a hook           | A commit with exactly the files that were assembled                   |
 
-`repair.ts` runs all three on one computer, and tries again with the reasons when a proposal is turned down. `alsoOn` checks the same repair on other bases, such as the tag of the last release, and makes a branch for each.
+`repair.ts` runs all of them on one computer (`check.ts` the three in the middle), and tries again with the reasons when a proposal is turned down. `alsoOn` checks the same repair on other bases, such as the tag of the last release, and makes a branch for each.
 
-What decides in `check`:
+What decides:
 
-1. `guard.ts` turns down changes to anything but sources, tests and their setup, and loosened, skipped or deleted tests. What may be right but needs a look becomes a flag.
+1. `guard.ts` turns down changes to anything but sources, tests and their setup, and loosened, skipped or deleted tests. What may be right but needs a look becomes a flag, and so does every new place where code could do harm, with its line (`harm.ts`, see below).
 2. The bundle is built anew; a built file in the patch is not used.
 3. Format, lint, types and unit tests pass.
 4. **The original tests** pass over the repaired sources. A repair that passes only with changed tests needs a person.
 5. The comparison and the browser tests are fine with the new, the pinned and the lowest supported version.
 
+A run of tests whose end does not fit its report, such as a signal or a code without a failed test, counts as failed.
+
+**What the checks do not show.** They show that the dashboard still works, not that the new code is harmless. Code that runs in the process of a test can always lie to it: it can write a good report and end as if all had passed. It can also wait for a day on which nobody tests. That is why a person reads every repair. `harm.ts` helps with that, and **only points at the lines to read first; it proves nothing**, and a line without a flag still has to be read. Its rule is coarse on purpose. It names every new or changed statement that imports something other than a source of ours that was there before, reaches a member by a name in brackets, uses a name that the file does not make itself, reaches for something that sends, holds the sign-in, waits, hides or changes the page (`WATCHED`), holds an address, or cannot be read. Members that are only new to the file are named last, as less important, and when there are too many, only their file and line are given. Not named are, among others:
+
+- a changed number or text in a variable that a condition elsewhere compares with: each statement, or the head of an `if`, a loop or a function, is read on its own,
+- another use of a member that the file used before, unless it is in `WATCHED`,
+- what a function of ours that was there before does with what it is now given,
+- an own function or object that stands for something foreign since before the change, under another name,
+- a use of something that waits or sends by way of a package, whose name says nothing,
+- what only types say, for they are gone when it runs; and changes of files that are no code.
+
 **Sandbox.** Everything that a repair contains runs through `confined-run.ts`: in a new folder with a copy of the source and a home folder of its own, which is the only place it can write to. It cannot read the home folder or any temporary folder, has no secrets and reaches no other computer. Whatever it starts ends with it, and only plain files are taken from it. A Mac uses `sandbox-exec` and `/usr/bin/python3`, Linux `bwrap` (package `bubblewrap`). Without one of them nothing is run. On a Mac it still reaches services of the same computer.
 
-**Costs.** Each attempt has a limit of 5 dollars and 40 minutes, a break three attempts, a calendar month (UTC) 30 dollars. `budget.ts` writes each run to a file before it starts, with the most it may cost, and replaces that by the real costs afterwards. A run that could exceed the month does not start.
+**Costs.** Each attempt has a limit of 5 dollars and 40 minutes, a break three attempts and 15 dollars, a calendar month (UTC) 30 dollars. `budget.ts` writes each run to a file before it starts, with the most it may cost, and replaces that by the real costs afterwards. A run that could exceed the month or the break does not start. Each line has marks of its break: the build it began with and every thing it breaks. Runs within 60 days that share a mark are about the same break.
 
-**Merging.** Nothing is merged by itself yet. Once it is, `mayMerge` (`may-merge.ts`) decides alone: the verdict was `broken`, there is no objection and no flag, every check was run, the patch is the one that was checked, and it was fine with the new, the pinned and the lowest supported version. Whatever is missing counts against it. An `unclear` or `fine` verdict never leads to a repair.
+**The pull request.** It is made so that the owner can decide in a few minutes: first what to look at, with the lines, then what broke, with pictures where the looks changed, what was changed in the words of Claude, the results for each version, and what the checks have shown and what not (`evidence.ts`). The pictures show Home Assistant before and after its change, without the repair. An `unclear` or `fine` verdict never leads to a repair.
 
 ## On GitHub
 
-[`night-watch-workflow.yaml`](night-watch-workflow.yaml) is a draft with one job for each stage (`stage.ts`), and is **not switched on**. To use it, the owner
+[`night-watch-workflow.yaml`](night-watch-workflow.yaml) is a draft with a job for each stage (`stage.ts`), and is **not switched on**. To use it, the owner
 
 1. creates an API key of Anthropic in a **workspace of its own with a limit of 30 dollars a month**. This is the limit that always holds, whatever goes wrong here;
 2. creates the environment `night-watch` (Settings → Environments), allows it **only for the branch `main`**, and puts the key there as the secret `ANTHROPIC_API_KEY`, not as a secret of the repository;
 3. allows GitHub Actions to create pull requests (Settings → Actions → General);
-4. moves the file to `.github/workflows/night-watch.yaml` and starts it by hand, with `first-run` ticked the first time only.
+4. keeps `main` protected: the ruleset that requires the checks stays on, and no app or workflow is on its list of those who may bypass it. `publish` may write to the repository, so this is what keeps a mistake there from `main`;
+5. moves the file to `.github/workflows/night-watch.yaml` and starts it by hand, with `first-run` ticked the first time only.
 
-**The key.** Claude reads what others wrote, such as release notes and changes, so it never gets the key. `key-proxy.ts` runs as another user of the computer, adds the key and lets through nothing but requests for messages to `api.anthropic.com`. `key-proxy-request.ts` names every field and kind of content that such a request may have, and builds the request that is sent on from those alone; anything else is refused and its name is in the log, above all what would make the API fetch an address or run a tool. Whoever asks has to know a word that is made for each run: Claude Code has it, the commands it runs do not. Claude has no web and may not read `/proc`, and its commands reach no other computer. Before anything leaves the job, `key-scan.ts` looks for the key in every file and in the log: as it is, in base64, as hex, encoded for an address, and backwards. That is a second line of defence only: a key that is hidden in another way is not found.
+**The key.** Claude reads what others wrote, such as release notes and changes, so it never gets the key. `key-proxy.ts` runs as another user of the computer, adds the key and lets through nothing but requests for messages to `api.anthropic.com`. `key-proxy-request.ts` names every field and kind of content that such a request may have, and builds the request that is sent on from those alone; anything else is refused and its name is in the log, above all what would make the API fetch an address or run a tool. Whoever asks has to know a word that is made for each run: Claude Code has it, the commands it runs do not. Claude has no web and may not read `/proc`, and its commands reach no other computer. They cannot write to the repository either, not even to the part that belongs to its worktree: git takes settings from there that can name programs. Before anything leaves the job, `key-scan.ts` looks for the key in every file and in the log: as it is, in base64, as hex, encoded for an address, and backwards. That is a second line of defence only: a key that is hidden in another way is not found.
 
-**The costs.** Before a request goes on, the proxy sets aside the most that it can cost, and refuses it when a run could exceed 5 dollars with it. It counts on at least two bytes for each token, which holds for usual text but is no guarantee. What a request did cost takes the place of that amount once the API says so. `costs.ts` takes the record of the runs only from an earlier run of this workflow on `main` of this repository, and checks each line. When it is missing or not understood, nothing more is spent until a person has looked. The same holds for a run that is repeated: start a new one instead. To begin anew, delete the run that left no record, after looking up in the Console what it cost.
+**The costs.** Before a request goes on, the proxy sets aside the most that it can cost, and refuses it when a run could exceed 5 dollars with it. It counts a token for each byte, and 2,000 for what the API adds. Usual text has three or four bytes for a token, so a long conversation ends earlier than it would have to, but never costs more. What a request did cost takes the place of that amount once the API says so. `costs.ts` takes the record of the runs only from an earlier run of this workflow on `main` of this repository, and checks each line. Any job of a run could leave or replace that file, so the job `propose` writes its hash into its own log, and only that one counts. A record also has to go on from the one before it. When it is missing or not understood, nothing more is spent until a person has looked. The same holds for a run that is repeated: start a new one instead. To begin anew, delete the run that left no record, after looking up in the Console what it cost.
 
-**What the jobs hand over.** Each has a folder of its own. `publish` takes only the patch whose hash `check` gave to GitHub itself, and looks again at what it changes (`guard.ts`). Texts of others are never part of a command.
+**Where code of others runs.** Packages run code while they are installed, and Home Assistant is code of others itself. Both happen only in `watch` and `test`, which have no secret but a token that can read this public repository. The job with the key neither installs nor starts Home Assistant: Claude gets its source to read. In the others only the core is built from source, and six packages that nobody publishes ready to use (`BUILT_FROM_SOURCE` in `builds.ts`). Nothing is taken from a cache, and the versions of Node, uv and Claude Code are fixed, the latter with the hashes in `scripts/nightwatch/claude-code/`.
+
+**What the jobs hand over.** Every job can replace the files of another one. So each tells GitHub itself a hash of what it leaves (`handover.ts`), which no other job can change, and the next one compares. The patch, its hash and the built file come from `assemble`, where no code of others runs, and `publish` looks again at what the patch changes (`guard.ts`). What stays possible:
+
+- Home Assistant could forge what `watch` found. Then Claude works on a break that is none, which costs an attempt, and a person sees the result.
+- The repair or Home Assistant could forge the results of `test`, and say that a broken repair works. They cannot change what is handed over, nor what is flagged.
+
+Texts of others are never part of a command.
 
 - The fields are those of the Claude Code that the workflow installs. With a newer one, look at the log of the proxy first.
-- It makes one attempt for each run. The reasons of a check that failed are not handed to another one yet.
-- GitHub starts no checks for a pull request that is opened with the token of a workflow. Close and open it again, or use a GitHub App of your own. Merging by itself needs such an app.
-- The artifacts of a public repository can be downloaded by anybody who is signed in: the findings, the patch and the costs.
+- It makes one attempt for each run. The reasons of a check that failed are not handed to another one yet. A break whose pull request is still open is tried again the next time, until its three attempts are used up.
+- GitHub starts no checks for a pull request that is opened with the token of a workflow. Close and open it again before you merge it.
+- The artifacts of a public repository can be downloaded by anybody who is signed in: the findings, the patch and the costs. The pictures of a pull request are in a branch of their own, which ends in `-pictures`; delete it together with the other one.
 - On Linux the commands of Claude do not reach the browser that is started for them, so Claude cannot run browser tests there. The check runs them all the same.
-- One pass of all browser tests takes about half an hour on GitHub, and a check needs up to six. That is close to the six hours that a job may take there: split them over several jobs before this is relied on.
+- The checks are sixteen jobs at the same time: one for format, lint, types and unit tests, and for each of the three versions one for the looks and four for the browser tests (`partsOf` in `conclude.ts`). One pass of all browser tests takes about half an hour on GitHub, so each of these jobs needs about a quarter of that twice, before and after the repair.
 - Home Assistant and Chromium have not been tried in the sandbox of Linux yet.
 
 ## Builds
