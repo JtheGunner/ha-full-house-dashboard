@@ -65,6 +65,12 @@ const foldersIn = (root: string) => ({
   result: join(root, "result"),
   checked: join(root, "checked"),
   costs: join(root, "costs"),
+  /** What the user that Claude works as may write to. Nothing in it is trusted, see `take.ts`. */
+  claude: {
+    proposal: join(root, "claude/proposal"),
+    costs: join(root, "claude/costs"),
+    work: join(root, "claude/work"),
+  },
   logs: [join(root, "propose.log"), join(root, "proxy.log")],
   /** These stay in the job. */
   sources: join(root, "sources"),
@@ -174,20 +180,35 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
   async propose(root) {
     const { propose } = await import("./propose.ts");
     const { COSTS } = await import("./costs.ts");
-    const { proposal: folder, costs, sources, work } = foldersIn(root);
+    const { claude, costs, sources } = foldersIn(root);
     for (const name of ["NIGHT_WATCH_PROXY", "NIGHT_WATCH_PROXY_WORD"]) needed(name);
-    const file = join(costs, COSTS.file);
-    if (!existsSync(file)) throw new Error("What was spent is not known");
+    if (!existsSync(join(costs, COSTS.file))) throw new Error("What was spent is not known");
+    mkdirSync(claude.costs, { recursive: true });
+    const file = join(claude.costs, COSTS.file);
+    writeFileSync(file, readFileSync(join(costs, COSTS.file)));
     const finding = findingIn(root);
     const { before, after } = finding.verdict.comparison;
     const proposal = await propose(finding, {
       ...(await project()),
-      ...{ folder: join(work, "propose"), limits: LIMITS, budget: { file } },
+      ...{ folder: claude.work, limits: LIMITS, budget: { file } },
       sources: [before, after].map((build) => ({
         ...{ build, folder: join(sources, build.id, "core/homeassistant") },
       })),
     });
-    save(folder, "proposal", proposal);
+    save(claude.proposal, "proposal", proposal);
+  },
+
+  /** After everything that Claude started has ended: takes what it left from its user. */
+  async take(root) {
+    const { takeFrom } = await import("./take.ts");
+    const { marksOf } = await import("./propose.ts");
+    const { spentAt } = await import("./claude.ts");
+    const { claude, proposal, costs } = foldersIn(root);
+    takeFrom({
+      ...{ from: claude, to: { proposal, costs } },
+      spent: await spentAt(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD")),
+      marks: marksOf(findingIn(root)),
+    });
   },
 
   /** With the key, after everything that Claude started has ended: nothing that holds it may leave. */

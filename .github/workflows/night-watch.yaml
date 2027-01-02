@@ -20,8 +20,8 @@ concurrency:
 
 env:
   # The same place in every job: what they hand over names files in it. Each job has a folder of its own there
-  # and is read from that one alone.
-  FOLDER: /home/runner/work/_temp/night-watch
+  # and is read from that one alone. Outside of the home folder, which only its own user may read.
+  FOLDER: /tmp/night-watch
 
 jobs:
   # Runs our own code and the Home Assistant of last night. No secrets. What it finds is as good as that
@@ -51,6 +51,12 @@ jobs:
           enable-cache: false
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps --only-shell chromium
+      # As in browser-tests.yaml, but for the whole system: each run of the tests gets a home folder of its own.
+      - name: Use the font of a phone where ours has no letters
+        run: |
+          sudo apt-get install --yes fonts-roboto
+          sudo cp test/e2e/fonts.conf /etc/fonts/local.conf
+          fc-match system-ui:bold | tee /dev/stderr | grep --quiet Roboto
       - run: npm run build
       - id: watch
         run: node scripts/nightwatch/stage.ts watch "$FOLDER"
@@ -68,8 +74,10 @@ jobs:
           retention-days: 30
 
   # Claude works here. The only job with its key, which Claude itself never gets: a proxy that runs as another
-  # user adds it. Nothing can be written from here; what Claude changes leaves as a patch. Home Assistant is
-  # neither installed nor started, for its packages could look for the key: Claude gets its source to read.
+  # user adds it. Claude works as a third user, without `sudo`: even out of its sandbox it could read neither
+  # the memory of the proxy nor that of the program which runs this job and knows the key, too. Nothing can be
+  # written from here; what Claude changes leaves as a patch. Home Assistant is neither installed nor started,
+  # for its packages could look for the key: Claude gets its source to read.
   propose:
     needs: watch
     if: needs.watch.outputs.broken == 'true'
@@ -85,6 +93,15 @@ jobs:
     env:
       WATCH_SEAL: ${{ needs.watch.outputs.seal }}
     steps:
+      # First of all. A run without the key has spent nothing, and the next one knows that.
+      - name: Look whether there is a key
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::The environment night-watch has no secret ANTHROPIC_API_KEY. Nothing was spent. Add it and start again, with first-run ticked as long as no run has worked with the key."
+            exit 1
+          fi
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -102,10 +119,7 @@ jobs:
           # Whoever reaches Docker can read everything on the computer.
           sudo systemctl stop docker.socket docker.service
       - name: Install Claude Code
-        run: |
-          npm ci --ignore-scripts --prefix scripts/nightwatch/claude-code
-          # Its own script would only link this program.
-          echo "$PWD/scripts/nightwatch/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64" >> "$GITHUB_PATH"
+        run: npm ci --ignore-scripts --prefix scripts/nightwatch/claude-code
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: watch
@@ -117,31 +131,69 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FIRST_RUN: ${{ inputs.first-run }}
+      # Before Claude starts: whatever runs after it, or has the key, lies where only root can write.
+      - name: Keep what runs later out of reach
+        run: |
+          sudo mkdir /usr/lib/night-watch
+          sudo cp "$(command -v node)" /usr/lib/night-watch/node
+          git archive HEAD scripts package.json | sudo tar --extract --no-same-owner --directory=/usr/lib/night-watch
+      - name: Give Claude a user of its own
+        run: |
+          sudo useradd --create-home --shell /usr/sbin/nologin night-watch-claude
+          sudo cp --recursive . /home/night-watch-claude/repository
+          sudo chown --recursive night-watch-claude: /home/night-watch-claude
+          sudo install --directory --owner=night-watch-claude "$FOLDER/claude"
+          chmod --recursive a+rX "$FOLDER/watch" "$FOLDER/sources" "$FOLDER/costs"
+          chmod 700 "$HOME"
+          # The runner comes with folders that everybody may write to, and programs in them.
+          sudo find / -xdev -ignore_readdir_race \( -type d -o -type f \) -perm -0002 ! -perm -1000 -exec chmod o-w {} +
       - name: Make up the word that the proxy asks for
         id: word
         run: |
           word=$(openssl rand -hex 32)
           echo "::add-mask::$word"
           echo "word=$word" >> "$GITHUB_OUTPUT"
+      # `costs.ts` knows this step by its name: a run in which it did not succeed has spent nothing.
       - name: Start the proxy that has the key
+        id: proxy
         run: |
           sudo useradd --system --shell /usr/sbin/nologin night-watch-proxy
-          sudo mkdir /opt/night-watch
-          sudo install -m 644 scripts/nightwatch/key-proxy.ts scripts/nightwatch/key-proxy-request.ts /opt/night-watch
-          echo '{"type":"module"}' | sudo tee /opt/night-watch/package.json > /dev/null
           # Through a pipe: arguments and variables of a program can be looked up. The number is the limit in
           # dollars. The log belongs to the user of the job.
           # shellcheck disable=SC2024
           printf '%s\n%s\n' "$ANTHROPIC_API_KEY" "$WORD" |
-            sudo --user=night-watch-proxy "$(command -v node)" /opt/night-watch/key-proxy.ts 5 \
-              > "$FOLDER/proxy.log" 2>&1 &
+            sudo --user=night-watch-proxy /usr/lib/night-watch/node \
+              /usr/lib/night-watch/scripts/nightwatch/key-proxy.ts 5 > "$FOLDER/proxy.log" 2>&1 &
           curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 \
             --header "x-api-key: $WORD" http://127.0.0.1:8787/spent
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           WORD: ${{ steps.word.outputs.word }}
       - name: Let Claude repair it
-        run: node scripts/nightwatch/stage.ts propose "$FOLDER" > "$FOLDER/propose.log" 2>&1
+        run: |
+          repository=/home/night-watch-claude/repository
+          claude=$repository/scripts/nightwatch/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64
+          # shellcheck disable=SC2024
+          sudo --user=night-watch-claude --set-home \
+            --preserve-env=NIGHT_WATCH_PROXY,NIGHT_WATCH_PROXY_WORD,WATCH_SEAL \
+            env --chdir="$repository" "PATH=$claude:$PATH" \
+            node scripts/nightwatch/stage.ts propose "$FOLDER" > "$FOLDER/propose.log" 2>&1
+        env:
+          NIGHT_WATCH_PROXY: http://127.0.0.1:8787
+          NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
+      # What that user left is nobody's word: `take.ts` compares the costs with those of the proxy.
+      - name: End what Claude has started, and take what it left
+        id: take
+        if: always() && steps.proxy.outcome == 'success'
+        timeout-minutes: 5
+        run: |
+          # Nor can it plan anything for later.
+          sudo chage --expiredate 0 night-watch-claude
+          while pgrep --uid night-watch-claude > /dev/null; do
+            sudo pkill --signal KILL --uid night-watch-claude || true
+            sleep 1
+          done
+          /usr/lib/night-watch/node /usr/lib/night-watch/scripts/nightwatch/stage.ts take "$FOLDER"
         env:
           NIGHT_WATCH_PROXY: http://127.0.0.1:8787
           NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
@@ -149,8 +201,8 @@ jobs:
       # the next run then spends nothing until a person has looked.
       - name: Look for the key in what leaves
         id: scan
-        if: always()
-        run: node scripts/nightwatch/stage.ts scan "$FOLDER"
+        if: always() && steps.take.outcome == 'success'
+        run: /usr/lib/night-watch/node /usr/lib/night-watch/scripts/nightwatch/stage.ts scan "$FOLDER"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       # The next run takes only the record that this job names in its log, which no other job can write to.
@@ -276,6 +328,12 @@ jobs:
           enable-cache: false
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps --only-shell chromium
+      # As in browser-tests.yaml, but for the whole system: each run of the tests gets a home folder of its own.
+      - name: Use the font of a phone where ours has no letters
+        run: |
+          sudo apt-get install --yes fonts-roboto
+          sudo cp test/e2e/fonts.conf /etc/fonts/local.conf
+          fc-match system-ui:bold | tee /dev/stderr | grep --quiet Roboto
       - name: Install the sandbox
         run: |
           sudo apt-get install --yes bubblewrap
@@ -310,7 +368,7 @@ jobs:
   # Puts the results together. Runs nothing of others, and a part without a result turns the repair down.
   conclude:
     needs: [assemble, test]
-    if: always() && needs.assemble.outputs.usable == 'true'
+    if: ${{ !cancelled() && needs.assemble.outputs.usable == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -352,7 +410,7 @@ jobs:
   # assembled and changes only what it may, and opens a pull request as a draft. The owner decides about it.
   publish:
     needs: [watch, propose, assemble, conclude]
-    if: always() && needs.conclude.outputs.usable == 'true'
+    if: ${{ !cancelled() && needs.conclude.outputs.usable == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

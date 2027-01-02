@@ -79,7 +79,7 @@ describe("the jobs of the night watch on GitHub", () => {
     const named = list!.trim().split(/\s*- /).filter(Boolean);
     expect(named.map((name) => name.trim())).toEqual(partsOf(MOST_VERSIONS, SHARES));
     expect(jobs.test).toContain("fail-fast: false");
-    expect(jobs.conclude).toMatch(/if: always\(\) && needs\.assemble\.outputs\.usable == 'true'/);
+    expect(jobs.conclude).toMatch(/!cancelled\(\) && needs\.assemble\.outputs\.usable == 'true'/);
   });
 
   it("run nothing of a repair where there is a token", () => {
@@ -127,10 +127,68 @@ describe("the jobs of the night watch on GitHub", () => {
     for (const command of commands) expect(command).not.toContain("${{");
   });
 
+  const steps = jobs.propose!.split(/^ {6}- /m);
+  const stepWith = (part: string): string => steps.find((step) => step.includes(part)) ?? "";
+
+  it("end when they are stopped, also those that run after one that failed", () => {
+    for (const name of ["conclude", "publish"])
+      expect(jobs[name]).toMatch(/^ {4}if: \$\{\{ !cancelled\(\) && /m);
+  });
+
+  it("look for the key before anything else, and say what is missing", () => {
+    expect(steps[1]).toMatch(/^name: Look whether there is a key\n/);
+    expect(steps[1]).toMatch(/-z "\$ANTHROPIC_API_KEY"/);
+    expect(steps[1]).toContain("::error::");
+    expect(steps[1]).toContain("exit 1");
+  });
+
+  it("let Claude work as a user of its own, which has no rights beside that", () => {
+    const work = stepWith("stage.ts propose");
+    expect(work).toMatch(/sudo --user=night-watch-claude /);
+    expect(text).not.toMatch(/sudoers|usermod|--groups|-aG/);
+    const setup = stepWith("useradd --create-home");
+    expect(setup).toContain('chmod 700 "$HOME"');
+    expect(setup).toMatch(/find \/ -xdev .*-perm -0002 .*chmod o-w/);
+  });
+
+  it("run only programs of root once Claude has worked", () => {
+    const at = steps.findIndex((step) => step.includes("stage.ts propose"));
+    const own = steps.findIndex((step) => step.includes("git archive"));
+    expect(own).toBeGreaterThan(0);
+    expect(own).toBeLessThan(at);
+    expect(steps[own]).toContain("/usr/lib/night-watch");
+    const later = steps.slice(at + 1).filter((step) => /stage\.ts|node /.test(step));
+    expect(later).toHaveLength(2);
+    for (const step of later) {
+      expect(step).toContain(
+        "/usr/lib/night-watch/node /usr/lib/night-watch/scripts/nightwatch/stage.ts",
+      );
+      expect(step).not.toMatch(/(?<!night-watch\/)\bnode scripts/);
+    }
+    // Nothing that Claude started may still run then.
+    expect(later[0]).toMatch(/chage --expiredate 0 night-watch-claude\n[^]*pkill /);
+    expect(later[0]).toMatch(/pkill .*--uid night-watch-claude[^]*stage\.ts take/);
+    expect(later[1]).toContain("steps.take.outcome == 'success'");
+  });
+
+  it("show texts with the font of a phone, whatever the home folder is", () => {
+    for (const name of ["watch", "test"]) {
+      expect(jobs[name]).toContain("fonts-roboto");
+      expect(jobs[name]).toContain("sudo cp test/e2e/fonts.conf /etc/fonts/local.conf");
+    }
+  });
+
+  it("give the tests that decide about a merge nothing from a cache of packages", () => {
+    for (const name of ["ci", "browser-tests"]) {
+      const file = join(import.meta.dirname, `../../.github/workflows/${name}.yaml`);
+      expect(readFileSync(file, "utf8")).not.toMatch(/^ +cache: /m);
+    }
+  });
+
   it("keep the key from the step in which Claude works", () => {
-    const steps = jobs.propose!.split(/^ {6}- /m);
     const withKey = steps.filter((step) => step.includes("secrets."));
     expect(withKey.map((step) => step.split("\n")[0])).toEqual([
+      "name: Look whether there is a key",
       "name: Start the proxy that has the key",
       "name: Look for the key in what leaves",
     ]);

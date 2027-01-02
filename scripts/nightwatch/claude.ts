@@ -142,7 +142,7 @@ function readDescription(value: unknown): Answer["description"] {
 }
 
 /** What all requests through the proxy have cost. When it does not say so, the run is not trusted. */
-async function spentAt(proxy: string, word: string): Promise<number> {
+export async function spentAt(proxy: string, word: string): Promise<number> {
   const answer = await fetch(`${proxy}/spent`, { headers: { "x-api-key": word } });
   const { dollars } = (await answer.json()) as { dollars?: unknown };
   if (typeof dollars !== "number") throw new Error("The proxy does not say what was spent");
