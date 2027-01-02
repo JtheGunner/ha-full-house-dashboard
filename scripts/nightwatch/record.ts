@@ -18,6 +18,10 @@ const CONTROL = "watched-control";
 /** A card of Home Assistant itself: where not even this works, the subject is not to blame. */
 const CONTROL_CARD = { type: "tile", entity: "light.living_ceiling" };
 
+/** The integrations of the invented home begin with this. */
+const HOME = "full_house_demo";
+const RELOAD = { domain: "homeassistant", service: "reload_config_entry" };
+
 const SCREENS = {
   // Taller than real ones, so that more can be seen and pressed without scrolling.
   desktop: { viewport: { width: 1280, height: 1400 } },
@@ -181,6 +185,18 @@ async function rememberOpened(
   looks[moment] = { ...others, items: items.filter(isOpened) };
 }
 
+/**
+ * Puts the invented home back to how it was at the start. Otherwise a press is judged by what the ones
+ * before it left: another lamp is first in a list, and a break shows in places it has nothing to do with.
+ */
+async function resetHome({ client, page }: Session): Promise<void> {
+  const entries = await client.call<{ domain: string; entry_id: string }[]>("config_entries/get");
+  for (const { domain, entry_id } of entries)
+    if (domain.startsWith(HOME))
+      await client.call("call_service", { ...RELOAD, service_data: { entry_id } });
+  await settle(page, 250, 1_500);
+}
+
 /** Closes what was opened and comes back to the subject. */
 async function restore(session: Session, moment: Look): Promise<void> {
   const { page } = session;
@@ -290,6 +306,7 @@ async function explore(session: Session, rest: Look, unsteady: ReadonlySet<strin
     recording.reactions[`${place}: ${name} on ${item.path}`] = effects;
     if (isPlain) await rememberOpened(session, `${name} on ${item.path}`, rest, after);
     await restore(session, rest);
+    if (session.calls.length) await resetHome(session);
   };
   for (const { item, isFirst } of controlsOf(rest, session.dashboard === HAND_MADE)) {
     const gestures = Object.entries(GESTURES[screen]);
@@ -602,6 +619,7 @@ async function checkAvailable(
 
 async function watchDashboard(session: Session, dashboard: Subject["dashboard"]): Promise<void> {
   const { page, recording, screen, name } = session;
+  await resetHome(session);
   const isShown = await open(session, session.dashboard);
   recording.reactions[`${name}: open directly`] = isShown ? ["shows the subject"] : [];
   await enter(session);
@@ -694,7 +712,7 @@ export async function record(subject: Subject, build: Build, folder: string): Pr
     const calls: ServiceCall[] = [];
     await client.subscribe<{ data: ServiceCall }>("call_service", ({ data }) => {
       // So the frontend reports its errors, which are noted elsewhere.
-      if (data.domain !== "system_log") calls.push(data);
+      if (data.domain !== "system_log" && data.service !== RELOAD.service) calls.push(data);
     });
     for (const screen of Object.keys(SCREENS) as Screen[]) {
       const context = await browser.newContext({
