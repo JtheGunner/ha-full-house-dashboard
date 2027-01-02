@@ -280,7 +280,14 @@ export function isHiddenValue(
 /** What weighs something else than people: food, an animal, or what a machine holds. */
 const weighsOther = (facts: Fact[]): boolean =>
   applianceIn(facts) !== undefined ||
-  facts.some(({ domain }) => domain === "device_tracker" || domain === "button");
+  facts.some(
+    ({ domain, category, deviceClass }) =>
+      domain === "device_tracker" ||
+      // Any device can restart or make itself known.
+      (domain === "button" &&
+        !category &&
+        !["restart", "identify", "update"].includes(deviceClass)),
+  );
 
 /**
  * The weights on a device that may be a scale for people. A weight alone does not prove that, so it

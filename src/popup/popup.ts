@@ -89,6 +89,8 @@ import type { PopupEditor } from "./editor/popup-editor";
 
 /** What opens the home, lets water or gas flow, or wakes everybody; never with one tap. */
 const ASKING_DOMAINS = ["lock", "valve", "siren", "alarm_control_panel"];
+/** Classes of what somebody does or where, and not of what is measured. */
+const IN_WORDS = ["", "enum", "timestamp", "date"];
 /** Who opens one of these wants to read what it says, not to operate the device. */
 const WITHOUT_KEYS = ["update", "event"];
 
@@ -786,12 +788,14 @@ export class FullHousePopup extends LitElement {
 
   /**
    * Whether the opened value itself is kept to somebody. Cards and lists leave it out, so this only
-   * closes a way here that one of them forgot.
+   * closes a way here that one of them forgot. What a tag or a phone measures, such as a temperature
+   * or its storage, stays open where somebody put it.
    */
   private isKept(hass: HomeAssistant, entityId: string): boolean {
     return (
       isHiddenValue(hass, discoveryFor(hass, this.dashboard), entityId) ||
-      this.secretsBeside(hass, entityId)(entityId)
+      (this.secretsBeside(hass, entityId)(entityId) &&
+        IN_WORDS.includes(String(hass.states[entityId]?.attributes.device_class ?? "")))
     );
   }
 

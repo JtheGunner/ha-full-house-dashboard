@@ -189,9 +189,11 @@ export function isDeviceOfPerson(told: readonly Fact[], beside: readonly Fact[] 
 }
 
 const BLOOD_PRESSURE = /(^|_)(blood|systolic|diastolic)(_|$)/;
-/** Whether it is the pressure of the blood. That of the air is in mmHg as well, and has a class. */
+const AIR_PRESSURE =
+  /(^|_)(air|atmospher[a-z]*|baro[a-z]*|weather|station|outdoor|outside|sea_level)(_|$)/;
+/** Whether it is the pressure of the blood. That of the air is in mmHg as well, and says so. */
 export const isBloodPressure = (deviceClass: string, unit: string, words: string): boolean =>
-  unit === "mmHg" && (!deviceClass || BLOOD_PRESSURE.test(words));
+  unit === "mmHg" && (BLOOD_PRESSURE.test(words) || (!deviceClass && !AIR_PRESSURE.test(words)));
 
 /** What only a human body has, by the words of the key, the class or the unit. */
 const OF_BODY: ((words: ReadonlySet<string>, fact: Fact) => boolean)[] = [
@@ -235,7 +237,21 @@ const SLEEP_CLASSES = ["", "enum", "duration", "timestamp"];
 
 /** With these, an id speaks of a body, also where every id of the device begins with the same. */
 const SURELY_OF_BODY =
-  /^(heart|hrv|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/;
+  /^(heart_(rate|beat|rhythm)|heartrate|hrv|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/;
+
+/** The same anywhere in an id, where nothing tells the name from the rest, as in `anna_body_fat`. */
+const NAMES_BODY = new RegExp(SURELY_OF_BODY.source.replace("^(", "(^|_)("));
+
+/**
+ * What an id says about a body where the integration gives no key. "Steps" may be those of a house.
+ * Only an id with such a word is compared with the others, because a device can have thousands.
+ */
+function bodyWordsOfId(fact: Fact, beside: readonly Fact[]): string {
+  if (!MAY_BE_OF_BODY.test(fact.id)) return "";
+  const id = fact.id.slice(fact.domain.length + 1);
+  const words = wordsOfId(fact, beside, SURELY_OF_BODY) || (NAMES_BODY.test(id) ? id : "");
+  return words.replace(/(^|_)steps(?=_|$)/, "");
+}
 
 /** Whether what feels people says that one of them sleeps, or how they breathe. */
 function tellsSleeper(fact: Fact, beside: readonly Fact[]): boolean {
@@ -268,10 +284,7 @@ function isOfBody(fact: Fact, beside: readonly Fact[]): boolean {
     return false;
   if (!mayBeOfBody(fact)) return false;
   // What an integration names only in the id counts as well, but "steps" may be those of a house.
-  // Only an id with such a word is compared with the others, because a device can have thousands.
-  const inId =
-    !fact.key && MAY_BE_OF_BODY.test(fact.id) ? wordsOfId(fact, beside, SURELY_OF_BODY) : "";
-  const named = fact.key || inId.replace(/(^|_)steps(?=_|$)/, "");
+  const named = fact.key || bodyWordsOfId(fact, beside);
   const words = new Set(named.split("_"));
   if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;
   // A device that reports sleep as an event follows somebody who sleeps.

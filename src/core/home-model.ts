@@ -690,7 +690,11 @@ class HomeBuilder {
   /** Of a body, or on a device of a person. A radar that feels a pulse still measures the room. */
   private isOfBody(id: string): boolean {
     const words = this.hass.entities[id]?.translation_key?.split("_") ?? [];
-    return ["body", "skin", "wrist"].some((word) => words.includes(word)) || this.isOfPerson(id);
+    return (
+      ["body", "skin", "wrist"].some((word) => words.includes(word)) ||
+      this.isOfBodyAlone(id) ||
+      this.isOfPerson(id)
+    );
   }
 
   /** A single value about a body on any other device, such as the pulse that a radar feels. */

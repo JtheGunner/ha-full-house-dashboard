@@ -575,6 +575,9 @@ it("takes no temperature of a body for that of a room", () => {
     "sensor.ring_temperature",
   );
   expect(of(temperature("band", "skin_temperature"))).toBeUndefined();
+  // Without a key, as over MQTT, the id says it.
+  const named = { ...temperature("band", "body_temperature"), key: undefined };
+  expect(of(named)).toBeUndefined();
   expect(of(temperature("band", "skin_temperature"), temperature("wall", "air"))).toBe(
     "sensor.wall_air",
   );

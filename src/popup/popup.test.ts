@@ -2024,6 +2024,14 @@ describe("the popup of what measures a body, opened from its battery", () => {
     return text;
   };
 
+  it("keeps the weight to itself also on a scale that can restart", async () => {
+    const restart: FixtureEntity = {
+      ...{ id: "button.thing_restart", device: "thing", category: "config" },
+      attributes: { device_class: "restart" },
+    };
+    expect(await told(weight, restart)).not.toMatch(/thing_weight|74\.2/);
+  });
+
   it("keeps the weight of somebody to itself", async () => {
     expect(await told(weight, of("sensor.thing_impedance", "Ω", { state: "500" }))).not.toMatch(
       /thing_weight|74\.2/,

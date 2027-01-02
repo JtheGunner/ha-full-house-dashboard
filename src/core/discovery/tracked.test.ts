@@ -58,6 +58,8 @@ describe("tellsPlace", () =>
       "sensor.latitude",
       "binary_sensor.located_at_work",
       "sensor.parking_position",
+      "sensor.geofence",
+      "sensor.consumption_city",
       "binary_sensor.located_at_home",
       RANGE,
       "sensor.odometer",
@@ -69,6 +71,7 @@ describe("tellsPlace", () =>
       "latitude",
       "located_at_work",
       "parking_position",
+      "geofence",
     ]);
   }));
 

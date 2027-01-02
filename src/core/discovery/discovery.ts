@@ -357,8 +357,8 @@ function socketsOf(
   });
 }
 
-const isPowerSwitch = ({ domain, category, key }: Fact): boolean =>
-  domain === "switch" && !category && /(^|_)power$/.test(key);
+const isPowerSwitch = ({ id, domain, category, key }: Fact): boolean =>
+  domain === "switch" && !category && /(^|_)power$/.test(key || id);
 
 /** The groups of switches that switch one of these, also through another group. */
 function groupsWith(hass: HomeAssistant, { things }: Inventory, sockets: string[]): string[] {

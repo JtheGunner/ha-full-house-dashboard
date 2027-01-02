@@ -80,6 +80,8 @@ describe("a button beside a gate", () => {
       expect(asks(key, "shutter")).toBe(false);
     }
     for (const key of ["close", "stop", "identify"]) expect(asks(key, "gate")).toBe(false);
+    // The boot of a car.
+    expect(asks("flash_lights", "door")).toBe(false);
   });
 });
 
@@ -87,6 +89,7 @@ describe("a cover without a class", () => {
   it.each([
     ["cover.garage", true],
     ["cover.front_gate", true],
+    ["cover.garage_2", true],
     ["cover.garage_blind", false],
     ["cover.living_room", false],
   ])("%s lets somebody in: %s", (entity_id, expected) => {
@@ -107,6 +110,7 @@ describe("a list asks before an option is chosen", () => {
       expect(asks("operating_state", option, program)).toBe(true);
     expect(asks("operating_state", "run", program)).toBe(false);
     expect(asks("operating_state", "stop")).toBe(false);
+    expect(asks("air_purify", "stop", program, { id: "climate.thing" })).toBe(false);
   });
 
   it("that opens a gate", () => {
@@ -114,6 +118,7 @@ describe("a list asks before an option is chosen", () => {
     expect(asks("open_closed_partial", "open")).toBe(true);
     expect(asks("open_closed_partial", "closed")).toBe(false);
     expect(asks("valve_mode", "open")).toBe(false);
+    expect(asks("door_lock_operating_mode", "no_remote_lock_unlock")).toBe(false);
   });
 
   it("that leaves out a zone of an alarm system", () =>
@@ -153,6 +158,8 @@ describe("a switch asks before it is switched on", () => {
     expect(asks({ key: word, category: "config" })).toBe(true);
     expect(asks({ id: `switch.node_${word}`, category: "config" })).toBe(true);
     expect(asks({ key: `auto_${word}`, category: "config" })).toBe(false);
+    expect(asks({ id: `switch.node_${word}_2`, category: "config" })).toBe(true);
+    expect(asks({ id: `switch.node_daily_${word}` })).toBe(false);
   });
 
   it("but not when it only sets something up", () =>
@@ -160,7 +167,7 @@ describe("a switch asks before it is switched on", () => {
 
   it("by its id where it has no key, but never by the room in it", () => {
     expect(asks({ id: "switch.yard_siren" })).toBe(true);
-    for (const id of ["front_gate", "gate", "garage_opener", "front_door"])
+    for (const id of ["front_gate", "gate", "gate_2", "garage_opener", "front_door", "garagentor"])
       expect(asks({ id: `switch.${id}` })).toBe(true);
     expect(asks({ id: "switch.garage" })).toBe(false);
     expect(asks({ id: "switch.garage_door_lamp" })).toBe(false);

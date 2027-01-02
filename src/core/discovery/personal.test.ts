@@ -344,6 +344,16 @@ describe("a device that is not one of a person", () => {
     const radar = fact("occupancy", "", "occupancy", { domain: "binary_sensor" });
     const night = [of("sleep_stage"), of("sleep_score"), radar];
     expect(night.map((value) => isHiddenAlone(value, night))).toEqual([true, true, false]);
+    const anna = of("anna_body_temperature", "°C");
+    for (const beside of [
+      [anna],
+      [anna, of("ben_body_temperature"), of("anna_fat"), of("ben_fat")],
+    ])
+      expect(isHiddenAlone(anna, beside)).toBe(true);
+    const named = [of("heart_of_gold_temperature"), of("heart_of_gold_humidity")];
+    expect(named.map((value) => isHiddenAlone(value, named))).toEqual([false, false]);
+    const air = [of("station_pressure", "mmHg"), of("station_rain", "mm")];
+    expect(air.map((value) => isHiddenAlone(value, air))).toEqual([false, false]);
     const house = [of("blood_bank_lamp"), of("blood_bank_steps")];
     expect(house.map((value) => isHiddenAlone(value, house))).toEqual([false, false]);
   });

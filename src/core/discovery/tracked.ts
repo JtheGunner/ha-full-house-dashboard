@@ -34,8 +34,11 @@ const ANIMAL = word("pet|pets|cat|dog|animal");
 const SEARCH = word("buzzer|live_tracking");
 const PLACE = word(
   "location|address|latitude|longitude|altitude|elevation|gps|destination|route|in_zones|heading|" +
-    "parking_position|street|city|geocoded|located_at_(?!home(?:_|$))\\w+",
+    "parking_position|street|city|postcode|geocoded|geofence|located_at_(?!home(?:_|$))\\w+",
 );
+
+/** How much a car uses in the city. */
+const IN_TOWN = word("consumption|economy");
 
 const isSensor = ({ domain }: Told): boolean => domain === "sensor";
 const isDistance = (fact: Told): boolean =>
@@ -97,4 +100,4 @@ export function trackedKindOf(told: Told[]): "vehicle" | "animal" | undefined {
 
 /** Whether it says where something is. Of what is tracked, only "at home" or "away" is shown. */
 export const tellsPlace = ({ domain, key }: Pick<Told, "domain" | "key">): boolean =>
-  domain === "device_tracker" || PLACE.test(key);
+  domain === "device_tracker" || (PLACE.test(key) && !IN_TOWN.test(key));

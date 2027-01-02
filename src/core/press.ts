@@ -15,7 +15,7 @@ const STARTLING_WORDS =
 const ENDING = /(^|_)(stop|cancel|abort)$/;
 const OF_PROGRAM =
   /(^|_)(state|status|phase|program|programme|cycle|course|job|remaining|time_left|completion_time)(_|$)/;
-const STOPPED_AT_ONCE = ["cover", "lawn_mower", "media_player", "vacuum"];
+const STOPPED_AT_ONCE = ["climate", "cover", "lawn_mower", "media_player", "vacuum"];
 
 /** Whether the device of a button says what it is doing, such as a dishwasher. */
 function runsProgram(hass: HomeAssistant, id: string): boolean {
@@ -32,7 +32,8 @@ function runsProgram(hass: HomeAssistant, id: string): boolean {
 
 const ENTRANCES = ["garage", "gate", "door"];
 /** What a cover or a switch without a class or a key is, where its id ends with it. */
-const ENTRANCE_AT_END = /(^|_)(garage|gate|garage_door|front_door)$/;
+const ENTRANCE_AT_END =
+  /(^|_)(garage|gate|garage_door|front_door|garagentor|hoftor|einfahrtstor)(_\d+)?$/;
 /** Whether a cover lets somebody into the home; a blind or a window does not. */
 export const isEntrance = ({ entity_id: id, attributes }: HassEntityState): boolean =>
   domainOf(id) === "cover" &&
@@ -40,14 +41,17 @@ export const isEntrance = ({ entity_id: id, attributes }: HassEntityState): bool
     ? ENTRANCES.includes(String(attributes.device_class))
     : ENTRANCE_AT_END.test(id.slice(id.indexOf(".") + 1)));
 
-/** Whether the same device has such a cover, whose other ways to move it open it as well. */
+/**
+ * Whether the same device has such a cover, whose other ways to move it open it as well. The doors of
+ * a car or a stove have buttons beside them that open nothing.
+ */
 const isOnEntrance = (hass: HomeAssistant, id: string): boolean => {
   const device = hass.entities[id]?.device_id;
   return (
     !!device &&
     Object.values(hass.entities).some(({ entity_id: other, device_id }) => {
       const state = device_id === device ? hass.states[other] : undefined;
-      return state !== undefined && isEntrance(state);
+      return state !== undefined && isEntrance(state) && state.attributes.device_class !== "door";
     })
   );
 };
@@ -72,7 +76,10 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
     (domainOf(id) === "button" && !key && !deviceClass) ||
     ASKING_CLASSES.includes(String(deviceClass)) ||
     (domainOf(id) === "button" && ENDING.test(key ?? "") && runsProgram(hass, id)) ||
-    (domainOf(id) === "button" && !NO_OPENING.test(key ?? "") && isOnEntrance(hass, id)) ||
+    (domainOf(id) === "button" &&
+      deviceClass !== "identify" &&
+      !NO_OPENING.test(key ?? "") &&
+      isOnEntrance(hass, id)) ||
     keys.some((key) => key !== undefined && (ASKING_WORDS.test(key) || STARTLING_WORDS.test(key)))
   );
 }
@@ -86,10 +93,10 @@ const SWITCHED_WORDS = new RegExp(
 );
 /** Without a key only the end of the id counts: before it may be a room, such as the garage. */
 const SWITCHED_AT_END =
-  /(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door)$/;
+  /(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door|garagentor|hoftor|einfahrtstor|tueroeffner)(_\d+)?$/;
 /** Takes the device away or loses what it knows, also where it is called a setting. */
-const RESETTING = /(^|_)(restart|reboot|reset|shut_?down)$/;
-const AUTOMATIC = /(^|_)(auto|automatic|scheduled|allow|enable)(_|$)/;
+const RESETTING = /(^|_)(restart|reboot|reset|shut_?down)(_\d+)?$/;
+const AUTOMATIC = /(^|_)(auto|automatic|scheduled|daily|nightly|weekly|allow|enable)(_|$)/;
 const STARTS_GENERATOR = /(generator|genset)_(\w+_)?start$/;
 
 /**
@@ -123,7 +130,12 @@ export function asksToChoose(hass: HomeAssistant, id: string, option: string): b
   const words = key || id.slice(domainOf(id).length + 1);
   const wanted = option.toLowerCase().replace(/[^a-z0-9]+/g, "_");
   if (key && OF_ALARM.test(key)) return true;
-  if (OPENING.test(wanted) && (OF_ENTRANCE.test(words) || isOnEntrance(hass, id))) return true;
+  if (
+    OPENING.test(wanted) &&
+    !wanted.startsWith("no_") &&
+    (OF_ENTRANCE.test(words) || isOnEntrance(hass, id))
+  )
+    return true;
   return ENDING_OPTION.test(wanted) && runsProgram(hass, id);
 }
 
