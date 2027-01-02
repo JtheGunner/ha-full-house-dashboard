@@ -1,27 +1,29 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, realpathSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { plainEnvironment, type Run } from "./command.ts";
+import { existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
+import { homedir, tmpdir, userInfo } from "node:os";
+import { dirname, join, resolve } from "node:path";
 
 /** What a program may reach besides the system itself. Everything else of the home folder is hidden. */
 export interface Limits {
-  /** Folders it may write to. */
-  writable: string[];
-  /** Folders it may read, such as the Python environment of a build. */
+  /** The only folder it may write to. */
+  writable: string;
+  /** Folders and files it may read, such as the Python environment of a build. */
   readable: string[];
-  /** Folder for everything that a program would keep in the home folder. Has to be writable. */
-  home: string;
 }
 
 /** Turns a command into one that runs within the limits. */
 export type Confine = (command: string[], limits: Limits) => string[];
 
-const BROWSERS =
+export const BROWSERS =
   process.env.PLAYWRIGHT_BROWSERS_PATH ??
   join(homedir(), process.platform === "darwin" ? "Library/Caches" : ".cache", "ms-playwright");
 
-const real = (path: string): string => (existsSync(path) ? realpathSync(path) : path);
+/** A folder by its real name. One behind a link is turned down: the link could lead anywhere. */
+function checkedFolder(path: string): string {
+  const isReal = realpathSync(path) === resolve(path);
+  if (!isReal || lstatSync(path).isSymbolicLink()) throw new Error(`${path} is behind a link`);
+  return path;
+}
 
 /** Programs that may be installed in the home folder. Never a folder that also holds a sign-in. */
 function programs(readable: string[]): string[] {
@@ -29,7 +31,8 @@ function programs(readable: string[]): string[] {
     .map((folder) => join(folder, "bin/python"))
     .filter((python) => existsSync(python))
     .map((python) => dirname(dirname(realpathSync(python))));
-  return [dirname(dirname(realpathSync(process.execPath))), BROWSERS, ...pythons];
+  const own = [dirname(dirname(realpathSync(process.execPath))), ...pythons];
+  return existsSync(BROWSERS) ? [...own, realpathSync(BROWSERS)] : own;
 }
 
 /**
@@ -39,7 +42,8 @@ function programs(readable: string[]): string[] {
 const PROFILE = `(version 1)
 (deny default)
 (import "system.sb")
-(allow process-fork process-exec process-info* signal sysctl-read iokit-open iokit-get-properties)
+(allow process-fork process-exec process-info* sysctl-read iokit-open iokit-get-properties)
+(allow signal (target same-sandbox))
 (allow ipc-posix* ipc-sysv* system-socket pseudo-tty)
 (allow mach-register mach-lookup (global-name-prefix "org.chromium."))
 (allow file-read*)
@@ -49,47 +53,28 @@ const PROFILE = `(version 1)
 (allow file-write* (literal "/dev/null") (literal "/dev/tty") (regex #"^/dev/fd/"))
 (allow network-bind network-inbound (local ip "localhost:*"))
 (allow network-outbound (remote ip "localhost:*"))
+(allow file-read* file-write* network* (subpath (param "WRITABLE")))
 `;
 
-function confineOnMac(command: string[], { writable, readable }: Limits): string[] {
-  const rules: string[] = [];
-  const parameters = ["-D", `HIDDEN_HOME=${real(homedir())}`];
-  const allow = (what: string, folders: string[]): void => {
-    for (const folder of new Set(folders.map(real))) {
-      const name = `FOLDER_${parameters.length}`;
-      parameters.push("-D", `${name}=${folder}`);
-      rules.push(`(allow ${what} (subpath (param "${name}")))`);
-    }
-  };
-  allow("file-read*", [...readable, ...programs(readable)]);
-  // Sockets between the processes of a program are files, too.
-  allow("file-read* file-write* network*", writable);
+function confineOnMac(command: string[], writable: string, readable: string[]): string[] {
+  const parameters = ["-D", `HIDDEN_HOME=${realpathSync(homedir())}`, "-D", `WRITABLE=${writable}`];
+  const rules = readable.map((folder, index) => {
+    parameters.push("-D", `READABLE_${index}=${folder}`);
+    return `(allow file-read* (subpath (param "READABLE_${index}")))`;
+  });
   return ["sandbox-exec", ...parameters, "-p", PROFILE + rules.join("\n"), ...command];
 }
 
-function confineOnLinux(command: string[], { writable, readable }: Limits): string[] {
-  const bind = (how: string, folders: string[]): string[] =>
-    folders
-      .map(real)
-      .filter((folder) => existsSync(folder))
-      .flatMap((folder) => [how, folder, folder]);
+function confineOnLinux(command: string[], writable: string, readable: string[]): string[] {
+  const hidden = [realpathSync(homedir()), "/tmp", "/run", realpathSync(tmpdir())];
   return [
     "bwrap",
     ...["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"],
     // Sockets of other programs, such as the one of Docker, are in /run.
-    ...[
-      "--tmpfs",
-      real(homedir()),
-      "--tmpfs",
-      "/tmp",
-      "--tmpfs",
-      "/run",
-      "--tmpfs",
-      real(tmpdir()),
-    ],
-    ...bind("--ro-bind", [...readable, ...programs(readable)]),
-    ...bind("--bind", writable),
-    // A network of its own has nothing but this computer in it.
+    ...[...new Set(hidden)].flatMap((folder) => ["--tmpfs", folder]),
+    ...readable.flatMap((folder) => ["--ro-bind", folder, folder]),
+    ...["--bind", writable, writable],
+    // Nobody but itself in its network and among its processes, which all end with it.
     ...["--unshare-all", "--die-with-parent", "--new-session", "--"],
     ...command,
   ];
@@ -97,40 +82,70 @@ function confineOnLinux(command: string[], { writable, readable }: Limits): stri
 
 /** Confines a command with what the system brings along. It never runs one without limits. */
 export const confine: Confine = (command, limits) => {
-  if (process.platform === "darwin") return confineOnMac(command, limits);
-  if (process.platform === "linux") return confineOnLinux(command, limits);
+  const writable = checkedFolder(limits.writable);
+  const readable = [...limits.readable.map(checkedFolder), ...programs(limits.readable)];
+  const folders = [...new Set(readable)];
+  if (process.platform === "darwin") return confineOnMac(command, writable, folders);
+  if (process.platform === "linux") return confineOnLinux(command, writable, folders);
   throw new Error(`There is no sandbox for ${process.platform}, and nothing is run without one`);
 };
 
 /** Whether the sandbox works on this computer. */
 export function canConfine(): boolean {
   if (!["darwin", "linux"].includes(process.platform)) return false;
-  const limits = { writable: [], readable: [], home: tmpdir() };
+  const folder = join(realpathSync(tmpdir()), "night-watch-try");
+  mkdirSync(folder, { recursive: true });
+  const limits = { writable: folder, readable: [] };
   const [program, ...args] = confine([process.execPath, "--version"], limits);
   return spawnSync(program!, args, { cwd: "/" }).status === 0;
 }
 
-/** The environment of a confined program: no secrets, and a home folder that is empty. */
-export function confinedEnvironment(
-  { home }: Limits,
-  environment: NodeJS.ProcessEnv = {},
-): NodeJS.ProcessEnv {
-  const temporary = join(home, "tmp");
-  mkdirSync(temporary, { recursive: true });
-  return {
-    ...plainEnvironment(),
-    ...environment,
-    HOME: real(home),
-    TMPDIR: real(temporary),
-    PLAYWRIGHT_BROWSERS_PATH: BROWSERS,
-  };
-}
+/**
+ * Processes that may write to the folder and nowhere beside it, and may not read the home folder. The
+ * limits of a process cannot be taken off, so these are all that a confined run has left behind,
+ * whatever they call themselves. `sandbox_check` takes the path behind eight other values.
+ */
+const FIND_LEFTOVERS = `
+import ctypes, sys
+sandbox_check = ctypes.CDLL(None).sandbox_check
+def may(pid, what, path):
+    rest = [ctypes.c_long(0)] * 5 + [ctypes.c_char_p(path.encode())]
+    return sandbox_check(ctypes.c_int(pid), what, ctypes.c_int(1 | 0x40000000), *rest) == 0
+hidden, writable, beside, *pids = sys.argv[1:]
+for pid in map(int, pids):
+    if not may(pid, b"file-read-data", hidden) and may(pid, b"file-write-data", writable) and not may(pid, b"file-write-data", beside):
+        print(pid)
+`;
+/** The one of the system: a folder that a run could change has no say here. */
+const PYTHON = "/usr/bin/python3";
+const ROUNDS = 20;
 
-/** Runs every command within the limits. */
-export const confinedRun =
-  (run: Run, limits: Limits, confineWith: Confine = confine): Run =>
-  (command, options = {}) =>
-    run(confineWith(command, limits), {
-      ...options,
-      environment: confinedEnvironment(limits, options.environment),
+/**
+ * Ends everything that a confined run left behind, also what has a session of its own. On Linux there
+ * is nothing to do: its processes ended together with it.
+ */
+export function endLeftovers(writable: string): void {
+  if (process.platform !== "darwin") return;
+  const query = (command: string, args: string[]): string => {
+    const { status, stdout, stderr } = spawnSync(command, args, {
+      encoding: "utf8",
+      timeout: 60_000,
     });
+    if (status !== 0) throw new Error(`What a run left behind is not known: ${stderr}`);
+    return stdout;
+  };
+  for (let round = 0; round < ROUNDS; round += 1) {
+    const all = query("ps", ["-U", String(userInfo().uid), "-o", "pid="]).split(/\s+/);
+    const places = [realpathSync(homedir()), writable, dirname(writable)];
+    const script = ["-I", "-c", FIND_LEFTOVERS, ...places, ...all.filter(Boolean)];
+    const left = query(PYTHON, script).trim().split(/\s+/).filter(Boolean).map(Number);
+    if (!left.length) return;
+    for (const pid of left)
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+      }
+  }
+  throw new Error("A run goes on and cannot be ended");
+}

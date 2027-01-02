@@ -1,14 +1,25 @@
 // @vitest-environment node
+import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startBrowser } from "../../scripts/nightwatch/browser-tests";
 import { run } from "../../scripts/nightwatch/command";
 import { confinedCompare } from "../../scripts/nightwatch/confined-compare";
-import { canConfine, confinedRun, type Limits } from "../../scripts/nightwatch/sandbox";
+import { jobsWith, type Finished, type RunJob } from "../../scripts/nightwatch/confined-run";
+import { canConfine, endLeftovers } from "../../scripts/nightwatch/sandbox";
 import { buildOf, SUBJECT } from "./builds";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -19,30 +30,24 @@ const SECRET = "the secret of the canary";
 describe.skipIf(!canConfine())("in the sandbox", () => {
   let root: string;
   let canary: string;
-  let limits: Limits;
 
   beforeEach(() => {
     root = realpathSync(mkdtempSync(join(tmpdir(), "night-watch-")));
     // In the real home folder, for that is what is to be hidden.
     canary = mkdtempSync(join(homedir(), ".night-watch-canary-"));
     writeFileSync(join(canary, "token"), SECRET);
-    mkdirSync(join(root, "work"));
-    limits = { writable: [join(root, "work")], readable: [], home: join(root, "work/home") };
   });
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
     rmSync(canary, { recursive: true, force: true });
   });
 
+  const runJob: RunJob = jobsWith();
+  const script = <T>(text: string, use: (finished: Finished) => T, source?: string): Promise<T> =>
+    runJob({ source, command: () => [process.execPath, "-e", text], seconds: 30 }, use);
   /** What a script prints that runs in the sandbox. */
-  const outputOf = async (script: string): Promise<string> => {
-    const folder = join(root, "work");
-    const { stdout, stderr } = await confinedRun(run, limits)([process.execPath, "-e", script], {
-      folder,
-      seconds: 30,
-    });
-    return stdout + stderr;
-  };
+  const outputOf = (text: string): Promise<string> =>
+    script(text, ({ stdout, stderr }) => stdout + stderr);
 
   it("a program cannot read the home folder, by its name or through a link", async () => {
     const file = JSON.stringify(join(canary, "token"));
@@ -66,7 +71,7 @@ describe.skipIf(!canConfine())("in the sandbox", () => {
     );
     vi.unstubAllEnvs();
     expect(output).not.toContain(SECRET);
-    expect(output.trim().endsWith(join(root, "work/home"))).toBe(true);
+    expect(output.trim()).toMatch(/night-watch-\w+\/run\/home$/);
   });
 
   it("a program writes to its own folder only", async () => {
@@ -75,7 +80,7 @@ describe.skipIf(!canConfine())("in the sandbox", () => {
       `for (const place of ${JSON.stringify(places)}) try { require("fs").writeFileSync(place, "x"); console.log("wrote", place); } catch {}`,
     );
     expect(output.trim()).toBe("wrote own");
-    expect(existsSync(places[0]!)).toBe(false);
+    expect(places.slice(0, 3).some((place) => existsSync(place))).toBe(false);
   });
 
   it("a program reaches no other computer, but itself", async () => {
@@ -100,6 +105,76 @@ describe.skipIf(!canConfine())("in the sandbox", () => {
     expect(output.trim().split("\n")).toEqual(["open false", "security false", "launchctl false"]);
   });
 
+  it("a run finds nothing that the one before prepared", async () => {
+    const source = join(root, "source");
+    mkdirSync(source);
+    writeFileSync(join(source, "input.txt"), "as it was");
+    const prepare = `const fs = require("fs"); const { HOME } = process.env;
+      fs.writeFileSync(HOME + "/.npmrc", "prepared"); fs.writeFileSync("input.txt", "changed");
+      fs.writeFileSync("left.txt", "left"); console.log(HOME);`;
+    const first = await script(prepare, ({ stdout }) => stdout.trim(), source);
+    const look = `const fs = require("fs"); const { HOME } = process.env;
+      console.log(HOME, fs.readdirSync(HOME).join(), fs.readdirSync("../output").length, fs.readdirSync(".").join(), fs.readFileSync("input.txt", "utf8"));`;
+    const second = await script(look, ({ stdout }) => stdout.trim(), source);
+    expect(second.startsWith(first)).toBe(false);
+    expect(second.replace(/^\S+ /, "")).toBe("tmp 0 input.txt as it was");
+    expect(readFileSync(join(source, "input.txt"), "utf8")).toBe("as it was");
+    expect(existsSync(first)).toBe(false);
+  });
+
+  it("a link in the output is not followed", async () => {
+    const token = JSON.stringify(join(canary, "token"));
+    const plant = `const fs = require("fs"); fs.symlinkSync(${token}, "../output/result.json");
+      fs.symlinkSync(${JSON.stringify(canary)}, "../output/folder");
+      fs.writeFileSync("../output/plain.json", "plain");`;
+    const to = join(root, "taken");
+    const found = await script(plant, ({ read, take }) => [
+      ...["result.json", "folder/token", "../../../token", "plain.json"].map((path) => read(path)),
+      take("output/result.json", to),
+    ]);
+    expect(found).toEqual([undefined, undefined, undefined, "plain", false]);
+    expect(existsSync(to)).toBe(false);
+  });
+
+  it("a program ends no other one", async () => {
+    const other = spawn("sleep", ["30"]);
+    try {
+      const text = `try { process.kill(${other.pid}); console.log("ended"); } catch (error) { console.log("refused"); }`;
+      expect(await outputOf(text)).toBe("refused\n");
+    } finally {
+      other.kill();
+    }
+  });
+
+  it("a folder behind a link is turned down", async () => {
+    const link = join(root, "link");
+    symlinkSync(canary, link);
+    const job = { readable: [link], command: () => ["true"], seconds: 5 };
+    await expect(runJob(job, () => undefined)).rejects.toThrow("behind a link");
+  });
+
+  it("what goes on in a session of its own ends with the run", async () => {
+    const file = "../output/ticks.txt";
+    const daemon = `setInterval(() => require("fs").appendFileSync(${JSON.stringify(file)}, "x"), 20)`;
+    const begin = `const { spawn } = require("child_process");
+      const child = spawn(process.execPath, ["-e", ${JSON.stringify(daemon)}], { detached: true, stdio: "inherit", env: {} });
+      child.unref(); console.log(child.pid); setTimeout(() => process.exit(), 1500);`;
+    await script(begin, async ({ read, stdout }) => {
+      const before = read("ticks.txt");
+      expect(before).toMatch(/^x+$/);
+      await new Promise((later) => setTimeout(later, 300));
+      expect(read("ticks.txt")).toBe(before);
+      if (process.platform === "darwin")
+        expect(() => process.kill(Number(stdout.trim()), 0)).toThrow("ESRCH");
+    });
+  });
+
+  it.runIf(process.platform === "darwin")("nothing else is ended", () => {
+    const folder = join(root, "unused");
+    mkdirSync(folder);
+    expect(() => endLeftovers(folder)).not.toThrow();
+  });
+
   it("two builds are compared, and the repaired file reads nothing of the home folder", async () => {
     const module = join(root, "module/compare.ts");
     mkdirSync(join(root, "module"));
@@ -109,22 +184,33 @@ describe.skipIf(!canConfine())("in the sandbox", () => {
       export async function compare(subject: { name: string }, before: object, after: object) {
         let found = "hidden";
         try { found = readFileSync(${JSON.stringify(join(canary, "token"))}, "utf8"); } catch {}
-        return { subject: subject.name, before, after, differences: [{ where: found }] };
+        return { subject: subject.name, before, after, differences: [{ kind: "look", where: found, before: "", after: "" }] };
       }`,
     );
-    const [before, after] = [buildOf("2026.12.2"), buildOf("nightly-20270101")];
+    const environment = join(root, "environment");
+    mkdirSync(environment);
+    const before = { ...buildOf("2026.12.2"), environment };
+    const after = { ...buildOf("nightly-20270101"), environment };
+    const bundle = join(root, "module/dashboard.js");
     const compare = confinedCompare(module);
-    const comparison = await compare(SUBJECT, before, after, join(root, "comparison"));
+    const comparison = await compare(
+      { ...SUBJECT, bundle },
+      before,
+      after,
+      join(root, "comparison"),
+    );
     expect(comparison).toMatchObject({ subject: SUBJECT.name, before, after });
-    expect(comparison.differences).toEqual([{ where: "hidden" }]);
+    expect(comparison.differences).toEqual([
+      { kind: "look", where: "hidden", before: "", after: "" },
+    ]);
   });
 
   it.runIf(process.platform === "darwin")(
     "the browser opens no file and no other computer",
     async () => {
       const { chromium } = await import("@playwright/test");
-      const playwright = realpathSync(join(import.meta.dirname, "../../node_modules"));
-      const browser = await startBrowser({ playwright, profile: join(root, "profile") });
+      const packages = realpathSync(join(import.meta.dirname, "../../node_modules"));
+      const browser = await startBrowser(packages);
       const server = createServer((_, answer) => answer.end("<p>here</p>"));
       await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
       try {

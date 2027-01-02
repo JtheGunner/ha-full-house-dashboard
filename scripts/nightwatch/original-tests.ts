@@ -1,7 +1,6 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { concernsChecks } from "./tests-in-source.ts";
-import { plainEnvironment, run as runCommand, type Run } from "./command.ts";
+import type { RunJob } from "./confined-run.ts";
 
 /** How the browser tests are set up, apart from what `test` and `expect` mean there. */
 const SETUP = /^(test\/e2e\/(support\/|configuration\.yaml$)|dev\/)/;
@@ -40,29 +39,33 @@ interface Report {
 
 const SECONDS = 20 * 60;
 
-/** Runs the unit tests of a folder. */
-export async function runUnitTests(folder: string, run: Run = runCommand): Promise<UnitTestRun> {
-  const file = join(folder, "node_modules/.night-watch-units.json");
-  rmSync(file, { force: true });
-  const command = ["npx", "vitest", "run", "--reporter=json", `--outputFile=${file}`];
-  const { stderr } = await run(command, {
-    folder,
-    environment: plainEnvironment(),
-    seconds: SECONDS,
-  });
-  if (!existsSync(file)) throw new Error(`The unit tests could not be run: ${stderr.slice(-1000)}`);
-  const { testResults } = JSON.parse(readFileSync(file, "utf8")) as Report;
-  const results: UnitTestRun = new Map();
-  for (const { name, assertionResults } of testResults) {
-    const path = name.slice(name.indexOf(folder) + folder.length + 1);
-    for (const { fullName, status } of assertionResults) {
-      const key = `${path} › ${fullName}`;
-      // Of several with one title the worst counts.
-      if ((results.get(key) ?? "passed") === "passed") results.set(key, status);
-    }
-  }
-  return results;
-}
+/** Runs the unit tests of a copy of a folder. */
+export const runUnitTests = (folder: string, runJob: RunJob): Promise<UnitTestRun> =>
+  runJob(
+    {
+      source: folder,
+      command: ({ output }) => [
+        ...["npx", "vitest", "run", "--reporter=json"],
+        `--outputFile=${join(output, "units.json")}`,
+      ],
+      seconds: SECONDS,
+    },
+    ({ place, read, stderr }) => {
+      const text = read("units.json");
+      if (!text) throw new Error(`The unit tests could not be run: ${stderr.slice(-1000)}`);
+      const { testResults } = JSON.parse(text) as Report;
+      const results: UnitTestRun = new Map();
+      for (const { name, assertionResults } of testResults) {
+        const path = relative(place.work, name);
+        for (const { fullName, status } of assertionResults) {
+          const key = `${path} › ${fullName}`;
+          // Of several with one title the worst counts.
+          if ((results.get(key) ?? "passed") === "passed") results.set(key, status);
+        }
+      }
+      return results;
+    },
+  );
 
 /** Tests that passed and no longer do, because they fail, are skipped or are gone. */
 export function lostTests(before: UnitTestRun, after: UnitTestRun): string[] {

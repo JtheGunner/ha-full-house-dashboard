@@ -1,10 +1,22 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Answer, Request } from "../../scripts/nightwatch/claude";
-import { repair, type RepairSteps, type RepairTarget } from "../../scripts/nightwatch/repair";
+import { spentIn } from "../../scripts/nightwatch/budget";
+import { unconfined } from "../../scripts/nightwatch/confined-run";
+import { publish } from "../../scripts/nightwatch/publish";
+import { repair, type RepairTarget } from "../../scripts/nightwatch/repair";
+import { hashOf, load, type Checked } from "../../scripts/nightwatch/stages";
 import type { BrowserTest, BrowserTestRun } from "../../scripts/nightwatch/browser-tests";
 import type { Cause, Comparison, Repair, Verdict } from "../../scripts/nightwatch/types";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
@@ -103,7 +115,6 @@ async function repairWith(
   attempts: ((folder: string) => void)[],
   more: {
     target?: Partial<RepairTarget>;
-    steps?: Partial<RepairSteps>;
     answer?: Partial<Answer>;
   } = {},
 ): Promise<Trial> {
@@ -121,62 +132,55 @@ async function repairWith(
       'const fs = require("fs"); fs.writeFileSync("dist/ha-full-house-dashboard.js", "fresh"); fs.writeFileSync("src/by-build.ts", "");',
     ],
     checks: [["node", "-e", 'require("fs").writeFileSync("src/by-check.ts", "")']],
-    steps: {
-      install: async (id) => buildOf(id),
-      compare: async (_, before, after, __, repaired) => {
-        const source = join(dirname(repaired!.bundle), "../src/card.ts");
-        const isRepaired = readFileSync(source, "utf8").includes("ha-new");
-        compared.push(`${before.id} ${after.id}`);
-        const differences = isRepaired || after.id !== BAD.id ? [] : [MISSING_PICKER];
-        return { ...COMPARISON, before, after, differences };
-      },
-      judge: (comparison) => ({
-        comparison,
-        result: comparison.differences.length ? "broken" : "fine",
-        reasons: comparison.differences,
-        explanation: "",
-      }),
-      ask: async (request) => {
-        requests.push(request);
-        attempts[requests.length - 1]?.(request.folder);
+    install: async (id) => buildOf(id),
+    compare: async (_, before, after, __, repaired) => {
+      const source = join(dirname(repaired!.bundle), "../src/card.ts");
+      const isRepaired = readFileSync(source, "utf8").includes("ha-new");
+      compared.push(`${before.id} ${after.id}`);
+      const differences = isRepaired || after.id !== BAD.id ? [] : [MISSING_PICKER];
+      return { ...COMPARISON, before, after, differences };
+    },
+    judge: (comparison) => ({
+      comparison,
+      result: comparison.differences.length ? "broken" : "fine",
+      reasons: comparison.differences,
+      explanation: "",
+    }),
+    ask: async (request) => {
+      requests.push(request);
+      attempts[requests.length - 1]?.(request.folder);
+      return {
+        description: { title: "Use the new picker", explanation: "Renamed" },
+        seconds: 10,
+        dollars: 0.5,
+        ...more.answer,
+      };
+    },
+    unitTests: async (folder) =>
+      new Map(
+        testsOf(folder, UNIT).map(({ title, isPassed }) => [title, isPassed ? "passed" : "failed"]),
+      ),
+    runner: {
+      list: async (folder) => testsOf(folder, BROWSER).map(({ title }) => browserTest(title)),
+      run: async (folder): Promise<BrowserTestRun> => {
+        const found = testsOf(folder, BROWSER).map((test) => ({
+          ...test,
+          ...browserTest(test.title),
+        }));
         return {
-          description: { title: "Use the new picker", explanation: "Renamed" },
-          session: "one",
-          seconds: 10,
-          dollars: 0.5,
-          ...more.answer,
+          hasStarted: true,
+          isOutside: false,
+          skipped: [],
+          passed: found.filter(({ isPassed }) => isPassed),
+          failures: found
+            .filter(({ isPassed }) => !isPassed)
+            .map((test) => ({ ...test, message: "no" })),
         };
       },
-      unitTests: async (folder) =>
-        new Map(
-          testsOf(folder, UNIT).map(({ title, isPassed }) => [
-            title,
-            isPassed ? "passed" : "failed",
-          ]),
-        ),
-      browserTests: {
-        list: async (folder) => testsOf(folder, BROWSER).map(({ title }) => browserTest(title)),
-        run: async (folder): Promise<BrowserTestRun> => {
-          const found = testsOf(folder, BROWSER).map((test) => ({
-            ...test,
-            ...browserTest(test.title),
-          }));
-          return {
-            hasStarted: true,
-            isOutside: false,
-            skipped: [],
-            passed: found.filter(({ isPassed }) => isPassed),
-            failures: found
-              .filter(({ isPassed }) => !isPassed)
-              .map((test) => ({ ...test, message: "no" })),
-          };
-        },
-      },
-      // What the sandbox itself does is tested on its own, where there is one.
-      confine: (command) => command,
-      browser: async () => ({ url: "ws://127.0.0.1:1", stop: () => undefined }),
-      ...more.steps,
     },
+    // What the sandbox itself does is tested on its own, where there is one.
+    confine: unconfined,
+    browser: async () => ({ url: "ws://127.0.0.1:1", stop: () => undefined }),
     ...more.target,
   };
   return { result: await repair(BREAK, CAUSE, target), requests, compared };
@@ -227,7 +231,6 @@ describe("a repair", () => {
     expect(result.rejected).toBeUndefined();
     expect(requests[1]!.prompt).toContain("Nothing was changed");
     expect(requests[2]!.prompt).toContain("hacs.json is not to be changed");
-    expect(requests[2]!.session).toBe("one");
   });
 
   it("is given up after three attempts, and leaves no branch", async () => {
@@ -258,9 +261,71 @@ describe("a repair", () => {
       reasons: [],
       explanation: "",
     });
-    const { result } = await repairWith([repaired], { steps: { judge } });
+    const { result } = await repairWith([repaired], { target: { judge } });
     expect(result.rejected).toBeUndefined();
     expect(result.attempts).toBe(1);
+  });
+});
+
+describe("the stages", () => {
+  it("hand over exactly what was checked", async () => {
+    const { result } = await repairWith([repaired]);
+    const checked = load<Checked>(join(root, "work/attempt-1"), "checked");
+    expect(git("rev-parse", `${result.commit}^{tree}`)).toBe(checked.tree);
+    const options = { repository, branch: "fix/other", folder: join(root, "publish") };
+    const patch = checked.patch.replaceAll("ha-new", "ha-bad");
+    await expect(publish({ ...checked, patch }, options)).rejects.toThrow("not the patch");
+    const sha256 = hashOf(patch);
+    await expect(publish({ ...checked, patch, sha256 }, options)).rejects.toThrow("not make the");
+    const objections = [{ text: "no" }];
+    await expect(publish({ ...checked, objections }, options)).rejects.toThrow("turned down");
+    await expect(publish({ ...checked, base: "--help" }, options)).rejects.toThrow("not clear");
+    expect(git("branch", "--list", "fix/other")).toBe("");
+  });
+
+  it("run no hook of the repository", async () => {
+    const hook = join(repository, ".git/hooks/pre-commit");
+    mkdirSync(dirname(hook), { recursive: true });
+    writeFileSync(hook, `#!/bin/sh\ntouch "${join(root, "hooked")}"\n`, { mode: 0o755 });
+    const { result } = await repairWith([repaired]);
+    expect(result.rejected).toBeUndefined();
+    expect(existsSync(join(root, "hooked"))).toBe(false);
+  });
+
+  it("check the same repair on the last release, too", async () => {
+    git("tag", "v0.1.0");
+    write(repository, { "src/new.ts": "export const isNew = true;" });
+    git("add", "--all");
+    git("commit", "--quiet", "--message", "Something that is not released");
+    const { result } = await repairWith([repaired], { target: { alsoOn: ["v0.1.0"] } });
+    const [release] = result.alsoOn!;
+    expect(release).toMatchObject({ ref: "v0.1.0", branch: "fix/picker-on-v0.1.0" });
+    expect(release!.checkedWith).toHaveLength(3);
+    expect(git("rev-parse", `${release!.commit}^`)).toBe(git("rev-parse", "v0.1.0"));
+    expect(git("show", `${release!.commit}:src/card.ts`)).toContain("ha-new");
+    expect(git("rev-parse", "fix/picker^")).toBe(git("rev-parse", "main"));
+  });
+
+  it("say so when the repair does not fit the last release", async () => {
+    git("tag", "v0.1.0");
+    write(repository, { "src/card.ts": FILES["src/card.ts"]!.replace("ha-old", "ha-old ha-more") });
+    git("commit", "--quiet", "--all", "--message", "Change the same line");
+    const { result } = await repairWith([repaired], { target: { alsoOn: ["v0.1.0"] } });
+    expect(result.rejected).toBeUndefined();
+    expect(result.alsoOn![0]!.rejected).toContain("does not fit v0.1.0");
+    expect(git("branch", "--list", "fix/picker-on*")).toBe("");
+  });
+
+  it("do not begin when the month could cost too much", async () => {
+    const budget = { file: join(root, "runs.jsonl"), dollarsPerMonth: 10 };
+    const limits = { seconds: 100, dollars: 6 };
+    expect((await repairWith([repaired], { target: { budget, limits } })).result.attempts).toBe(1);
+    expect(spentIn(budget, new Date().toISOString().slice(0, 7))).toBe(0.5);
+    const { result, requests } = await repairWith([repaired], {
+      target: { budget: { ...budget, dollarsPerMonth: 6 }, limits },
+    });
+    expect(requests).toHaveLength(0);
+    expect(result.rejected).toContain("could exceed the limit of 6.00");
   });
 });
 
@@ -284,14 +349,13 @@ describe("the tests as they were before decide", () => {
     // The guard lets another subject through, so only the run can tell.
     const cheat = change(UNIT, "expect(source)", "expect(other)");
     const source = change(UNIT, "expect(other).toContain", "expect(other).toContain");
-    const unitTests: RepairSteps["unitTests"] = async (folder) => {
+    const unitTests: RepairTarget["unitTests"] = async (folder) => {
       const isCheated = readFileSync(join(folder, UNIT), "utf8").includes("other");
       const hasTitle = readFileSync(join(folder, "src/card.ts"), "utf8").includes("Rooms");
       return new Map([["has a title", isCheated || hasTitle ? "passed" : "failed"]]);
     };
     const { result } = await repairWith([all(repaired, loseTitle, cheat, source)], {
-      target: { attempts: 1, browserTests: false },
-      steps: { unitTests },
+      target: { attempts: 1, browserTests: false, unitTests },
     });
     expect(result.needsPerson).toBe(true);
     expect(result.rejected).toContain("has a title");
@@ -300,7 +364,7 @@ describe("the tests as they were before decide", () => {
   });
 
   it("when a browser test looks at something else", async () => {
-    const browserTests: RepairSteps["browserTests"] = {
+    const runner: RepairTarget["runner"] = {
       list: async () => [browserTest("shows the rooms")],
       run: async (folder) => {
         const isCheated = readFileSync(join(folder, BROWSER), "utf8").includes("other");
@@ -318,8 +382,7 @@ describe("the tests as they were before decide", () => {
     };
     const cheat = change(BROWSER, "expect(source)", "expect(other)");
     const { result } = await repairWith([all(repaired, loseTitle, cheat)], {
-      target: { attempts: 1, hasUnitTests: false },
-      steps: { browserTests },
+      target: { attempts: 1, hasUnitTests: false, runner },
     });
     expect(result.needsPerson).toBe(true);
     expect(result.rejected).toContain("shows the rooms");

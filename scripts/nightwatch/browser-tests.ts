@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { outputOf, plainEnvironment, run as runCommand, type Run } from "./command.ts";
-import { confine, confinedEnvironment, type Confine } from "./sandbox.ts";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { plainEnvironment } from "./command.ts";
+import type { RunJob } from "./confined-run.ts";
+import { BROWSERS, confine, endLeftovers, type Confine } from "./sandbox.ts";
 import type { Build, Difference, Verdict } from "./types.ts";
 
 export interface BrowserTest {
@@ -31,15 +33,16 @@ export interface BrowserTestRun {
 export interface BrowserTestOptions {
   /** Arguments of Playwright that choose some of the tests. All of them when empty. */
   filter?: string[];
-  /** Where pictures and logs go. */
+  /** Where the report, the log of Home Assistant and pictures of failures go. */
   output: string;
-  run?: Run;
+  runJob: RunJob;
 }
 
 /** Words of a failed download or a full disk, in which the build has no part. */
 const OUTSIDE_CAUSES =
   /Unable to install package|Could not resolve host|No space left|ENOTFOUND|ECONNRESET|ETIMEDOUT|error sending request|Failed to fetch/;
 const SECONDS = 45 * 60;
+const LIST_SECONDS = 120;
 
 interface Suite {
   suites?: Suite[];
@@ -101,50 +104,65 @@ export function readReport(report: Report, log = ""): BrowserTestRun {
 }
 
 /** Every browser test of a folder, without running one. */
-export async function listBrowserTests(
+export const listBrowserTests = (
   folder: string,
-  filter: string[] = [],
-  run: Run = runCommand,
-): Promise<BrowserTest[]> {
-  const command = ["npx", "playwright", "test", "--list", "--reporter=json", ...filter];
-  const text = await outputOf(run, command, { folder, environment: plainEnvironment() });
-  const { passed, skipped, failures } = readReport(
-    JSON.parse(text.slice(text.indexOf("{"))) as Report,
+  filter: string[],
+  runJob: RunJob,
+): Promise<BrowserTest[]> =>
+  runJob(
+    {
+      source: folder,
+      command: () => ["npx", "playwright", "test", "--list", "--reporter=json", ...filter],
+      seconds: LIST_SECONDS,
+    },
+    ({ code, stdout, stderr }) => {
+      if (code !== 0) throw new Error(`The browser tests cannot be listed: ${stdout}\n${stderr}`);
+      const report = JSON.parse(stdout.slice(stdout.indexOf("{"))) as Report;
+      const { passed, skipped, failures } = readReport(report);
+      return [...passed, ...skipped, ...failures];
+    },
   );
-  return [...passed, ...skipped, ...failures];
-}
 
-/** Runs the browser tests of a folder with a build. The dashboard has to be built before. */
-export async function runBrowserTests(
+/** Runs the browser tests of a copy of a folder with a build. The dashboard has to be built before. */
+export const runBrowserTests = (
   folder: string,
   build: Build,
-  { filter = [], output, run = runCommand }: BrowserTestOptions,
-): Promise<BrowserTestRun> {
-  mkdirSync(output, { recursive: true });
-  const report = join(output, "report.json");
-  rmSync(report, { force: true });
-  const results = join(output, "results");
-  const how = ["--reporter=json", "--global-timeout=0", `--output=${results}`];
-  const { stderr, isTimedOut } = await run(["npx", "playwright", "test", ...how, ...filter], {
-    folder,
-    seconds: SECONDS,
-    environment: plainEnvironment({
-      HOME_ASSISTANT_ENVIRONMENT: build.environment,
-      HOME_ASSISTANT_VERSION: build.id,
-      PLAYWRIGHT_JSON_OUTPUT_FILE: report,
-    }),
-  });
-  if (isTimedOut || !existsSync(report)) {
-    const problem = isTimedOut ? "The browser tests took too long" : stderr.trim().slice(-1000);
-    const nothing = { passed: [], skipped: [], failures: [] };
-    return { hasStarted: false, problem, isOutside: true, ...nothing };
-  }
-  const log = join(results, "home-assistant.log");
-  return readReport(
-    JSON.parse(readFileSync(report, "utf8")) as Report,
-    existsSync(log) ? readFileSync(log, "utf8") : "",
+  { filter = [], output, runJob }: BrowserTestOptions,
+): Promise<BrowserTestRun> =>
+  runJob(
+    {
+      source: folder,
+      readable: [build.environment],
+      command: (place) => [
+        ...["npx", "playwright", "test", "--reporter=json", "--global-timeout=0"],
+        ...[`--output=${join(place.output, "results")}`, ...filter],
+      ],
+      environment: (place) => ({
+        HOME_ASSISTANT_ENVIRONMENT: build.environment,
+        HOME_ASSISTANT_VERSION: build.id,
+        PLAYWRIGHT_JSON_OUTPUT_FILE: join(place.output, "report.json"),
+      }),
+      seconds: SECONDS,
+    },
+    ({ isTimedOut, stderr, read, take, place }) => {
+      const text = read("report.json");
+      const log = read("results/home-assistant.log") ?? "";
+      mkdirSync(output, { recursive: true });
+      writeFileSync(join(output, "home-assistant.log"), log);
+      if (isTimedOut || !text) {
+        const problem = isTimedOut ? "The browser tests took too long" : stderr.trim().slice(-1000);
+        const nothing = { passed: [], skipped: [], failures: [] };
+        return { hasStarted: false, problem, isOutside: true, ...nothing };
+      }
+      const found = readReport(JSON.parse(text) as Report, log);
+      const failures = found.failures.map(({ picture, ...failure }, index) => {
+        const to = join(output, `failure-${index + 1}.png`);
+        const isTaken = picture && take(resolve(place.work, picture), to);
+        return isTaken ? { ...failure, picture: to } : failure;
+      });
+      return { ...found, failures };
+    },
   );
-}
 
 export const keyOf = ({ project, file, title }: BrowserTest): string =>
   `${file} › ${title} (${project})`;
@@ -248,35 +266,43 @@ export async function judgeBrowserTests(
 
 /**
  * A browser for the tests that Claude runs, for a Mac: its sandbox does not let Chromium start. Only
- * this computer can reach it, and it runs in a sandbox of its own, with a profile that is thrown away.
+ * this computer can reach it, and it runs in a sandbox of its own, in a new folder that is thrown away.
  * On Linux none is needed.
  */
 export async function startBrowser(
-  { playwright, profile }: { playwright: string; profile: string },
+  packages: string,
   confineWith: Confine = confine,
 ): Promise<{ url: string; stop: () => void } | undefined> {
   if (process.platform !== "darwin") return undefined;
-  mkdirSync(profile, { recursive: true });
-  const limits = { writable: [profile], readable: [playwright], home: profile };
-  const server = [join(playwright, ".bin/playwright"), "run-server"];
+  const parent = mkdtempSync(join(realpathSync(tmpdir()), "night-watch-"));
+  const folder = join(parent, "browser");
+  mkdirSync(join(folder, "tmp"), { recursive: true });
+  const server = [join(packages, ".bin/playwright"), "run-server"];
   const where = ["--host", "127.0.0.1", "--port", "0"];
+  const limits = { writable: folder, readable: [packages] };
   const [program, ...args] = confineWith([process.execPath, ...server, ...where], limits);
   const child = spawn(program!, args, {
-    cwd: profile,
-    env: confinedEnvironment(limits),
+    cwd: folder,
+    env: {
+      ...plainEnvironment(),
+      HOME: folder,
+      TMPDIR: join(folder, "tmp"),
+      PLAYWRIGHT_BROWSERS_PATH: BROWSERS,
+    },
     stdio: ["ignore", "pipe", "inherit"],
-    detached: true,
   });
   const stop = (): void => {
     process.off("exit", stop);
-    if (child.exitCode === null) process.kill(-child.pid!, "SIGKILL");
+    child.kill("SIGKILL");
+    endLeftovers(folder);
+    rmSync(parent, { recursive: true, force: true });
   };
   process.once("exit", stop);
-  const url = await new Promise<string>((resolve, reject) => {
+  const url = await new Promise<string>((found, reject) => {
     child.once("error", reject).once("exit", () => reject(new Error("The browser did not start")));
     child.stdout.setEncoding("utf8").on("data", (text: string) => {
-      const [found] = /ws:\/\/\S+/.exec(text) ?? [];
-      if (found) resolve(found);
+      const [address] = /ws:\/\/\S+/.exec(text) ?? [];
+      if (address) found(address);
     });
   });
   return { url, stop };

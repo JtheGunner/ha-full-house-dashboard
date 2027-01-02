@@ -19,6 +19,8 @@ export type Run = (command: string[], options?: CommandOptions) => Promise<Comma
 /** What programs need to work. Everything else, above all tokens, stays with the night watch. */
 const PASSED_ON = /^(PATH|HOME|USER|SHELL|LANG|LC_\w+|TMPDIR|TERM|TZ|CI|PLAYWRIGHT_BROWSERS_PATH)$/;
 const TIME_TO_END_MS = 10_000;
+/** How long the output is read after the program ended, should something it started keep it open. */
+const TIME_TO_READ_MS = 2_000;
 
 /** An environment without secrets, for everything that runs code which somebody else wrote. */
 export function plainEnvironment(more: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
@@ -36,7 +38,8 @@ export const run: Run = ([program, ...args], options = {}) =>
       try {
         process.kill(-child.pid!, signal);
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+        // A Mac says EPERM when all that is left of the group has ended already.
+        if (!["ESRCH", "EPERM"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
       }
     };
     let isTimedOut = false;
@@ -55,6 +58,13 @@ export const run: Run = ([program, ...args], options = {}) =>
     child.stdout.setEncoding("utf8").on("data", (text: string) => (output.stdout += text));
     child.stderr.setEncoding("utf8").on("data", (text: string) => (output.stderr += text));
     child.once("error", reject);
+    child.once("exit", () => {
+      end("SIGKILL");
+      setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+      }, TIME_TO_READ_MS).unref();
+    });
     child.once("close", (code) => {
       clearTimeout(timer);
       clearTimeout(killer);

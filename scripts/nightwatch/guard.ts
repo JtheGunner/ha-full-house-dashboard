@@ -276,8 +276,9 @@ const SUPPRESSIONS: [RegExp, string][] = [
     /console\.(error|warn)\s*=[^=]|\bonerror\s*=[^=]|addEventListener\(\s*["'](error|unhandledrejection)["']/g,
     "catches errors for the whole page",
   ],
+  [/\bfrom\s*["']node:|\brequire\(|\bprocess\./g, "reaches for the computer it runs on"],
   [
-    /navigator\.webdriver|HeadlessChrome|vitest|playwright|\bprocess\.env\b|import\.meta\.env/g,
+    /navigator\.webdriver|HeadlessChrome|vitest|playwright|import\.meta\.env/g,
     "asks whether it is being tested",
   ],
 ];
@@ -421,7 +422,7 @@ function reviewSources(changes: ChangedFile[]): Review {
     }
     for (const [pattern, what] of SUPPRESSIONS) {
       // The setup of the tests is configured by the environment.
-      if (!isSource && pattern.source.includes("process")) continue;
+      if (!isSource && !pattern.source.startsWith("@ts")) continue;
       if (occurrences(after, pattern) > occurrences(before, pattern))
         rejections.push(`${path} ${what}`);
     }

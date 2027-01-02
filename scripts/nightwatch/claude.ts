@@ -14,15 +14,12 @@ export interface Request {
   limits: { seconds: number; dollars: number };
   /** No web at all. Otherwise the source and the documentation of Home Assistant can be read. */
   isSealed?: boolean;
-  /** Goes on with an earlier conversation. */
-  session?: string;
   model?: string;
 }
 
 export interface Answer {
   /** What was done, in the words of Claude: never a proof of anything. */
   description?: { title: string; explanation: string };
-  session?: string;
   seconds: number;
   dollars: number;
   /** Why it ended early. What it changed until then is there nevertheless. */
@@ -88,13 +85,14 @@ function settingsFor({ folder, readable, needed = [] }: Request): object {
 }
 
 export function argumentsFor(request: Request): string[] {
-  const { readable, limits, isSealed = false, session, model } = request;
+  const { readable, limits, isSealed = false, model } = request;
   const web = isSealed ? [] : WEB.map((domain) => `WebFetch(domain:${domain})`);
   const tools = ["Read", "Grep", "Glob", "Edit", "Write"];
   return [
     ...["-p", "--output-format", "json", "--json-schema", JSON.stringify(SCHEMA)],
     // Nothing of the person whose computer this is: no settings, plugins, hooks or servers.
     ...["--safe-mode", "--restricted", "--strict-mcp-config", "--no-chrome"],
+    "--no-session-persistence",
     "--disable-slash-commands",
     ...["--tools", [...tools, "Bash", ...(isSealed ? [] : ["WebFetch"])].join(",")],
     ...["--allowedTools", [...tools, ...COMMANDS.map((one) => `Bash(${one})`), ...web].join(",")],
@@ -104,7 +102,6 @@ export function argumentsFor(request: Request): string[] {
     ...["--settings", JSON.stringify(settingsFor(request))],
     ...readable.flatMap((path) => ["--add-dir", path]),
     ...(model ? ["--model", model] : []),
-    ...(session ? ["--resume", session] : []),
   ];
 }
 
@@ -112,7 +109,6 @@ interface Result {
   is_error?: boolean;
   subtype?: string;
   result?: string;
-  session_id?: string;
   total_cost_usd?: number;
   structured_output?: unknown;
 }
@@ -149,7 +145,6 @@ export async function askClaude(request: Request, run: Run = runCommand): Promis
   });
   const result = readResult(stdout);
   const answer = {
-    session: result?.session_id,
     seconds: Math.round((Date.now() - start) / 1000),
     // Without an answer the costs are not known. The most it can have been counts, never too little.
     dollars: result?.total_cost_usd ?? request.limits.dollars,

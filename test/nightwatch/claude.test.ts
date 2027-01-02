@@ -47,12 +47,10 @@ describe("the answer of Claude", () => {
   it("tells the costs and what was done", async () => {
     const stdout = JSON.stringify({
       total_cost_usd: 0.42,
-      session_id: "one",
       structured_output: { title: "Use the\nnew way", explanation: "Because" },
     });
     expect(await answerTo({ stdout: `A notice\n${stdout}\n` }).answer).toMatchObject({
       dollars: 0.42,
-      session: "one",
       description: { title: "Use the new way", explanation: "Because" },
     });
   });
