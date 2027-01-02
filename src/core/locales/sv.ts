@@ -414,6 +414,8 @@ export const sv: Locale = {
   into_battery: "till batteriet",
   price_now: "Pris nu",
   carbon_of_grid: "CO₂ i elnätet",
+  price_next_hour: "Pris nästa timme",
+  meter_reading: "Mätarställning",
   next_hour_price: "Nästa timme: {price}",
   carbon_per_kwh: "{amount} g per kilowattimme",
   title_electricity: "El",

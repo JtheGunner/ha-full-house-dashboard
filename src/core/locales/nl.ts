@@ -421,6 +421,8 @@ export const nl: Locale = {
   into_battery: "naar de batterij",
   price_now: "Prijs nu",
   carbon_of_grid: "CO₂ van het stroomnet",
+  price_next_hour: "Prijs in het volgende uur",
+  meter_reading: "Meterstand",
   next_hour_price: "Volgend uur: {price}",
   carbon_per_kwh: "{amount} g per kilowattuur",
   title_electricity: "Stroom",

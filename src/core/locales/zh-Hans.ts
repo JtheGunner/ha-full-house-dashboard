@@ -399,6 +399,8 @@ export const zhHans: Locale = {
   into_battery: "充入电池",
   price_now: "当前电价",
   carbon_of_grid: "电网 CO₂",
+  price_next_hour: "下一小时电价",
+  meter_reading: "电表读数",
   next_hour_price: "下一小时 {price}",
   carbon_per_kwh: "每千瓦时 {amount} 克",
   title_electricity: "电力",

@@ -417,6 +417,8 @@ export const de: Locale = {
   into_battery: "in die Batterie",
   price_now: "Preis jetzt",
   carbon_of_grid: "CO₂ im Stromnetz",
+  price_next_hour: "Preis in der nächsten Stunde",
+  meter_reading: "Zählerstand",
   next_hour_price: "Nächste Stunde {price}",
   carbon_per_kwh: "{amount} g pro Kilowattstunde",
   title_electricity: "Strom",

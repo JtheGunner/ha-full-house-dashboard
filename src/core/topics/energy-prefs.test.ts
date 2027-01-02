@@ -135,7 +135,7 @@ describe("the energy preferences", () => {
       const prefs = await read({ ...GRID, power_config }, { ...BATTERY, power_config });
       expect(prefs.gridPower).toEqual(terms);
       expect(prefs.batteryPower).toEqual(terms);
-      expect(prefs.isPowerWhole).toBe(true);
+      expect(prefs.isPowerWhole).toEqual({ grid: true, solar: true, battery: true });
     });
 
     it("is read of each entry in the old format of the grid", async () => {
@@ -179,14 +179,20 @@ describe("the energy preferences", () => {
       expect(gridPower).toEqual([{ id: "sensor.made", sign: 1 }]);
     });
 
-    it("is not whole when one source has none, or there is no source", async () => {
-      const grid = { ...GRID, stat_rate: "sensor.grid" };
-      expect((await read(grid, { ...SOLAR, stat_rate: undefined })).isPowerWhole).toBe(false);
-      forgetEnergyPrefs();
-      expect((await read(grid, SOLAR)).isPowerWhole).toBe(true);
-      forgetEnergyPrefs();
-      expect((await read()).isPowerWhole).toBe(false);
+    it("is not whole for a kind of which one source has none", async () => {
+      const dark = { ...SOLAR, stat_rate: undefined };
+      const prefs = await read({ ...GRID, stat_rate: "sensor.grid" }, SOLAR, dark, BATTERY);
+      expect(prefs.isPowerWhole).toEqual({ grid: true, solar: false, battery: false });
+      expect(prefs.solarPower).toHaveLength(1);
+      expect(prefs.roofs).toBe(2);
     });
+  });
+
+  it("have the charge of the batteries only where each tells it", async () => {
+    const full = { ...BATTERY, stat_soc: "sensor.level" };
+    expect((await read(full)).charge).toEqual(["sensor.level"]);
+    forgetEnergyPrefs();
+    expect((await read(full, { ...BATTERY, stat_soc: undefined })).charge).toEqual([]);
   });
 
   describe("the cost", () => {
@@ -199,6 +205,17 @@ describe("the energy preferences", () => {
         { type: "grid", flow_from: [{ stat_energy_from: "sensor.night_in" }], flow_to: [] },
       );
       expect(cost).toEqual(["tibber:cost_home", "sensor.night_cost"]);
+    });
+
+    it("is missing where one of several tariffs has none", async () => {
+      const night = { stat_energy_from: "sensor.night_in" };
+      const day = { stat_energy_from: "sensor.day_in", stat_cost: "sensor.day_cost" };
+      const back = { stat_energy_to: "sensor.out" };
+      expect((await read({ type: "grid", flow_from: [day], flow_to: [back] })).cost).toEqual([
+        "sensor.day_cost",
+      ]);
+      forgetEnergyPrefs();
+      expect((await read({ type: "grid", flow_from: [day, night], flow_to: [] })).cost).toEqual([]);
     });
 
     it.each([
@@ -241,7 +258,8 @@ describe("the energy preferences", () => {
       solarEnergy: [{ id: "sensor.roof_energy", sign: 1 }],
       batteryEnergy: [{ id: "sensor.battery_out", sign: 1 }],
       cost: [],
-      isPowerWhole: false,
+      isPowerWhole: { grid: false, solar: true, battery: false },
+      roofs: 1,
     });
   });
 

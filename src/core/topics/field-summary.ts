@@ -137,14 +137,16 @@ function projectsText(
 }
 
 interface Watched {
+  /** What `fieldNeeds` reads; the header and the bar are drawn anew with each of its changes. */
   needs: string[];
+  tile: string[];
   page: string[];
 }
 const known = new WeakMap<FieldTile, Watched>();
 
 /**
- * The entities that decide what the tile and the number in the bar say, and those that the page
- * shows. Asked for with every new state, so the answer is kept as long as the devices are the same.
+ * The entities that decide what needs the user, what the tile says and what the page shows. Asked
+ * for with every new state, so the answer is kept as long as the devices are the same.
  */
 export function watchedOfField(tile: FieldTile): Watched {
   const cached = known.get(tile);
@@ -155,13 +157,7 @@ export function watchedOfField(tile: FieldTile): Watched {
     ...new Set(list.flatMap((id) => id ?? [])),
   ];
   const needs = ids([
-    ...(ofEnergy?.tile ?? []),
-    // The list and its popup have nothing else.
-    ...(notes?.flatMap(({ headline, entities, warnings }) => [
-      ...headline,
-      ...entities,
-      ...warnings,
-    ]) ?? []),
+    ...(notes?.flatMap(({ warnings }) => warnings) ?? []),
     ...(development?.projects.flatMap(
       ({ builds, critical, criticalFaults, pulls, faults, active }) => [
         ...builds,
@@ -192,8 +188,14 @@ export function watchedOfField(tile: FieldTile): Watched {
     ...(technology?.others ?? []),
     ...(technology?.services ?? []),
   ]);
-  const page = ids([
+  const tileIds = ids([
     ...needs,
+    ...(ofEnergy?.tile ?? []),
+    // The list and its popup have nothing else.
+    ...(notes?.flatMap(({ headline, entities }) => [...headline, ...entities]) ?? []),
+  ]);
+  const page = ids([
+    ...tileIds,
     ...(ofEnergy?.page ?? []),
     ...(development?.projects ?? []).flatMap(({ commits, solved, open }) => [
       commits?.id,
@@ -210,7 +212,7 @@ export function watchedOfField(tile: FieldTile): Watched {
     ]),
     ...(development?.others ?? []),
   ]);
-  const watched = { needs, page };
+  const watched = { needs, tile: tileIds, page };
   known.set(tile, watched);
   return watched;
 }

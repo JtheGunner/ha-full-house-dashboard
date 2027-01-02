@@ -413,6 +413,8 @@ export const nb: Locale = {
   into_battery: "til batteriet",
   price_now: "Pris nå",
   carbon_of_grid: "CO₂ i strømnettet",
+  price_next_hour: "Pris den neste timen",
+  meter_reading: "Målerstand",
   next_hour_price: "Neste time: {price}",
   carbon_per_kwh: "{amount} g per kilowattime",
   title_electricity: "Strøm",

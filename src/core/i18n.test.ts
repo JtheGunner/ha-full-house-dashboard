@@ -195,6 +195,23 @@ describe("the other languages", () => {
     expect(Object.keys(dictionaries).sort().join(" ")).toBe(promised);
   });
 
+  it("has the case of the devices at which something is measured", () => {
+    const at = (language: string, count: number) => t({ language }, "measured_at", { count });
+    expect([1, 2, 5].map((count) => at("cs", count))).toEqual([
+      "naměřeno na 1 zařízení",
+      "naměřeno na 2 zařízeních",
+      "naměřeno na 5 zařízeních",
+    ]);
+    expect([1, 5].map((count) => at("pl", count))).toEqual([
+      "zmierzono na 1 urządzeniu",
+      "zmierzono na 5 urządzeniach",
+    ]);
+    expect([21, 5].map((count) => at("ru", count))).toEqual([
+      "измерено на 21 устройстве",
+      "измерено на 5 устройствах",
+    ]);
+  });
+
   it("counts in Portuguese as in Portugal unless Brazil is meant", () => {
     const lights = (language: string, count: number): string =>
       t({ language }, "lights_on", { count }).replace(/^\d+ /, "");

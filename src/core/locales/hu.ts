@@ -422,6 +422,8 @@ export const hu: Locale = {
   into_battery: "az akkumulátorba",
   price_now: "Jelenlegi ár",
   carbon_of_grid: "A hálózat CO₂-értéke",
+  price_next_hour: "Ár a következő órában",
+  meter_reading: "Mérőállás",
   next_hour_price: "Következő óra: {price}",
   carbon_per_kwh: "{amount} g kilowattóránként",
   title_electricity: "Áram",

@@ -556,6 +556,8 @@ export const uk: Locale = {
   into_battery: "у батарею",
   price_now: "Ціна зараз",
   carbon_of_grid: "CO₂ в електромережі",
+  price_next_hour: "Ціна на наступну годину",
+  meter_reading: "Показання лічильника",
   next_hour_price: "Наступна година: {price}",
   carbon_per_kwh: "{amount} г на кіловат-годину",
   title_electricity: "Електроенергія",

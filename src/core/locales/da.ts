@@ -409,6 +409,8 @@ export const da: Locale = {
   into_battery: "til batteriet",
   price_now: "Pris nu",
   carbon_of_grid: "CO₂ i elnettet",
+  price_next_hour: "Pris den næste time",
+  meter_reading: "Målerstand",
   next_hour_price: "Næste time: {price}",
   carbon_per_kwh: "{amount} g pr. kilowatt-time",
   title_electricity: "Strøm",

@@ -15,14 +15,18 @@ export interface EnergyPrefs {
   solarPower: Term[];
   /** Positive is taken from the battery. */
   batteryPower: Term[];
+  /** Of every battery, or of none. */
   charge: string[];
   /** Statistics of counters. */
   gridEnergy: Term[];
   solarEnergy: Term[];
   batteryEnergy: Term[];
+  /** Of everything that is taken from the grid, or of nothing. */
   cost: string[];
-  /** Whether every source of a kind has its power; without it, use is not known. */
-  isPowerWhole: boolean;
+  /** Whether every source of a kind has its power, so that their sum is the whole. */
+  isPowerWhole: { grid: boolean; solar: boolean; battery: boolean };
+  /** How many solar systems there are, also those without a sensor. */
+  roofs: number;
 }
 
 type Answer = { is: "none" } | { is: "known"; prefs: EnergyPrefs };
@@ -107,19 +111,33 @@ async function costSensorsOf(hass: HomeAssistant): Promise<Fields | undefined> {
 function prefsOf(sources: Fields[], costSensors: Fields): EnergyPrefs {
   const ofType = (type: string): Fields[] => sources.filter((source) => source.type === type);
   const [grid, solar, battery] = [ofType("grid"), ofType("solar"), ofType("battery")];
-  const used = [...grid, ...solar, ...battery];
   const flows = grid.flatMap(flowsOf);
+  const hasPower = (source: Fields): boolean => powerOf(source).length > 0;
   return {
     gridPower: grid.flatMap(powerOf),
     solarPower: solar.flatMap(powerOf),
     batteryPower: battery.flatMap(powerOf),
-    charge: battery.flatMap(({ stat_soc }) => idsOf(stat_soc)),
+    charge: ofEach(battery, ({ stat_soc }) => idsOf(stat_soc)),
     gridEnergy: flows.flatMap((flow) => termsOf(flow, TOTALS)),
     solarEnergy: solar.flatMap((source) => termsOf(source, { stat_energy_from: 1 })),
     batteryEnergy: battery.flatMap((source) => firstTerms(source, [TOTALS, DIRECTIONS])),
-    cost: flows.flatMap((flow) => costOf(flow, costSensors)),
-    isPowerWhole: used.length > 0 && used.every((source) => powerOf(source).length > 0),
+    cost: ofEach(
+      flows.filter(({ stat_energy_from }) => idsOf(stat_energy_from).length > 0),
+      (flow) => costOf(flow, costSensors),
+    ),
+    isPowerWhole: {
+      grid: grid.every(hasPower),
+      solar: solar.every(hasPower),
+      battery: battery.every(hasPower),
+    },
+    roofs: solar.length,
   };
+}
+
+/** What every source has; nothing where one has none, because a part would pass for the whole. */
+function ofEach(sources: Fields[], idsIn: (source: Fields) => string[]): string[] {
+  const found = sources.map(idsIn);
+  return found.every((ids) => ids.length > 0) ? found.flat() : [];
 }
 
 /** The grid itself, or in the old format each of its tariffs. */

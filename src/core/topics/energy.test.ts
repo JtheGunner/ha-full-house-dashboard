@@ -78,6 +78,7 @@ const itemsIn = (hass: HomeAssistant, topics?: TopicsConfig): EnergyItems =>
 const NONE: PrefsState = { is: "none" };
 const plus = (...ids: string[]): Term[] => ids.map((id) => ({ id, sign: 1 }));
 const minus = (id: string): Term => ({ id, sign: -1 });
+const WHOLE = { grid: true, solar: true, battery: true };
 const known = (prefs: Partial<EnergyPrefs>): PrefsState => ({
   is: "known",
   prefs: {
@@ -89,13 +90,15 @@ const known = (prefs: Partial<EnergyPrefs>): PrefsState => ({
     solarEnergy: [],
     batteryEnergy: [],
     cost: [],
-    isPowerWhole: true,
+    isPowerWhole: WHOLE,
+    roofs: 0,
     ...prefs,
   },
 });
 const SET_UP = {
   gridPower: plus("sensor.meter_grid_power"),
   solarPower: plus("sensor.roof_solar_power"),
+  roofs: 1,
 };
 const WITH_BATTERY = { ...SET_UP, batteryPower: plus("sensor.store_battery_power") };
 
@@ -202,7 +205,9 @@ describe("energy now", () => {
     });
 
     it("where a source of the preferences has no power", () => {
-      const prefs = known({ ...SET_UP, isPowerWhole: false });
+      // Two tariffs can be two entries of one meter, so what is there is still that of the grid.
+      const prefs = known({ ...SET_UP, isPowerWhole: { ...WHOLE, grid: false } });
+      expect(nowOf(home, prefs)?.main).toEqual({ value: "400 W", label: "from the grid" });
       expect(figuresIn(home, prefs)).toEqual({ Solar: "1.8 kW" });
     });
 
@@ -215,6 +220,71 @@ describe("energy now", () => {
     it("where the sensors contradict each other", () => {
       expect(figuresIn(withGrid(-2000), known(SET_UP))).toEqual({ Solar: "1.8 kW" });
     });
+  });
+
+  describe("never shows a part as the whole", () => {
+    const counting = of("barn", [["solar_energy", 90, KWH]]);
+
+    it("where a roof or a battery of the preferences has no power", () => {
+      const charge = ["sensor.store_level", "sensor.other_level"];
+      for (const extra of [{}, { charge }]) {
+        const isPowerWhole = { grid: true, solar: false, battery: false };
+        const prefs = known({ ...WITH_BATTERY, ...extra, isPowerWhole, roofs: 2 });
+        expect(figuresIn(home, prefs)).toEqual({});
+      }
+    });
+
+    it("where a recognised roof only counts", () => {
+      const hass = homeOf([...METER, ...ROOF, ...counting]);
+      expect(itemsIn(hass).solar).toHaveLength(2);
+      expect(figuresIn(hass)).toEqual({});
+    });
+
+    it("where fewer roofs are recognised than the preferences have", () => {
+      const isPowerWhole = { ...WHOLE, solar: false };
+      const { gridPower } = SET_UP;
+      expect(figuresIn(home, known({ gridPower, isPowerWhole, roofs: 2 }))).toEqual({});
+      expect(figuresIn(home, known({ gridPower, isPowerWhole, roofs: 1 }))).toEqual({
+        Solar: "1.8 kW",
+      });
+    });
+  });
+
+  it("counts a sensor once that several sources of a kind name", () => {
+    const twice = (...ids: string[]) => plus(...ids, ...ids);
+    const prefs = known({
+      gridPower: twice("sensor.meter_grid_power"),
+      solarPower: twice("sensor.roof_solar_power"),
+      batteryPower: twice("sensor.store_battery_power"),
+      roofs: 2,
+    });
+    expect(nowOf(home, prefs)).toMatchObject({
+      main: { value: "400 W" },
+      others: [{ value: "2.5 kW" }, { value: "1.8 kW" }, { value: "300 W" }],
+    });
+  });
+
+  it("takes a power of the preferences that is gone as not set up", () => {
+    const gone = known({
+      gridPower: plus("sensor.old_meter"),
+      solarPower: plus("sensor.old_roof"),
+      batteryPower: plus("sensor.old_store"),
+      charge: ["sensor.old_level"],
+      roofs: 1,
+    });
+    expect(nowOf(home, gone)).toEqual({
+      main: { value: "400 W", label: "from the grid" },
+      others: [{ value: "1.8 kW", label: "Solar" }],
+      isMeasured: false,
+    });
+  });
+
+  it.each([
+    [-1850, "0 W"],
+    [-1851, undefined],
+  ])("with %s W of the grid beside 1.8 kW of the sun uses %s", (watts, use) => {
+    // Sensors report in turn, so that a little less than nothing is nothing.
+    expect(figuresIn(withGrid(watts), known(SET_UP)).Use).toBe(use);
   });
 
   it("takes what a solar system needs at night for nothing", () => {
@@ -321,10 +391,10 @@ describe("electricity", () => {
     expect(lines(silent("sensor.co2_carbon_intensity"))[1]!.text).toBe("Not available");
   });
 
-  it("names the service where only the next hour has a price", () => {
+  it("says so where only the next hour has a price", () => {
     const next = of("market", [["next_hour_price", 0.24, PRICE]], { service: true });
     expect(lines(homeOf([...next, ...METER]))).toMatchObject([
-      { name: "market", text: "Next hour 0.24 €/kWh" },
+      { name: "Price in the next hour", text: "0.24 €/kWh" },
     ]);
   });
 
@@ -386,7 +456,7 @@ describe("what uses most", () => {
     expect(short(all)).toEqual([
       "clock: 0 W",
       "Fan: Not available · Kitchen",
-      "Pump: 12.5 kWh · Cellar",
+      "Pump: 12.5 kWh · Meter reading · Cellar",
     ]);
   });
 
@@ -411,6 +481,7 @@ describe("the last seven days", () => {
     solarEnergy: plus(SUN),
     batteryEnergy: [...plus("sensor.store_out"), minus("sensor.store_in")],
     cost: ["shop:cost"],
+    roofs: 1,
   };
   const sums = (byId: Record<string, Record<string, number>>): SumsState => ({
     is: "known",
@@ -477,6 +548,33 @@ describe("the last seven days", () => {
         ],
       });
     }
+  });
+
+  it("is no use where the preferences only count what is given back", () => {
+    const week = weekOf(home, known({ ...COUNTED, gridEnergy: [minus("shop:returned")] }), PAST)!;
+    expect(valuesIn(week)!.slice(5)).toEqual([5, 3]);
+    expect(week.caption).toBe("From the grid, in kilowatt-hours");
+  });
+
+  it("is neither use nor the sun where a roof has no counter", () => {
+    const labels = (week: ReturnType<typeof weekOf>) => week!.figures.map(({ label }) => label);
+    const two = weekOf(home, known({ ...COUNTED, roofs: 2 }), PAST)!;
+    expect(two.caption).toBe("From the grid, in kilowatt-hours");
+    expect(labels(two)).toEqual(["Today", "Cost today"]);
+    const barn = of("barn", [["solar_power", 90, WATT]]);
+    const roofs = homeOf([...METER, ...ROOF, ...barn]);
+    expect(labels(weekOf(roofs, NONE, PAST))).toEqual(["Today"]);
+  });
+
+  it("counts a counter once that several sources name", () => {
+    const prefs = known({
+      gridEnergy: plus(GRID_IN, GRID_IN),
+      solarEnergy: plus(SUN, SUN),
+      roofs: 2,
+    });
+    const week = weekOf(home, prefs, PAST)!;
+    expect(valuesIn(week)!.slice(5)).toEqual([12, 7.25]);
+    expect(week.figures[1]).toEqual({ value: "4.3 kWh", label: "Solar today" });
   });
 
   it("does not call it use where the preferences leave out a roof that the home has", () => {
@@ -606,11 +704,16 @@ describe("the tile of energy", () => {
       line: "Price now",
     });
     expect(summary(GREEN)).toMatchObject({
-      figure: "120 g per kilowatt-hour",
+      figure: "120 g/kWh",
       line: "CO₂ of the grid",
     });
+    const next = of("market", [["next_hour_price", 0.24, PRICE]], { service: true });
+    expect(summary(next)).toMatchObject({
+      figure: "0.24 €/kWh",
+      line: "Price in the next hour",
+    });
     const counter = of("meter", [["grid_import", 5000, KWH]]);
-    expect(summary(counter)).toMatchObject({ figure: "5,000 kWh", line: "meter" });
+    expect(summary(counter)).toMatchObject({ figure: "5,000 kWh", line: "Meter reading · meter" });
   });
 
   it("never needs anybody, so that the bar has no number", () => {
@@ -621,11 +724,13 @@ describe("the tile of energy", () => {
 
   it("is drawn anew for what it says, and the page for everything", () => {
     const hass = homeOf([...METER, ...ROOF, ...PRICES, ...GREEN, ...plug("lamp", 9)]);
-    const { needs, page } = watchedOfField(tileOf(hass));
-    expect(needs).toEqual(["sensor.meter_grid_power", "sensor.roof_solar_power"]);
+    const { needs, tile, page } = watchedOfField(tileOf(hass));
+    // The header and the bar watch these, and would be drawn anew with every change of a power.
+    expect(needs).toEqual([]);
+    expect(tile).toEqual(["sensor.meter_grid_power", "sensor.roof_solar_power"]);
     expect(page).toEqual(
       expect.arrayContaining([
-        ...needs,
+        ...tile,
         "sensor.prices_current_price",
         "sensor.prices_next_hour_price",
         "sensor.co2_carbon_intensity",
@@ -633,9 +738,9 @@ describe("the tile of energy", () => {
       ]),
     );
     const plugs = homeOf([...plug("lamp", 9), ...plug("fan", 9), ...plug("oven", 9)]);
-    expect(watchedOfField(tileOf(plugs)).needs).toHaveLength(3);
+    expect(watchedOfField(tileOf(plugs)).tile).toHaveLength(3);
     const prices = homeOf([...PRICES, ...GREEN]);
-    expect(watchedOfField(tileOf(prices)).needs).toContain("sensor.prices_current_price");
+    expect(watchedOfField(tileOf(prices)).tile).toContain("sensor.prices_current_price");
   });
 
   it("is drawn anew for the sensors of the preferences as well", () => {

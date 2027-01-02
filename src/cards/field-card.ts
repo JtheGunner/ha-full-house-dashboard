@@ -47,7 +47,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
 
   protected override watched(hass: HomeAssistant): string[] {
     const tile = this.tile(hass);
-    return tile ? watchedOfField(tile).needs : [];
+    return tile ? watchedOfField(tile).tile : [];
   }
 
   protected override willUpdate(changed: PropertyValues): void {

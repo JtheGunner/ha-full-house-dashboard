@@ -515,6 +515,10 @@ export const en = {
   // The names of two lines: what electricity costs, and how much CO₂ comes with it.
   price_now: "Price now",
   carbon_of_grid: "CO₂ of the grid",
+  // Where only that price is known, in place of "Price now".
+  price_next_hour: "Price in the next hour",
+  // Beside an energy, such as "5,000 kWh": all that a meter ever counted, not the use of a day.
+  meter_reading: "Meter reading",
   // Behind the price of now, parted by a dot; {price} is such as "0.24 €/kWh".
   next_hour_price: "Next hour {price}",
   // Grams of CO₂; {amount} is a whole number.

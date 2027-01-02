@@ -49,8 +49,8 @@ const MAX_FIGURES = 3;
 const MAX_TOP = 4;
 /** With less, a device only waits. */
 const LEAST_WATTS = 5;
-/** So far below zero a sum can be because of rounding. */
-const ROUNDING = 0.05;
+/** So far below zero a use can be: sensors report in turn, and counters are rounded. */
+const TOLERANCE = { watts: 50, kilowattHours: 0.05 };
 /** In place of a small number that nobody knows. */
 const UNKNOWN = "–";
 
@@ -86,11 +86,21 @@ const figureOf = (
 const prefsIn = (state: PrefsState): EnergyPrefs | undefined =>
   state.is === "known" ? state.prefs : undefined;
 
-/** What the preferences have of a kind, else what was recognised. */
-const termsOf = (chosen: Term[] | undefined, recognised: (string | undefined)[]): Term[] =>
-  chosen && chosen.length > 0
-    ? chosen
-    : recognised.flatMap((id) => (id === undefined ? [] : [{ id, sign: 1 as const }]));
+const termsOf = (ids: (string | undefined)[]): Term[] =>
+  ids.flatMap((id) => (id === undefined ? [] : [{ id, sign: 1 as const }]));
+
+/** Two sources can name the same sensor, such as two tariffs of one meter. */
+const distinct = (terms: Term[] = []): Term[] => [
+  ...new Map(terms.map((term) => [term.id, term])).values(),
+];
+
+/** Without any of its sensors, a kind counts as not set up. If only some are gone, they are silent. */
+const inHome = (hass: HomeAssistant, terms: Term[] | undefined): Term[] =>
+  terms?.some(({ id }) => hass.states[id]) ? distinct(terms) : [];
+
+/** What was recognised of the roofs, if it is all: each has it, and there are not fewer than set up. */
+const ofEveryRoof = (ids: (string | undefined)[], prefs: EnergyPrefs | undefined): Term[] =>
+  ids.every((id) => id !== undefined) && ids.length >= (prefs?.roofs ?? 0) ? termsOf(ids) : [];
 
 /** The sum with the signs, or nothing where there is no part or one of them is not known. */
 function sumOf(terms: Term[], valueOf: (id: string) => number | undefined): number | undefined {
@@ -104,8 +114,8 @@ function sumOf(terms: Term[], valueOf: (id: string) => number | undefined): numb
 }
 
 /** Nobody uses less than nothing: then the values do not fit together. */
-const useOf = (sum: number | undefined): number | undefined =>
-  sum === undefined || sum < -ROUNDING ? undefined : Math.max(0, sum);
+const useOf = (sum: number | undefined, tolerance: number): number | undefined =>
+  sum === undefined || sum < -tolerance ? undefined : Math.max(0, sum);
 
 /** The sun only gives; what its inverter needs at night is part of the use. */
 const solarPower = (hass: HomeAssistant, terms: Term[]): number | undefined =>
@@ -114,44 +124,64 @@ const solarPower = (hass: HomeAssistant, terms: Term[]): number | undefined =>
     return watts === undefined ? undefined : Math.max(0, watts);
   });
 
-const gridPowers = ({ grid }: EnergyItems, prefs: PrefsState): Term[] =>
-  termsOf(prefsIn(prefs)?.gridPower, [grid.power]);
+/** What the preferences have of a kind wins, else what was recognised stands in. */
+function gridPowers(hass: HomeAssistant, { grid }: EnergyItems, state: PrefsState): Term[] {
+  const chosen = inHome(hass, prefsIn(state)?.gridPower);
+  return chosen.length > 0 ? chosen : termsOf([grid.power]);
+}
 
-const solarPowers = ({ solar }: EnergyItems, prefs: PrefsState): Term[] =>
-  termsOf(
-    prefsIn(prefs)?.solarPower,
+/** None where one of several roofs does not tell it. */
+function solarPowers(hass: HomeAssistant, { solar }: EnergyItems, state: PrefsState): Term[] {
+  const prefs = prefsIn(state);
+  const chosen = inHome(hass, prefs?.solarPower);
+  if (chosen.length > 0) return prefs?.isPowerWhole.solar ? chosen : [];
+  return ofEveryRoof(
     solar.map(({ power }) => power),
+    prefs,
   );
+}
 
-const solarCounters = ({ solar }: EnergyItems, prefs: PrefsState): Term[] =>
-  termsOf(
-    prefsIn(prefs)?.solarEnergy,
+/** The same for the counters, which need no entity. */
+function solarCounters({ solar }: EnergyItems, state: PrefsState): Term[] {
+  const prefs = prefsIn(state);
+  if (prefs && prefs.solarEnergy.length > 0)
+    return prefs.solarEnergy.length === prefs.roofs ? distinct(prefs.solarEnergy) : [];
+  return ofEveryRoof(
     solar.map(({ energy }) => energy),
+    prefs,
   );
+}
+
+const leaveOutSun = ({ roofs }: EnergyPrefs, { solar }: EnergyItems): boolean =>
+  roofs === 0 && solar.length > 0;
 
 /** The use needs every source, and only the preferences can name them all. */
 function powerOfUse(
   hass: HomeAssistant,
-  { solar }: EnergyItems,
+  items: EnergyItems,
   state: PrefsState,
 ): number | undefined {
   const prefs = prefsIn(state);
-  if (!prefs?.isPowerWhole || prefs.gridPower.length === 0) return undefined;
-  const hasUnknownRoof = solar.length > 0 && prefs.solarPower.length === 0;
-  if (hasUnknownRoof) return undefined;
-  const { gridPower, batteryPower } = prefs;
-  const sun = prefs.solarPower.length > 0 ? solarPower(hass, prefs.solarPower) : 0;
-  const others = sumOf([...gridPower, ...batteryPower], (id) => powerOf(hass, id));
-  return useOf(sun === undefined || others === undefined ? undefined : others + sun);
+  if (!prefs || prefs.gridPower.length === 0 || leaveOutSun(prefs, items)) return undefined;
+  const { grid, solar, battery } = prefs.isPowerWhole;
+  if (!grid || !solar || !battery) return undefined;
+  const sun = prefs.roofs > 0 ? solarPower(hass, distinct(prefs.solarPower)) : 0;
+  const others = sumOf([...distinct(prefs.gridPower), ...distinct(prefs.batteryPower)], (id) =>
+    powerOf(hass, id),
+  );
+  const sum = sun === undefined || others === undefined ? undefined : others + sun;
+  return useOf(sum, TOLERANCE.watts);
 }
 
 /** How full it is says more than what it gives, but several are of different size. */
 function batteryFigures(hass: HomeAssistant, state: PrefsState): Figure[] {
-  const { charge = [], batteryPower = [] } = prefsIn(state) ?? {};
-  const level = charge.length === 1 ? reportedNumber(hass, charge[0]) : undefined;
+  const prefs = prefsIn(state);
+  const charge = inHome(hass, termsOf(prefs?.charge ?? []));
+  const powers = prefs?.isPowerWhole.battery ? inHome(hass, prefs.batteryPower) : [];
+  const level = charge.length === 1 ? reportedNumber(hass, charge[0]!.id) : undefined;
   if (level !== undefined)
     return [{ value: formatPercent(hass, level), label: t(hass, "battery") }];
-  const watts = sumOf(batteryPower, (id) => powerOf(hass, id));
+  const watts = sumOf(powers, (id) => powerOf(hass, id));
   if (watts !== undefined)
     return [
       {
@@ -159,7 +189,7 @@ function batteryFigures(hass: HomeAssistant, state: PrefsState): Figure[] {
         label: t(hass, Math.round(watts) < 0 ? "into_battery" : "from_battery"),
       },
     ];
-  const isSilent = charge.length === 1 || batteryPower.length > 0;
+  const isSilent = charge.length === 1 || powers.length > 0;
   return isSilent ? [{ value: UNKNOWN, label: t(hass, "battery") }] : [];
 }
 
@@ -197,8 +227,8 @@ export function energyNow(
   prefs: PrefsState,
   past?: Past,
 ): EnergyNow | undefined {
-  const grid = gridPowers(items, prefs);
-  const sun = solarPowers(items, prefs);
+  const grid = gridPowers(hass, items, prefs);
+  const sun = solarPowers(hass, items, prefs);
   const solar =
     sun.length > 0 ? [figureOf(hass, solarPower(hass, sun), t(hass, "solar"), powerText)] : [];
   const battery = batteryFigures(hass, prefs);
@@ -244,10 +274,9 @@ function priceLines(hass: HomeAssistant, { price, nextPrice }: EnergyItems): Fie
   const entity = price ?? nextPrice;
   if (entity === undefined) return [];
   const isNextKnown = nextPrice !== undefined && reportedState(hass, nextPrice) !== undefined;
-  const isNextTold = isNextKnown || price === undefined;
   const text = [
-    ...(price === undefined ? [] : [stateText(hass, hass.states[price])]),
-    ...(nextPrice !== undefined && isNextTold
+    stateText(hass, hass.states[entity]),
+    ...(price !== undefined && isNextKnown
       ? [t(hass, "next_hour_price", { price: stateText(hass, hass.states[nextPrice]) })]
       : []),
   ];
@@ -257,7 +286,7 @@ function priceLines(hass: HomeAssistant, { price, nextPrice }: EnergyItems): Fie
   return [
     {
       entity,
-      name: price === undefined ? nameOfDevice(hass, entity) : t(hass, "price_now"),
+      name: t(hass, price === undefined ? "price_next_hour" : "price_now"),
       text: text.join(" · "),
       icon: "mdi:tag-outline",
       opens: [...new Set([entity, ...(isOfSame ? [nextPrice] : [])])],
@@ -265,9 +294,12 @@ function priceLines(hass: HomeAssistant, { price, nextPrice }: EnergyItems): Fie
   ];
 }
 
+const gramsOf = (hass: HomeAssistant, id: string): number | undefined =>
+  numberIn(hass, id, { "gCO2eq/kWh": 1 });
+
 function carbonLines(hass: HomeAssistant, { carbon }: EnergyItems): FieldLine[] {
   if (carbon === undefined) return [];
-  const grams = numberIn(hass, carbon, { "gCO2eq/kWh": 1 });
+  const grams = gramsOf(hass, carbon);
   return [
     {
       entity: carbon,
@@ -315,7 +347,8 @@ function consumerLine(
     watts !== undefined
       ? powerText(hass, watts)
       : counted !== undefined
-        ? energyText(hass, counted)
+        ? // All that it ever counted, which is not its use of today.
+          `${energyText(hass, counted)} · ${t(hass, "meter_reading")}`
         : t(hass, "unavailable");
   const room = roomName(hass, config, thing.areaId);
   return {
@@ -339,22 +372,22 @@ interface Bars {
  * Only the preferences know every source of a home, and only with all of them it is the use. Else
  * it is what came from the grid, without what was given back.
  */
-function barsOf({ grid, solar, consumers }: EnergyItems, state: PrefsState): Bars {
-  const { gridEnergy = [], solarEnergy = [], batteryEnergy = [] } = prefsIn(state) ?? {};
-  const hasUnknownRoof = solar.length > 0 && solarEnergy.length === 0;
-  if (gridEnergy.length > 0 && !hasUnknownRoof)
+function barsOf(items: EnergyItems, state: PrefsState): Bars {
+  const { grid, consumers } = items;
+  const prefs = prefsIn(state);
+  const chosen = distinct(prefs?.gridEnergy);
+  const imported = chosen.filter(({ sign }) => sign > 0);
+  const isWhole = prefs && prefs.solarEnergy.length === prefs.roofs && !leaveOutSun(prefs, items);
+  if (imported.length > 0 && isWhole)
     return {
-      terms: [...gridEnergy, ...solarEnergy, ...batteryEnergy],
+      terms: [...chosen, ...distinct(prefs.solarEnergy), ...distinct(prefs.batteryEnergy)],
       caption: "week_use",
       is: "use",
     };
-  const taken = termsOf(
-    gridEnergy.filter(({ sign }) => sign > 0),
-    [grid.energy],
-  );
+  const taken = imported.length > 0 ? imported : termsOf([grid.energy]);
   if (taken.length > 0) return { terms: taken, caption: "week_from_grid", is: "grid" };
   const counters = consumers.map(({ energy }) => energy);
-  return { terms: termsOf(undefined, counters), caption: "week_measured", is: "measured" };
+  return { terms: termsOf(counters), caption: "week_measured", is: "measured" };
 }
 
 /** The counters whose past the page needs; none where it would have no bars. */
@@ -378,7 +411,7 @@ export function energyWeek(
   const sumOn = (day: string, of: Term[]): number | undefined =>
     sumOf(of, (id) => (sums.is === "known" ? sums.sums.get(id)?.get(day) : undefined));
   const valueOn = (day: string): number | undefined => {
-    if (is === "use") return useOf(sumOn(day, terms));
+    if (is === "use") return useOf(sumOn(day, terms), TOLERANCE.kilowattHours);
     if (is === "grid") return sumOn(day, terms);
     // A device that was added later, or was off, does not take the day from the others.
     return sumOn(
@@ -399,7 +432,7 @@ export function energyWeek(
     write: (hass: HomeAssistant, value: number) => string,
   ): Figure[] => (value === undefined ? [] : [figureOf(hass, value, t(hass, label), write)]);
   const isMeasured = is === "measured";
-  const cost = (prefsIn(prefs)?.cost ?? []).map((id) => ({ id, sign: 1 as const }));
+  const cost = distinct(termsOf(prefsIn(prefs)?.cost ?? []));
   return {
     days,
     caption: t(hass, caption),
@@ -427,8 +460,8 @@ export function energySummary(
 ): { figure: string; line: string } {
   const now = energyNow(hass, items, prefs);
   if (!now) return summaryWithoutPower(hass, items);
-  const solar = solarPower(hass, solarPowers(items, prefs));
-  const isBesideSun = now.isMeasured || gridPowers(items, prefs).length > 0;
+  const solar = solarPower(hass, solarPowers(hass, items, prefs));
+  const isBesideSun = now.isMeasured || gridPowers(hass, items, prefs).length > 0;
   return {
     figure: now.main.value,
     line: [
@@ -440,24 +473,34 @@ export function energySummary(
   };
 }
 
-/** The price of now, else the carbon, else what the first counter says and whose it is. */
+/** The price, else the carbon, else the reading of the first meter and whose it is. */
 function summaryWithoutPower(
   hass: HomeAssistant,
   items: EnergyItems,
 ): { figure: string; line: string } {
-  const { price } = items;
+  const price = items.price ?? items.nextPrice;
   if (price !== undefined)
-    return { figure: stateText(hass, hass.states[price]), line: t(hass, "price_now") };
-  const [line] = electricityLines(hass, items);
-  if (line) return { figure: line.text, line: line.name };
+    return {
+      figure: stateText(hass, hass.states[price]),
+      line: t(hass, items.price === undefined ? "price_next_hour" : "price_now"),
+    };
+  const { carbon } = items;
+  if (carbon !== undefined) {
+    const grams = gramsOf(hass, carbon);
+    const figure =
+      grams === undefined
+        ? stateText(hass, hass.states[carbon])
+        : `${formatNumber(hass, grams)} g/kWh`;
+    return { figure, line: t(hass, "carbon_of_grid") };
+  }
   const [counter] = countersOf(items);
   if (counter === undefined)
     return { figure: t(hass, "quiet"), line: t(hass, "nothing_needs_you") };
   const counted = numberIn(hass, counter, KILOWATT_HOURS);
-  return {
-    figure: counted === undefined ? t(hass, "unavailable") : energyText(hass, counted),
-    line: nameOfDevice(hass, counter),
-  };
+  const name = nameOfDevice(hass, counter);
+  return counted === undefined
+    ? { figure: t(hass, "unavailable"), line: name }
+    : { figure: energyText(hass, counted), line: `${t(hass, "meter_reading")} · ${name}` };
 }
 
 const countersOf = ({ grid, solar, consumers }: EnergyItems): string[] =>
