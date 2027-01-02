@@ -42,7 +42,16 @@ async def _set_up_energy(hass):
         return
     manager = await async_get_manager(hass)
     if manager.data is None:
-        await manager.async_update({"energy_sources": ENERGY_SOURCES})
+        await manager.async_update(_as_stored(ENERGY_SOURCES))
+
+
+def _as_stored(sources):
+    """As this version of Home Assistant keeps them: since 2027.1 under another name, by resource and type."""
+    try:
+        from homeassistant.components.energy.data import source_from_legacy
+    except ImportError:
+        return {"energy_sources": sources}
+    return {"sources": [source_from_legacy(source) for source in sources]}
 
 
 def _import_counters(hass, recorder):

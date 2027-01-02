@@ -23,6 +23,8 @@ const SOURCES = [
     stat_energy_to: "sensor.grid_export",
     stat_cost: `${SUPPLIER}:cost`,
     stat_rate: "sensor.grid_power",
+    // Home Assistant asks for it before 2026.12, and drops it since.
+    cost_adjustment_day: 0,
   },
   { type: "solar", stat_energy_from: "sensor.roof_energy", stat_rate: "sensor.roof_power" },
 ];
