@@ -49,7 +49,13 @@ const WATCHED: [string, string[]][] = [
 ];
 const MEANING = new Map(WATCHED.flatMap(([what, names]) => names.map((name) => [name, what])));
 /** Usual names of a property, which say something only when they stand alone. */
-const ONLY_ALONE = new Set(["top", "parent", "self", "frames", "open", "Image", "process"]);
+const ONLY_ALONE = new Set([
+  ...["top", "parent", "self", "frames", "opener", "open", "Image", "process"],
+]);
+/** Also usual words of a text. */
+const NO_TEXT = new Set([...ONLY_ALONE, "Date"]);
+/** What is in use everywhere here, and was looked at. */
+const KNOWN_PACKAGE = /^(lit|lit\/[\w/.-]+|vitest|@playwright\/test)$/;
 /** What can be asked for by a name that is only known when it runs. */
 const ROOTS = new Set(["hass", "document", "navigator", "history"]);
 const LOADING = new Set(["src", "href", "action", "formAction", "data"]);
@@ -119,24 +125,47 @@ function meaningOf(node: ts.Node, declared: Set<string>): string | undefined {
   }
   if (!isText(node)) return undefined;
   const isModule = ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent);
-  if (isModule) return node.text.startsWith(".") ? undefined : "uses another package";
+  if (isModule)
+    return /^\.{1,2}\//.test(node.text) || KNOWN_PACKAGE.test(node.text)
+      ? undefined
+      : "uses another package";
   if (ADDRESS.test(node.text) || LOADING_TAG.test(node.text)) return "may send or load something";
-  return MEANING.get(node.text);
+  return NO_TEXT.has(node.text) ? undefined : MEANING.get(node.text);
 }
 
-/** The whole expression around a name, so that it also counts when something else in it changed. */
-function around(node: ts.Node): ts.Node {
+/** What decides whether and how often the body of a statement runs; nothing for any other statement. */
+function headOf(node: ts.Node): (ts.Node | undefined)[] | undefined {
+  if (ts.isIfStatement(node) || ts.isWhileStatement(node) || ts.isDoStatement(node))
+    return [node.expression];
+  if (ts.isForStatement(node)) return [node.initializer, node.condition, node.incrementor];
+  if (ts.isForInStatement(node) || ts.isForOfStatement(node))
+    return [node.initializer, node.expression];
+  if (ts.isSwitchStatement(node))
+    return [
+      node.expression,
+      ...node.caseBlock.clauses.map((one) => (ts.isCaseClause(one) ? one.expression : undefined)),
+    ];
+  // Without a block the body is one expression with the rest, and is read together with it.
+  const isWithBlock = ts.isFunctionLike(node) && "body" in node && node.body;
+  return isWithBlock && ts.isBlock(node.body as ts.Node) ? [...node.parameters] : undefined;
+}
+
+/**
+ * All that belongs to a name: the statement it is in, or the whole head of an `if`, a loop, a `switch`
+ * or a function. So it also counts when something else in there changed, such as the number that a time
+ * is compared with.
+ */
+function around(node: ts.Node): string {
   let whole = node;
-  while (
-    !ts.isSourceFile(whole.parent) &&
-    !ts.isBlock(whole.parent) &&
-    !ts.isStatement(whole) &&
-    !ts.isFunctionLike(whole.parent) &&
-    !ts.isClassElement(whole)
-  )
+  while (!ts.isSourceFile(whole.parent)) {
+    const isPart = ts.isStatement(whole) || ts.isClassElement(whole);
+    if (isPart || ts.isBlock(whole.parent)) break;
+    const outer = ts.isCaseClause(whole.parent) ? whole.parent.parent.parent : whole.parent;
+    const head = headOf(outer);
+    if (head) return head.map((one) => one?.getText() ?? "").join("; ");
     whole = whole.parent;
-  // What a condition or a loop holds besides is looked at on its own.
-  return ts.isIfStatement(whole) || ts.isIterationStatement(whole, false) ? node.parent : whole;
+  }
+  return whole.getText();
 }
 
 function placesIn(path: string, source: string): (Place & { key: string })[] {
@@ -146,7 +175,7 @@ function placesIn(path: string, source: string): (Place & { key: string })[] {
   const visit = (node: ts.Node): void => {
     const what = meaningOf(node, declared);
     if (what) {
-      const key = around(node).getText().replace(/\s+/g, " ");
+      const key = around(node).replace(/\s+/g, " ");
       const line = file.getLineAndCharacterOfPosition(node.getStart()).line + 1;
       places.push({ line, what, key, code: key.slice(0, SHOWN) });
     }

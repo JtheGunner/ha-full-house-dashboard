@@ -360,7 +360,7 @@ describe("a repair is let through when it", () => {
       rejections: [],
       flags: [
         expect.stringContaining("setup of the tests"),
-        `${path}:3 reaches for the computer it runs on: store(process.env.PORT)`,
+        `${path}:3 reaches for the computer it runs on: export const write = () => store(process.env.PORT);`,
       ],
     });
     const slower = before.replace("180_000", "600_000");
@@ -417,6 +417,54 @@ export function open(hass) {
 
   it("such as what was there and now does something else", () => {
     expect(flagsFor(SOURCE, 'getItem("shown")', "getItem(name)")).toContain(`${SOURCE}:3`);
+  });
+
+  it.each([
+    ["an if", "if (Date.now() > 1) go();"],
+    ["an else if", "if (a) go(); else if (b && Date.now() > 1) go();"],
+    ["a while", "while (Date.now() > 1) go();"],
+    ["a do", "do { go(); } while (Date.now() > 1);"],
+    ["the condition of a for", "for (let i = 0; Date.now() > 1; i += 2) { go(); }"],
+    ["another part of a for", "for (let i = Date.now(); i > 1; i += 2) { go(); }"],
+    ["a for of", "for (const one of read(Date.now(), 1)) { go(); }"],
+    ["a for in", "for (const one in read(Date.now(), 1)) { go(); }"],
+    ["a switch", "switch (Date.now() > 1) { case true: go(); }"],
+    ["a case of a switch", "switch (new Date().getMonth()) { case 1: go(); }"],
+    ["the same in a case", "switch (true) { case Date.now() > 1: go(); }"],
+    ["a condition in an expression", "const a = Date.now() > 1 ? go() : stay();"],
+    ["a chain", "Date.now() > 1 && go();"],
+    ["a longer chain", "ready && (Date.now() > 1 || other) && go();"],
+    ["an arrow function", "const late = () => Date.now() > 1;"],
+    ["a default of an arrow function", "const late = (now = Date.now()) => now > 1;"],
+    ["a default next to it", "function late(now = Date.now(), limit = 1) { return go(); }"],
+    ["a default of a method", "class A { late(now = Date.now(), limit = 1) { go(); } }"],
+    ["a field of a class", "class A { isLate = Date.now() > 1; }"],
+    ["a static field of a class", "class A { static isLate = Date.now() > 1; }"],
+    ["a value that is returned", "return Date.now() > 1;"],
+    ["an arrow function in a call", "list.filter((one) => one.at < Date.now() - 1);"],
+  ])("such as only another number in %s", (_, code) => {
+    const old = `${before}\nexport function later() {\n  ${code}\n}`;
+    const { flags } = guard([change(SOURCE, old, old.replace(/\b1\b/, "2"))]);
+    expect(flags.join("\n")).toContain(`${SOURCE}:7`);
+  });
+
+  it("but not what every file here does", () => {
+    const code = [
+      'import { html } from "lit";',
+      'import { repeat } from "lit/directives/repeat.js";',
+      'export const texts = { day: "Date" };',
+      "export const shown = html`${this.opener(1)}`;",
+    ];
+    const { flags } = guard([change(SOURCE, before, [...code, before].join("\n"))]);
+    expect(flags).toEqual(["No test was added for the change"]);
+    const raw = `import { unsafeHTML } from "lit/directives/unsafe-html.js";\n${before}`;
+    expect(guard([change(SOURCE, before, raw)]).flags.join()).toContain("unsafeHTML");
+  });
+
+  it("but not what only stands in the body of such a place", () => {
+    const old = `${before}\nexport function later() {\n  if (Date.now() > 1) { go(1); }\n}`;
+    const { flags } = guard([change(SOURCE, old, old.replace("go(1)", "go(2)"))]);
+    expect(flags).toEqual(["No test was added for the change"]);
   });
 
   it("such as the computer it runs on, in a test", () => {
