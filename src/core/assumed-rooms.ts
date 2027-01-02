@@ -5,7 +5,7 @@
 import { answerOf, isRefusal, messageOf, Refusal } from "./answer";
 import { entityIdSet, type EntityItem, type FullHouseConfig } from "./config";
 import { t } from "./i18n";
-import { senseOf } from "./relations/senses";
+import { kindOfClass } from "./relations/senses";
 import type { Relation } from "./relations/types";
 import { changeSettings } from "./settings-edit";
 import { domainOf } from "./state";
@@ -82,13 +82,13 @@ export function assumedRooms(
   return [...rooms.values()].filter((room) => room !== undefined);
 }
 
-/** Motion and presence apart: a sensor often tells both of one place. */
+/**
+ * Everything that the past can place counts, each kind apart: a sensor often tells motion, presence
+ * and brightness of one place.
+ */
 function partOf(hass: HomeAssistant, entityId: string): string | undefined {
-  const domain = domainOf(entityId);
-  if (domain === "light" || domain === "switch") return "switched";
-  if (domain !== "binary_sensor") return undefined;
-  const kind = senseOf(hass.states[entityId]?.attributes.device_class);
-  return kind === "contact" ? undefined : kind;
+  const kind = kindOfClass(domainOf(entityId), hass.states[entityId]?.attributes.device_class);
+  return kind === "light" || kind === "switch" ? "switched" : kind;
 }
 
 /**

@@ -403,7 +403,7 @@ A device without a room in Home Assistant can still show where it is: a sensor t
 - **Enter in Home Assistant** writes the area into the device registry of Home Assistant, so that it counts everywhere, also outside this dashboard. The dashboard remembers the area under `assumed_rooms`.
 - **Not there** makes the dashboard assume no room for the device, and stores `false`.
 
-A device with several parts that can be in different rooms is not shown in a room by itself, but only asked about: one with several lights or switches, such as a relay with two channels, or with several motion or several presence detectors, such as an alarm panel.
+A device with several parts that can be in different rooms is not shown in a room by itself, but only asked about: one with several lights or switches, such as a relay with two channels, or with several sensors of one kind (motion, presence, contact, light or power), such as an alarm panel with its detectors.
 
 To take an accepted room back, press **Not there** on its line. It stays under **Room assumed** while Home Assistant has exactly that area for the device, and this removes the area from the registry again. An area that somebody has set to another one is never touched. A refused room is under **Left out**, where you can enter it after all. Once the dashboard no longer has a reason for the room, the line offers **Ask again**, which forgets the refusal. A refused machine behind a plug is brought back in the same way.
 

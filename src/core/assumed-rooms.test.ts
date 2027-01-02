@@ -98,6 +98,26 @@ describe("the room of a device that has none", () => {
     expect(areasWith("door")).toEqual({ panel: "hall" });
   });
 
+  it.each([
+    ["contacts of an alarm panel", "binary_sensor", ["door", "window"]],
+    ["light sensors", "sensor", ["illuminance", "illuminance"]],
+    ["power meters", "sensor", ["power", "power"]],
+  ])("is only asked about for a device with several %s", (_, domain, classes) => {
+    const part = (device_class: string, index: number): FixtureEntity => ({
+      id: `${domain}.part_${index}`,
+      device: "panel",
+      attributes: { device_class },
+    });
+    const motion = { ...entity("binary_sensor.seen", "panel") };
+    const areasWith = (parts: string[]): object => {
+      const relation = together(motion.id, "binary_sensor.hall");
+      const hass = home(motion, ...parts.map(part));
+      return areasAmong(assumedRooms(hass, [relation]), CONFIG);
+    };
+    expect(areasWith(classes)).toEqual({});
+    expect(areasWith(classes.slice(1))).toEqual({ panel: "hall" });
+  });
+
   it("is only asked about when it is not sure enough, until something surer says the same", () => {
     const unsure = { ...IN_HALL };
     delete unsure.isSure;

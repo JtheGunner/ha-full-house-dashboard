@@ -23,6 +23,9 @@ import { isWithheld } from "./private";
 export interface RoomSubject {
   deviceId: string;
   areaId?: string;
+  /** As in `AssumedRoom`. */
+  besideId?: string;
+  isQuestion?: true;
 }
 
 type RoomContext = Pick<Context, "hass" | "config" | "discovery">;
@@ -42,12 +45,19 @@ export function roomLines(context: RoomContext): FoundLine[] {
   ];
 }
 
+const reasonText = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  { areaId, besideId, isQuestion }: AssumedRoom,
+): string =>
+  t(hass, isQuestion ? "found_room_maybe" : "found_room_reason", {
+    room: roomName(hass, config, areaId) ?? "",
+    device: nameOfDevice(hass, besideId),
+  });
+
 function assumedLine({ hass, config }: RoomContext, room: AssumedRoom): FoundLine {
   const isLeft = isRefused(config, room.deviceId);
-  const reason = t(hass, room.isQuestion ? "found_room_maybe" : "found_room_reason", {
-    room: roomName(hass, config, room.areaId) ?? "",
-    device: nameOfDevice(hass, room.besideId),
-  });
+  const reason = reasonText(hass, config, room);
   return {
     ...roomLine(hass, room, room.entityId),
     group: isLeft ? "left_out" : "rooms",
@@ -149,14 +159,18 @@ export function roomChoicesOf({ deviceId, areaId }: RoomSubject, state: LineStat
 export function roomText(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { areaId }: RoomSubject,
+  subject: RoomSubject,
   { is }: LineState,
   isFile = false,
 ): string {
   if (is === "settled") return t(hass, "found_settled");
   if (is === "left_out") return t(hass, "found_room_refused");
+  const { areaId, besideId, isQuestion } = subject;
   if (!areaId) return t(hass, "found_asks_again");
   const room = roomName(hass, config, areaId) ?? "";
+  // Nothing is assumed of a room in question, also while Home Assistant does not show it yet.
+  if (is !== "accepted" && isQuestion && besideId)
+    return t(hass, "found_room_maybe", { room, device: nameOfDevice(hass, besideId) });
   if (is !== "accepted") return t(hass, "found_room_assumed", { room });
   return t(hass, isFile ? "found_room_stored_file" : "found_room_stored", { room });
 }

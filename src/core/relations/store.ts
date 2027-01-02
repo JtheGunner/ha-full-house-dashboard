@@ -7,7 +7,8 @@ import { isRecord } from "../config";
 import type { HomeAssistant } from "../types";
 import { calculate } from "./calculate";
 import { Pace } from "./pace";
-import { addRow, isWorthReading, isMeasured, type IsPrivate, relevantEntities } from "./recording";
+import { addRow, isWorthReading, type IsPrivate, relevantEntities } from "./recording";
+import { isMeasured } from "./senses";
 import { thinned } from "./power";
 import {
   dropFound,

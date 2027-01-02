@@ -5,17 +5,8 @@ import { meaningOf, speaksOfHealth } from "../discovery/meanings";
 import { groupMembers } from "../groups";
 import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
-import { senseOf } from "./senses";
+import { isMeasured, kindOfClass } from "./senses";
 import type { Change, Kind, Recorded } from "./types";
-
-const MEASURES: Record<string, Kind> = {
-  illuminance: "illuminance",
-  power: "power",
-};
-const MEASURED: ReadonlySet<Kind> = new Set(Object.values(MEASURES));
-
-/** Whether the values are numbers, which change far more often than on and off. */
-export const isMeasured = (kind: Kind): boolean => MEASURED.has(kind);
 
 /**
  * From then on nobody knows the value. It is neither on nor off and ends both; no comparison with
@@ -26,14 +17,9 @@ export const UNKNOWN = Number.NaN;
 export type IsPrivate = (id: string) => boolean;
 
 function kindOf(hass: HomeAssistant, id: string): Kind | undefined {
-  const domain = domainOf(id);
+  const kind = kindOfClass(domainOf(id), hass.states[id]?.attributes.device_class);
   // A group is in no room and has no power of its own; its members are asked about themselves.
-  if (domain === "light" || domain === "switch") return groupMembers(hass, id) ? undefined : domain;
-  const deviceClass = String(hass.states[id]?.attributes.device_class);
-  if (domain === "binary_sensor") return senseOf(deviceClass);
-  return domain === "sensor" && Object.hasOwn(MEASURES, deviceClass)
-    ? MEASURES[deviceClass]
-    : undefined;
+  return (kind === "light" || kind === "switch") && groupMembers(hass, id) ? undefined : kind;
 }
 
 /** What is on a device that tells something about somebody's body or steps. */

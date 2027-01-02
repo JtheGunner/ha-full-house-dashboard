@@ -144,6 +144,19 @@ describe("a room that is assumed", () => {
     expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
   });
 
+  it("stays a question after a refusal until Home Assistant shows what was accepted", async () => {
+    store.relations = [{ ...IN_HALL, isSure: false }];
+    const { press, text, showLeftOut, update } = await open(
+      { assumed_rooms: { lost: false } },
+      { isLate: true },
+    );
+    await showLeftOut();
+    await press("Enter in Home Assistant");
+    expect(text()).toBe("Perhaps Hall: it seems to go with Stairs");
+    await update();
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+  });
+
   it("is entered in Home Assistant when it is accepted, and remembered", async () => {
     const { server, press, text, pressed } = await open();
     await press("Enter in Home Assistant");
