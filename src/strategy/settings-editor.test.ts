@@ -1270,6 +1270,19 @@ describe("category navigation", () => {
     expect(textOf(find(element, ".panels > .problem"))).toContain("not valid");
   });
 
+  it("keeps each category's element and open state when one before it disappears", async () => {
+    const element = await editor();
+    const popups = find<HTMLDetailsElement>(element, '[data-group="popups"]');
+    popups.open = true;
+
+    forgetDashboards();
+    element.isTakenOver = true;
+    await settled(element);
+    expect(findAll(element, '[data-group="pages"]')).toHaveLength(0);
+    expect(find(element, '[data-group="popups"]')).toBe(popups);
+    expect(popups.open).toBe(true);
+  });
+
   it("falls back to general when the active category disappears or config resets", async () => {
     const element = await editor();
     await press(element, '[data-tab="pages"]');

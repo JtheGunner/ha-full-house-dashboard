@@ -41950,7 +41950,8 @@ var aB = 720, oB = {
 		})}
         </div>
         <div class="panels">
-          ${n} ${r.map((e) => this.renderGroup(e, e.id === i))}
+          ${n}
+          ${q(r, ({ id: e }) => e, (e) => this.renderGroup(e, e.id === i))}
         </div>
       </div>
       <div class="announcement" aria-live="polite">${this.announcement}</div>`;
