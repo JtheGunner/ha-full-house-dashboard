@@ -89,7 +89,10 @@ const monthAt = (day: string, month: string, today: string): Place =>
 const onDay = (place: Place, today: string): Place =>
   place.isAhead && place.day! <= today ? { view: place.view } : place;
 
-/** What is shown, with the day of the press: the page may have been drawn before midnight. */
+/**
+ * What is on the screen, with the day of the press: it may have been drawn before midnight, and the
+ * arrows go on from what one sees.
+ */
 const atPress = (hass: HomeAssistant, shown: Shown): Shown => ({
   ...shown,
   today: dayOf(hass, new Date()),
@@ -538,7 +541,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
             ([name, label]) =>
               html`<button
                 aria-pressed=${name === view}
-                @click=${() => name !== view && this.go(this.inView(name, atPress(hass, shown)))}
+                @click=${() => name !== view && this.go(this.inView(name, this.shown(hass, new Date())))}
               >
                 ${t(hass, label)}
               </button>`,

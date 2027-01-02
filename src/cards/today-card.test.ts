@@ -858,6 +858,25 @@ describe("fh-today-page-card", () => {
         "# Friday, January 1",
       ]);
       expect(isToday(element)).toBe(false);
+      await pass(element, "2027-01-01T23:00:00Z");
+      expect([period(element), lines(element)[0]]).toEqual([
+        "December 2026",
+        "# Friday, January 1",
+      ]);
+    });
+
+    it.each([
+      ["Agenda", "Month", "January 2027", "# Friday, January 1"],
+      ["Month", "Agenda", "Jan 1 – 7", undefined],
+    ])("goes from %s to %s at today before the new day is drawn", async (from, to, title, day) => {
+      vi.setSystemTime(new Date("2026-12-31T12:00:00Z"));
+      const element = await page(homeWith([CALENDARS[0]!]));
+      if (from === "Month") await press(element, button(element, from));
+      vi.setSystemTime(Date.parse(NEW_YEAR) + 1000);
+      await press(element, button(element, to));
+      expect(period(element).replace(/\s/g, " ")).toBe(title);
+      if (day) expect(lines(element)[0]).toBe(day);
+      expect(isToday(element)).toBe(true);
     });
 
     it("follows today also when nothing was drawn on the day that was ahead", async () => {
