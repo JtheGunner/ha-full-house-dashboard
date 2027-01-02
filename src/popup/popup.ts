@@ -53,6 +53,7 @@ import {
   onlyTells,
   stateText,
 } from "../core/state";
+import { lightsAfterGroups } from "../core/room-groups";
 import { datesOfEvent } from "../core/topics/calendar-days";
 import { watchEvents } from "../core/topics/event-store";
 import type { CalendarEvent } from "../core/topics/events";
@@ -769,9 +770,9 @@ export class FullHousePopup extends LitElement {
         ${
           target.groups
             ? target.groups.map(({ title, entities }) =>
-                this.block(title, this.entityCards(entities)),
+                this.block(title, this.entityCards(entities, { countsLights: true })),
               )
-            : html`<section>${this.entityCards(target.entities, true)}</section>`
+            : html`<section>${this.entityCards(target.entities, { fullName: true })}</section>`
         }
         ${
           target.allOff
@@ -941,7 +942,10 @@ export class FullHousePopup extends LitElement {
         section.cards.map((config) => this.card(config)),
       );
     if (section.type === "entities")
-      return this.block(section.title, this.entityCards(section.entities.map(entityIdOf), true));
+      return this.block(
+        section.title,
+        this.entityCards(section.entities.map(entityIdOf), { fullName: true }),
+      );
     return this.block(section.title, html`<div class="text">${section.text}</div>`);
   }
 
@@ -1084,9 +1088,14 @@ export class FullHousePopup extends LitElement {
     return html`<fh-embedded-card .hass=${this.hass} .config=${config}></fh-embedded-card>`;
   }
 
-  private entityCards(entities: string[], fullName = false): TemplateResult | typeof nothing {
+  private entityCards(
+    entities: string[],
+    { fullName = false, countsLights = false } = {},
+  ): TemplateResult | typeof nothing {
     if (!this.hass || entities.length === 0) return nothing;
-    const shown = withoutDoubles(this.home(this.hass), entities);
-    return deviceList(this.hass, this.dashboard, shown, fullName);
+    const home = this.home(this.hass);
+    const shown = withoutDoubles(home, entities);
+    const lightCounts = countsLights ? lightsAfterGroups(home.rooms, shown) : undefined;
+    return deviceList(this.hass, this.dashboard, shown, fullName, false, lightCounts);
   }
 }

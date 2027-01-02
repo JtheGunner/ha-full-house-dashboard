@@ -540,7 +540,9 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       title: t(hass, title),
       entities,
     }));
-    const entities = groups.flatMap((group) => group.entities);
+    // Their number stands in the header, where a group of lights counts as one device.
+    const inGroups = new Set(Object.values(room.lightMembers).flat());
+    const entities = groups.flatMap((group) => group.entities).filter((id) => !inGroups.has(id));
     this.popup({ title: room.name, icon: room.icon, entities, groups });
   }
 
