@@ -10,6 +10,7 @@ export async function openSettingsGroup(
   group: string,
   press: Press,
 ): Promise<Locator> {
+  await dialog.locator("fh-settings-editor .layout").waitFor();
   const tab = dialog.locator(`[data-tab="${group}"]`);
   const section = dialog.locator(`[data-group="${group}"]`);
   if (await tab.isVisible()) {

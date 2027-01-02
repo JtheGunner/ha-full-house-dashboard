@@ -148,7 +148,7 @@ for (const language of LANGUAGES)
     await page.goto(`${dashboard}/plain`);
     await press(page.getByRole("button", { name: words.dashboard_settings }));
     const settings = page.getByRole("dialog", { name: words.dashboard_settings });
-    await expect(settings.locator("fh-settings-editor")).toBeVisible();
+    await settings.locator("fh-settings-editor .layout").waitFor();
     if (await settings.locator(".nav").isVisible()) {
       const tabs = settings.locator('.nav [role="tab"]');
       const count = await tabs.count();

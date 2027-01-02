@@ -328,6 +328,9 @@ test("settings show a spacious two-column layout on desktop and an accordion on 
   const nav = dialog.locator(".nav");
   const panels = dialog.locator(".panels");
   if (project.name !== "phone") {
+    await frame.evaluate((element) =>
+      Promise.all(element.getAnimations().map(({ finished }) => finished)),
+    );
     const dialogBox = (await frame.boundingBox())!;
     expect(dialogBox.width).toBeGreaterThanOrEqual(900);
     await expect(nav).toBeVisible();
