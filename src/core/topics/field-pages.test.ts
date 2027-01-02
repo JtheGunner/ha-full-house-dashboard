@@ -20,7 +20,7 @@ import { discoveryOf } from "../discovery/discovery";
 import type { FieldTile } from "../discovery/field-topics";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
-import { maySeeFieldTopics } from "./field-pages";
+import { maySeeFieldTopic } from "./field-pages";
 import { fieldNeeds, fieldSummary, watchedOfField } from "./field-summary";
 import { projectFigures, projectLine, sortedProjects, sourcesOf } from "./projects";
 import { connectionFigures, serverLines, serviceLines, storageLines } from "./technology";
@@ -278,6 +278,21 @@ describe("the tile of the technology", () => {
     expect(saidBy([...box(false), ...host("main")], sources).said).toBe(
       "Running | 1 server · 1 storage",
     );
+  });
+
+  it("says that something runs where a storage of its own does beside the stopped server", () => {
+    const sources = { mystery_box: "technology" as const, mystery_disks: "technology" as const };
+    const disks = device("disks", "mystery_disks", [["disk_used_percent", 40, PERCENT]]);
+    expect(saidBy([...box(false), ...disks], sources).said).toBe("Running | 1 storage");
+  });
+
+  it("names a router beside the connection, and says what it tells where it is alone", () => {
+    const router = device("gate", "mystery_gate", [
+      ["wan_status", "on", { device_class: "connectivity" }, "binary_sensor"],
+    ]);
+    const sources = { mystery_gate: "technology" as const, speedtestdotnet: "technology" as const };
+    expect(saidBy([...speedTest(), ...router], sources).said).toBe("Running | Speed test, gate");
+    expect(saidBy(router, sources).said).toMatch(/^Running \| gate: ./);
   });
 
   it("does not say that anything runs while Home Assistant starts and nothing answers", () => {
@@ -621,7 +636,9 @@ describe("who sees the pages", () => {
     [false, false, false],
   ])("administrator %j, for everybody %j: %j", (is_admin, show_to_everyone, expected) => {
     const hass = { ...topicHass([]), user: { is_admin } };
-    expect(maySeeFieldTopics(hass, { ...CONFIG, topics: { show_to_everyone } })).toBe(expected);
+    expect(maySeeFieldTopic(hass, { ...CONFIG, topics: { show_to_everyone } }, "technology")).toBe(
+      expected,
+    );
   });
 });
 

@@ -384,8 +384,25 @@ describe("the presence on a room tile", () => {
     [["off", "off"], "absent"],
     [[], undefined],
   ])("makes one answer of %j", (states, expected) => {
-    const ids = [RADAR, MOTION].slice(0, states.length);
-    expect(presenceOf(withPresence(...states), ids)).toBe(expected);
+    const devices = [[RADAR], [MOTION]].slice(0, states.length);
+    expect(presenceOf(withPresence(...states), devices)).toBe(expected);
+  });
+
+  it.each<[string[], string]>([
+    [["off", "on"], "present"],
+    [["unknown", "off"], "absent"],
+    [["unavailable", "unavailable"], "unreachable"],
+  ])("makes one answer of a device that says %j in two ways", (states, expected) => {
+    expect(presenceOf(withPresence(...states), [[RADAR, MOTION]])).toBe(expected);
+  });
+
+  it("does not depend on which reading of a device is listed", async () => {
+    const parts = ["a", "b"].map((name) => ({
+      ...sensor(`binary_sensor.${name}`, name === "b" ? "on" : "off"),
+      device: "radar",
+    }));
+    const card = await tile({}, fixtureHass({ living: "Living room" }, [...ENTITIES, ...parts]));
+    expect(labels(card)).toEqual(["Presence: Occupied"]);
   });
 
   // Home Assistant writes this for a registered entity that its integration no longer provides.
@@ -518,8 +535,14 @@ describe("a tap on a room tile", () => {
   const isListShown = async (): Promise<void> => {
     const element = await popup();
     expect(textOf(find(element, "h2"))).toBe("Living room");
-    expect(findAll(element, "h3").map(textOf)).toEqual(["Lights", "Climate", "Media", "Sensors"]);
-    expect(findAll(element, "fh-entity-card")).toHaveLength(5);
+    expect(findAll(element, "h3").map(textOf)).toEqual([
+      "Lights",
+      "Climate",
+      "Media",
+      "Devices",
+      "Sensors",
+    ]);
+    expect(findAll(element, "fh-entity-card")).toHaveLength(6);
   };
 
   it.each<[string, Partial<RoomCardConfig>]>([
@@ -623,6 +646,27 @@ describe("fh-room-card with a machine", () => {
     expect(calls).toEqual([]);
   });
 
+  it("does not count the network of a router as a device that is on", async () => {
+    // What counts more in the words of a room is off.
+    const resting = ENTITIES.map((entity) =>
+      entity.id.startsWith("light.") ? { ...entity, state: "off" } : entity,
+    );
+    const wordsWith = async (key: string): Promise<string> => {
+      const added = {
+        id: "switch.gate",
+        state: "on",
+        area: "living",
+        device: "gate",
+        platform: "mystery",
+        key,
+      };
+      const hass = fixtureHass({ living: "Living room" }, [...resting, added]);
+      return textOf(find(await tile({}, hass), ".words"));
+    };
+    expect(await wordsWith("relay")).not.toBe(await wordsWith("guest_wifi"));
+    expect(await wordsWith("guest_wifi")).toContain("All off");
+  });
+
   it("leaves a socket to the action that was chosen for it", async () => {
     const actions: unknown[] = [];
     const listen = (event: Event): void => void actions.push((event as CustomEvent).detail);
@@ -652,8 +696,9 @@ describe("fh-room-card with a machine", () => {
     expect(devices.map(({ config }) => (config as unknown as { entity: string }).entity)).toEqual([
       "light.bath",
       "switch.plug",
+      WASHER,
     ]);
-    expect(switches).toEqual([1, 0]);
+    expect(switches).toEqual([1, 0, 0]);
   });
 
   const says = (card: Element): string => textOf(find(card, ".words .label"));

@@ -43,6 +43,7 @@ export interface Subject {
     | "person"
     | "presence"
     | "owner"
+    | "companion"
     | "field"
     | "source"
     | "pair"
@@ -154,6 +155,11 @@ export function stateOf(
     const isLeft = entityIdSet(config.topics?.leave_out).has(id);
     if (!discovery.layout.people.includes(id)) return { is: isLeft ? "left_out" : "settled" };
     return { is: "shown", option: config.topics?.presence?.[id] };
+  }
+  if (type === "companion") {
+    const companion = discovery.presence.companions.find((other) => other.id === id);
+    if (!companion) return { is: "settled" };
+    return { is: companion.isShown ? "shown" : "left_out" };
   }
   if (type === "presence") {
     const { persons, asked, dismissed } = discovery.presence;
@@ -272,7 +278,7 @@ export function choicesOf(subject: Subject, state: LineState): Choice[] {
       },
     ];
   }
-  if (type === "device")
+  if (type === "device" || type === "companion")
     return is === "shown"
       ? [{ label: "leave_out", other: "show", change: leaveOut }]
       : [{ label: "show", other: "leave_out", isDisabled, change: show() }];
@@ -351,7 +357,9 @@ function placeText(
 ): string {
   const item = indexOf(discovery).rated.get(id);
   const place =
-    type === "person" ? "people" : item && placeOf(discovery, topicOf(item.ability), item.thing);
+    type === "person" || type === "companion"
+      ? "people"
+      : item && placeOf(discovery, topicOf(item.ability), item.thing);
   return place
     ? `${t(hass, "found_now_in")}: ${placeName(hass, config, place)}`
     : t(hass, "found_now_without_tile");

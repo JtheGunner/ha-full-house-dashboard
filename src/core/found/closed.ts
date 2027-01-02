@@ -1,11 +1,11 @@
 /** What belongs to Projects or Technology, of which somebody who cannot open these pages reads nothing. */
-import { PAGE_FIELDS, type FullHouseConfig } from "../config";
+import type { FullHouseConfig } from "../config";
 import { discoveryOf, type Discovery } from "../discovery/discovery";
 import type { Source } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { buildHome } from "../home-model";
 import { relationsOf } from "../relations/store";
-import { maySeeFieldTopics } from "../topics/field-pages";
+import { CLOSED_FIELDS, maySeeField } from "../topics/field-pages";
 import type { HomeAssistant } from "../types";
 
 export interface Closed {
@@ -23,7 +23,7 @@ const OPEN: Closed = {
   isThing: () => false,
 };
 
-const isPageField = (name: FieldName): boolean => PAGE_FIELDS.some((field) => field === name);
+const isClosedField = (name: FieldName): boolean => CLOSED_FIELDS.some((field) => field === name);
 
 /** The page draws often, and its devices stay the same. */
 const known = new WeakMap<Discovery["fields"], ReadonlySet<string>>();
@@ -40,7 +40,7 @@ function thingsOf(
   const all = withoutChoices(hass, config)?.fields ?? fields;
   const things = new Set(
     all.fields
-      .filter(({ name }) => isPageField(name))
+      .filter(({ name }) => isClosedField(name))
       .flatMap(({ sources }) => sources)
       .flatMap((source) => source.things.map(({ id }) => keyOf(source.platform, id))),
   );
@@ -54,9 +54,9 @@ function withoutChoices(hass: HomeAssistant, config: FullHouseConfig): Discovery
   const kept = Object.entries(sources).filter(([, choice]) => choice !== "leave_out");
   const isSame =
     kept.length === Object.keys(sources).length &&
-    !PAGE_FIELDS.some((name) => fields[name] === "leave_out");
+    !CLOSED_FIELDS.some((name) => fields[name] === "leave_out");
   if (isSame) return undefined;
-  const others = Object.entries(fields).filter(([name]) => !isPageField(name as FieldName));
+  const others = Object.entries(fields).filter(([name]) => !isClosedField(name as FieldName));
   const free: FullHouseConfig = {
     ...config,
     topics: {
@@ -74,11 +74,11 @@ export function closedTo(
   config: FullHouseConfig,
   discovery: Discovery,
 ): Closed {
-  if (maySeeFieldTopics(hass, config)) return OPEN;
+  if (CLOSED_FIELDS.every((name) => maySeeField(hass, config, name))) return OPEN;
   const things = thingsOf(hass, config, discovery);
   const isThing: Closed["isThing"] = (platform, thing) => things.has(keyOf(platform, thing));
   return {
-    isField: isPageField,
+    isField: isClosedField,
     isSource: (source) => source.things.some(({ id }) => isThing(source.platform, id)),
     isEntity: (id) => {
       const entry = hass.entities[id];

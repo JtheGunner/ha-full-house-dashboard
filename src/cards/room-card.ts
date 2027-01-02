@@ -14,7 +14,7 @@ import { checkOptions, colorText, valueText } from "../core/card-options";
 import { entityIdOf } from "../core/config";
 import { areaOfMachine, machinesOf, type Discovery } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
-import type { Room } from "../core/home-model";
+import { presenceSensors, type Room } from "../core/home-model";
 import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { navigate, roomPath } from "../core/navigate";
@@ -67,9 +67,16 @@ const MAX_ICONS_WIDE = 5;
 /** What can run in a room besides lights, climate and media; locks, cameras and plants cannot. */
 const RUNNING = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./;
 
-/** The socket of a machine is always on, so it says nothing; the machine counts instead. */
-const runningDevices = (room: Room, { sockets }: Discovery): string[] =>
-  room.devices.filter((id) => RUNNING.test(id) && !sockets.has(id));
+/**
+ * The socket of a machine is always on, so it says nothing; the machine counts instead. So is the
+ * wireless network of a router, which is no device that somebody left on.
+ */
+function runningDevices(room: Room, { sockets, fieldItems }: Discovery): string[] {
+  const ofKeepers = new Set(
+    fieldItems.technology.keepers.flatMap(({ thing }) => thing.facts.map(({ id }) => id)),
+  );
+  return room.devices.filter((id) => RUNNING.test(id) && !sockets.has(id) && !ofKeepers.has(id));
+}
 
 const machinesIn = (room: Room, discovery: Discovery): Rated[] =>
   machinesOf(discovery).filter((machine) => areaOfMachine(machine) === room.id);
@@ -104,11 +111,19 @@ export const automaticButtons = (hass: HomeAssistant, room: Room, isWide: boolea
 
 export type Presence = "present" | "absent" | "unreachable";
 
-/** What all presence sensors of a room say together. It is empty only when each of them says so. */
-export function presenceOf(hass: HomeAssistant, sensors: string[]): Presence | undefined {
-  if (sensors.length === 0) return undefined;
-  if (sensors.some((id) => isActive(hass.states[id]))) return "present";
-  const isKnown = sensors.every((id) => reportedState(hass, id) !== undefined);
+/**
+ * What all presence sensors of a room say together, each with the parts of its device. It is empty
+ * only when each device says so, for which one of its parts is enough.
+ */
+export function presenceOf(hass: HomeAssistant, devices: string[][]): Presence | undefined {
+  if (devices.length === 0) return undefined;
+  if (devices.flat().some((id) => isActive(hass.states[id]))) return "present";
+  // Once the sensor itself is gone, a part that sees nobody does not prove an empty room.
+  const isKnown = devices.every(
+    (ids) =>
+      hass.states[ids[0]!]?.state !== "unavailable" &&
+      ids.some((id) => reportedState(hass, id) !== undefined),
+  );
   return isKnown ? "absent" : "unreachable";
 }
 
@@ -405,9 +420,13 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const discovery = this.discovery(hass);
     const machines = machinesIn(room, discovery).map(({ program }) => program?.state);
     const devices = [...runningDevices(room, discovery), ...machines];
-    return [...kindsOf(room).flat(), ...room.presence, ...devices, ...air, ...chosen].filter(
-      (id) => id !== undefined,
-    );
+    return [
+      ...kindsOf(room).flat(),
+      ...presenceSensors(room).flat(),
+      ...devices,
+      ...air,
+      ...chosen,
+    ].filter((id) => id !== undefined);
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -517,7 +536,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
   private roomIcon(hass: HomeAssistant, room: Room): TemplateResult {
     const { buttons, hide_buttons } = this.config!;
     const icon = html`<ha-icon .icon=${room.icon}></ha-icon>`;
-    const presence = presenceOf(hass, room.presence);
+    const presence = presenceOf(hass, presenceSensors(room));
     if (!presence || hide_buttons || buttons?.length)
       return html`<span class="icon">${icon}</span>`;
     return html`<span

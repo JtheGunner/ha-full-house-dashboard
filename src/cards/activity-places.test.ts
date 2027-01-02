@@ -17,7 +17,7 @@ import { hintsOf } from "../core/topics/hints";
 import type { HomeAssistant } from "../core/types";
 import type { HeadingCard } from "./heading-card";
 import type { NavigationCard } from "./navigation-card";
-import { homeOf } from "./base-card";
+import { discoveryFor, homeOf } from "./base-card";
 import { anyDevice } from "./picker";
 
 const OF_ADA: TopicsConfig = { owners: { watch: "person.ada" } };
@@ -275,5 +275,82 @@ describe.each(WHO)("workouts in a calendar of a scale, for %s", (_, user, isAdmi
       expect(lines).toContain(FAMILY);
       expect(lines.includes(WORKOUTS)).toBe(isAdmin || (isSeen && topics !== undefined));
     }
+  });
+});
+
+describe.each(WHO)("on the cards of the home, for %s", (_, user, isAdmin, isSeen) => {
+  const area = "living";
+  const inRoom = (entities: FixtureEntity[]): FixtureEntity[] =>
+    entities.map((entity) => ({ ...entity, area }));
+  const camera: FixtureEntity = { id: "camera.watch", device: "watch", area };
+  const bed: FixtureEntity = {
+    ...{ id: "binary_sensor.watch_in_bed", device: "watch", area },
+    attributes: { device_class: "occupancy" },
+  };
+  const outside = (key: string): FixtureEntity =>
+    measured("station", key, "3", { platform: "mystery_station", service: true });
+  const pulse = measured("station", "heart_rate", "62", {
+    unit: "bpm",
+    platform: "mystery_station",
+    service: true,
+  });
+  const radar = inRoom([
+    { id: "binary_sensor.radar", device: "radar", attributes: { device_class: "occupancy" } },
+    measured("radar", "heart_rate", "62", { unit: "bpm" }),
+    measured("radar", "co2", "600", { unit: "ppm", kind: "carbon_dioxide" }),
+  ]);
+  const entities = [
+    ...inRoom([...watch(), ...scale()]),
+    ...radar,
+    ...["pollen", "uv_index", "co2"].map(outside),
+    { ...camera },
+    bed,
+    pulse,
+    light("lamp", area),
+    ADA,
+    BEN,
+  ];
+  const hass = {
+    ...topicHass(entities, { [area]: "Living room" }),
+    user: { id: `user-${user}`, is_admin: isAdmin },
+  };
+  const personal = /(watch|scale|heart_rate)/;
+
+  it.each([undefined, { owners: { watch: "person.ada", scale: "person.ada" } }])(
+    "a room has no value about a person, with %j",
+    (topics) => {
+      const home = homeOf(hass, generated(topics));
+      const values = [
+        ...home.rooms.flatMap(({ readings }) => readings),
+        ...Object.values(home.readings).flat(),
+      ];
+      expect(values).toContain("sensor.radar_co2");
+      // Not even for the owner, whose page has them.
+      expect(values.filter((id) => personal.test(id))).toEqual([]);
+    },
+  );
+
+  it("only the person sees whether they are in bed", () => {
+    const home = {
+      ...topicHass([...entities.filter(({ id }) => id !== camera.id)], { [area]: "Living room" }),
+      user: hass.user,
+    };
+    const [room] = homeOf(home, generated(OF_ADA)).rooms;
+    expect(room!.presence.includes(bed.id)).toBe(isSeen);
+    expect(room!.presence).toContain("binary_sensor.radar");
+  });
+
+  it("nobody is asked for the room of a camera that they may not see", () => {
+    const config = generated(OF_ADA);
+    const { layout } = discoveryFor(hass, config);
+    expect(layout.unassigned.entities).toEqual([]);
+    expect(homeOf(hass, config).rooms[0]!.devices.includes(camera.id)).toBe(isSeen);
+  });
+
+  it("Good to know has only what is for everybody", () => {
+    const config = generated({ ...OF_ADA, fields: { environment: "show" } });
+    const notes = discoveryFor(hass, config).fieldItems.notes.flatMap(({ entities: ids }) => ids);
+    expect(notes).toContain("sensor.station_pollen");
+    expect(notes.filter((id) => personal.test(id))).toEqual([]);
   });
 });

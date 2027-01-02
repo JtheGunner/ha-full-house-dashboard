@@ -221,7 +221,7 @@ test("a card that is higher than the area opens in a popup", async ({
   await show(homeAssistant, project.name, { enabled: true, rules: [TALL] });
   await page.clock.install({ time: today("19:10") });
   await page.goto(`${dashboard}/home`);
-  await press(area(page).getByRole("button", { name: en.moment_show_all }));
+  await press(area(page).getByRole("button", { name: en.show_all }));
   const popup = page.getByRole("dialog", { name: "Tall" });
   await expect(popup.getByText("Popcorn and blankets.").last()).toBeAttached();
   await press(popup.getByRole("button", { name: en.close, exact: true }));
@@ -523,7 +523,7 @@ test.describe("on the narrowest phone", () => {
       await expect(title(page)).toHaveText([words.moment_otherwise]);
       await expect(tiles(page)).toHaveCount(WORDS.length + MANY_DEVICES.length);
       await expectToFit("without a rule");
-      await press(area(page).getByRole("button", { name: words.moment_show_all }));
+      await press(area(page).getByRole("button", { name: words.show_all }));
       const popup = page.getByRole("dialog");
       await expect(popup.locator(".tile")).toHaveCount(WORDS.length + MANY_DEVICES.length);
       await writeState(popup.locator(".tile").first(), words.moment_lamp_not_reachable);

@@ -54,6 +54,8 @@ describe("discoveryOf", () => {
     const status = {
       ...machine("server", "miele")[0]!,
       id: "sensor.server",
+      // With the words of an oven, the door would settle it.
+      attributes: { device_class: "enum", options: ["running", "paused", "stopped"] },
     };
     const relay = { id: "switch.relay", device: "server" };
     const serverDoor = { ...contact("server")[0]!, id: "binary_sensor.server_door" };
@@ -135,6 +137,12 @@ describe("discoveryOf", () => {
         "switch.plug",
       ]);
       expect(sockets(socket("plug", "bath"))).toEqual([]);
+    });
+
+    it("finds the power switch of a machine that measures no power", () => {
+      const of = (id: string, key: string): FixtureEntity => ({ id, key, device: "washer" });
+      const own = [of("switch.washer_power", "power"), of("switch.washer_dry", "super_dry")];
+      expect(sockets([...washer, ...own])).toEqual(["switch.washer_power"]);
     });
 
     it("takes every one while the area of a machine is not known", () => {

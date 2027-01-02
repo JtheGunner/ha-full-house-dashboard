@@ -1,6 +1,7 @@
 import { COLOR_PATTERN, isEntityItem, isRecord } from "./config";
 import { t, type LocaleKey } from "./i18n";
 import { shownState, type WithPairs } from "./light-pairs";
+import { writtenState } from "./state";
 import type { HomeAssistant } from "./types";
 
 export type OptionKind =
@@ -96,7 +97,7 @@ export function valueText(
   if (!state) return "–";
   if (!attribute && state.state === "on" && state.lamp?.is === "away")
     return t(hass, "lamp_not_reachable");
-  if (!attribute) return hass.formatEntityState?.(state) ?? state.state;
+  if (!attribute) return writtenState(hass, state);
   const value = state.attributes[attribute];
   if (value === undefined || value === null) return "–";
   return hass.formatEntityAttributeValue?.(state, attribute) ?? String(value);
