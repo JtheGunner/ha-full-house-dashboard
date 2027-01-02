@@ -203,6 +203,7 @@ export const es: Locale = {
   name: "Nombre",
   icon: "Icono",
   path: "Dirección",
+  style_and_background: "Estilo y fondo",
   style: "Estilo",
   style_lamplight: "Luz de lámparas – las habitaciones brillan con la luz de sus lámparas",
   style_rooms: "Colores de las habitaciones – cada habitación tiene el suyo",

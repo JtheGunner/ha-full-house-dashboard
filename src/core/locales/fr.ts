@@ -207,6 +207,7 @@ export const fr: Locale = {
   name: "Nom",
   icon: "Icône",
   path: "Adresse",
+  style_and_background: "Style et arrière-plan",
   style: "Style",
   style_lamplight: "Lueur des lampes – les pièces brillent à la lumière de leurs lampes",
   style_rooms: "Couleurs des pièces – chaque pièce a la sienne",

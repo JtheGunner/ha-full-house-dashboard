@@ -248,6 +248,7 @@ export const cs: Locale = {
   name: "Název",
   icon: "Ikona",
   path: "Adresa",
+  style_and_background: "Styl a pozadí",
   style: "Styl",
   style_lamplight: "Světlo lamp – místnosti září ve světle svých lamp",
   style_rooms: "Barvy místností – každá místnost má svou",

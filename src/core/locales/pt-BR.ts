@@ -202,6 +202,7 @@ export const ptBR: Locale = {
   name: "Nome",
   icon: "Ícone",
   path: "Endereço",
+  style_and_background: "Estilo e plano de fundo",
   style: "Estilo",
   style_lamplight: "Luz das lâmpadas – os cômodos brilham com a luz das suas lâmpadas",
   style_rooms: "Cores dos cômodos – cada cômodo tem a sua",

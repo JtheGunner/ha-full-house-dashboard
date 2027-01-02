@@ -253,6 +253,7 @@ export const ru: Locale = {
   name: "Название",
   icon: "Иконка",
   path: "Адрес",
+  style_and_background: "Стиль и фон",
   style: "Стиль",
   style_lamplight: "Свет ламп — комнаты сияют светом своих ламп",
   style_rooms: "Цвета комнат — у каждой комнаты свой",

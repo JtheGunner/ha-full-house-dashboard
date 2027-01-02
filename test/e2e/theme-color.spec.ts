@@ -47,7 +47,9 @@ test("lit rooms take the colour of the theme and follow when another one is chos
   await press(page.getByRole("button", { name: "Open dashboard menu" }));
   await press(page.getByRole("menuitem", { name: "Edit dashboard" }));
   const dialog = page.locator("ha-dialog", { has: page.locator("fh-settings-editor") });
-  await press(dialog.locator("fh-settings-editor ha-selector-boolean").first());
+  const look = dialog.locator("[data-group=style_and_background]");
+  await press(look.locator("> summary"));
+  await press(look.locator("ha-selector-boolean").first());
   await press(dialog.getByRole("button", { name: en.save, exact: true }));
   await expect(dialog).toBeHidden();
 

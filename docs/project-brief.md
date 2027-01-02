@@ -77,8 +77,8 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 
 "Edit dashboard" in the menu of the dashboard opens them (`src/strategy/settings-editor.ts`; what each change does to the configuration is in `src/core/settings-edit.ts`):
 
-- Title, style, the colour of the style `focus`, in `lamplight` the colour of the theme, and weather
-- Own background of the style that is chosen, for the whole day or for single times of day, with a preview. Only what is own is stored
+- General: title and weather
+- Style and background, closed at first: the style, the colour of the style `focus`, in `lamplight` the colour of the theme, and the own background of the style that is chosen, for the whole day or for single times of day, with a preview. Only what is own is stored
 - Rooms: order, name, icon, colour, hidden or not
 - Moment area: on or off, height, and its rules with "Otherwise" as the last row. A button adds suggestions (`suggest` in `src/core/moment/edit.ts`); a rule with the same name and kind is left alone
 - Hidden devices
@@ -463,7 +463,8 @@ It builds the dashboard, installs Home Assistant into a temporary folder, starts
 - **Dashboards:** one per screen size, stored by Home Assistant, because it cannot save one in YAML mode. Every test starts with the automatic content.
 - **Version:** `test/e2e/home-assistant-version.txt` is the only place. Raise it by hand after a release of Home Assistant and run the tests.
 - **On GitHub** `.github/workflows/browser-tests.yaml` runs them on every pull request with that version, desktop and phone in two halves each, at the same time. On Thursday mornings, and whenever it is started by hand, it takes the newest version instead, betas included, to warn before a release. Between two rounds of betas that is the latest stable one. A red run is the only message; its summary names the version. Where our font has no letters, such as Cyrillic, the workflow takes Roboto, the font of Android (`test/e2e/fonts.conf`): the one Linux would take is much wider than that of any phone. On your own Linux computer copy that file to `~/.config/fontconfig/` if the language tests fail.
-- **To do before 2027.2:** Home Assistant then no longer reads `http:` from YAML, so address and port in `test/e2e/configuration.yaml` need another way. The run with the beta will show it.
+- **Address and port** are written to `.storage/http` before the start (`writeHttpSettings` in `test/e2e/support/server.ts`), where Home Assistant keeps them itself; from 2027.2 on it does not read `http:` from YAML. The file has the oldest format, version 1, which Home Assistant completes and brings up to date (checked with 2026.11.0, 2026.12.2 and a nightly build of 2027.2). Unlike settings from YAML they are no trial that has to be confirmed.
+- **A build that is not on PyPI**, such as one of last night: `HOME_ASSISTANT_ENVIRONMENT=<folder of a Python environment>` takes the Home Assistant in it instead of installing one.
 
 ### A Home Assistant to try things out
 
@@ -472,7 +473,8 @@ A separate Home Assistant with the invented home, outside the repository (`$DEV`
 ```bash
 uv venv --python 3.14 $DEV/venv
 VIRTUAL_ENV=$DEV/venv uv pip install "homeassistant==$(cat $REPO/test/e2e/home-assistant-version.txt)"
-mkdir -p $DEV/config/www
+mkdir -p $DEV/config/www $DEV/config/.storage
+echo '{"version": 1, "minor_version": 1, "key": "http", "data": {"server_host": ["127.0.0.1"], "server_port": 8199}}' > $DEV/config/.storage/http
 ln -s $REPO/dev/custom_components $DEV/config/custom_components
 cp $REPO/dist/ha-full-house-dashboard.js $DEV/config/www/   # copy after every build
 $DEV/venv/bin/hass -c $DEV/config
@@ -483,7 +485,6 @@ $DEV/venv/bin/hass -c $DEV/config
 ```yaml
 homeassistant:
   { name: Demo, language: de, country: CH, time_zone: Europe/Zurich, unit_system: metric }
-http: { server_host: 127.0.0.1, server_port: 8199 }
 frontend:
 history:
 logbook:
@@ -502,7 +503,6 @@ For people, add `person:` as in `test/e2e/configuration.yaml`. The invented home
 `$DEV/config/full-house.yaml` holds a `strategy:` block as in [configuration.md](configuration.md), with ids of the invented home (`dev/custom_components/full_house_demo/const.py`). `dev/full-house.yaml` is an example with the moment area and a rule of each kind; copy it there.
 
 - The file in `www/` must be a copy; Home Assistant answers a symlink with 404.
-- On the first start Home Assistant asks to confirm the changed HTTP settings. Confirm, or it reverts to port 8123 after five minutes.
 - Texts follow the language in the user's profile, not `language:` above. Choose it when creating the user or later in the profile.
 - Area ids come from the German names, for example `wohnzimmer` and `kuche`. A room's view is `room-` plus its area id, so that an area called "Home" does not collide with the home view.
 - Open <http://127.0.0.1:8199/full-house/home>.
