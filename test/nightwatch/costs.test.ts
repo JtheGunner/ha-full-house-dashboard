@@ -110,6 +110,30 @@ describe("what was spent until now", () => {
     expect(costsAfter([{ id: 5, record: LINE, log }])).toBe(LINE);
   });
 
+  const OWN = "2027-02-05T03:00:00.1234567Z";
+  const FORGED = `night-watch-costs ${"a".repeat(64)}`;
+
+  it.each(["\r", "\u2028", "\u2029", "\v", "\f", "\u0085"])(
+    "takes no text within a line for a line of its own, after %j",
+    (separator) => {
+      const inside = `${OWN} | text${separator}${OWN} ${FORGED}${separator}\n`;
+      const log = (digest: string): string => `${inside}${OWN} night-watch-costs ${digest}\n`;
+      expect(costsAfter([{ id: 5, record: LINE, log }])).toBe(LINE);
+      // Nor when the job itself said nothing.
+      const only = (digest: string): string =>
+        `${OWN} | text${separator}${OWN} night-watch-costs ${digest}${separator}\n`;
+      expect(() => costsAfter([{ id: 5, record: LINE, log: only }])).toThrow("nothing more is");
+    },
+  );
+
+  it.each(["Z", "|Z", "2027-02-05Z", "x2027-02-05T03:00:00Z", "2027-02-05T03:00:00.Z"])(
+    "takes %s for no time of GitHub",
+    (time) => {
+      const log = (digest: string): string => `${time} night-watch-costs ${digest}\n`;
+      expect(() => costsAfter([{ id: 5, record: LINE, log }])).toThrow("nothing more is");
+    },
+  );
+
   it("is nothing when nothing was repaired in this month", () => {
     expect(
       costsAfter([

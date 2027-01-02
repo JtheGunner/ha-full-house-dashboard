@@ -18,7 +18,9 @@ const BRANCH = "main";
 const JOB = "propose";
 /** Name of the step that uploads the record, and the word before its hash in the log. */
 const STEP = "Hand over the costs";
-const HASH_IN_LOG = /^\uFEFF?\S+Z night-watch-costs ([0-9a-f]{64})\r?$/gm;
+/** One line of a log, without `m`: then `^` would also fit after what is no end of a line there. */
+const HASH_IN_LOG =
+  /^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z night-watch-costs ([0-9a-f]{64})\r?$/;
 const PAGE = 100;
 const LARGEST_RECORD = 1024 * 1024;
 const DAY_MS = 24 * 60 * 60_000;
@@ -140,10 +142,11 @@ function readLast(options: CostOptions): string {
     if (!job?.steps?.some(({ name, conclusion }) => name === STEP && conclusion === "success"))
       throw new Error(`The record of run ${run.id} is not from the job that spends`);
     const log = api(`repos/${repository}/actions/jobs/${job.id}/logs`).toString("utf8");
-    const hashes = [...log.matchAll(HASH_IN_LOG)].map(([, hash]) => hash);
+    const named = log.split("\n").flatMap((line) => HASH_IN_LOG.exec(line)?.[1] ?? []);
+    const [own, ...others] = new Set(named);
     const archive = api(`repos/${repository}/actions/artifacts/${record.id}/zip`);
     const hash = createHash("sha256").update(archive).digest("hex");
-    if (hashes.length !== 1 || hashes[0] !== hash || record.digest !== `sha256:${hash}`)
+    if (others.length || own !== hash || record.digest !== `sha256:${hash}`)
       throw new Error(`The record of run ${run.id} is not the one that its job left`);
     const text = fileIn(archive);
     if (last === undefined) last = text;
