@@ -1,5 +1,6 @@
 import { join, relative } from "node:path";
 import { concernsChecks } from "./tests-in-source.ts";
+import { contradictionOf } from "./command.ts";
 import type { RunJob } from "./confined-run.ts";
 import { PATIENT } from "./stages.ts";
 
@@ -33,6 +34,8 @@ export type UnitTestRun = Map<string, string>;
 interface Report {
   testResults: {
     name: string;
+    /** Of the file: it can fail without a test in it. */
+    status?: string;
     message?: string;
     assertionResults: { fullName: string; status: string; failureMessages?: string[] | null }[];
   }[];
@@ -41,6 +44,9 @@ interface Report {
 /** A title can hold the time of the run. Without it the test is found again in the next run. */
 const MOMENT = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g;
 const SECONDS = 20 * 60;
+
+/** The tests did not run to their end, or what they left cannot be believed. */
+export class TestsFailed extends Error {}
 
 /** Runs the unit tests of a copy of a folder. */
 export const runUnitTests = (folder: string, runJob: RunJob): Promise<UnitTestRun> =>
@@ -53,10 +59,18 @@ export const runUnitTests = (folder: string, runJob: RunJob): Promise<UnitTestRu
       ],
       seconds: SECONDS,
     },
-    ({ place, read, stderr }) => {
-      const text = read("units.json");
-      if (!text) throw new Error(`The unit tests could not be run: ${stderr.slice(-1000)}`);
+    ({ place, read, stderr, ...ended }) => {
+      const fail = (reason: string): never => {
+        throw new TestsFailed(`The unit tests could not be run: ${reason}`);
+      };
+      const text = read("units.json") ?? fail(stderr.slice(-1000));
       const { testResults } = JSON.parse(text) as Report;
+      const hasFailures = testResults.some(
+        ({ status, assertionResults }) =>
+          status === "failed" || assertionResults.some((one) => one.status === "failed"),
+      );
+      const contradiction = contradictionOf(ended, hasFailures);
+      if (contradiction) fail(contradiction);
       const results: UnitTestRun = new Map();
       for (const { name, assertionResults } of testResults) {
         const path = relative(place.work, name);

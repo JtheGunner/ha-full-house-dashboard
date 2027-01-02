@@ -90,16 +90,25 @@ export const unconfined: Confine = (command) => command;
  * to nothing else. So no run changes what another one sees. When it ends, everything it started ends
  * with it, and only then its files are looked at.
  */
-export function jobsWith(confineWith: Confine = confine, run: Run = runCommand): RunJob {
+export function jobsWith(
+  confineWith: Confine = confine,
+  run: Run = runCommand,
+  /** Runs in the source itself, which must be our own, instead of in a copy. */
+  isInPlace = false,
+): RunJob {
+  if (isInPlace && confineWith !== unconfined) throw new Error("Only our own code runs in place");
   return async (job, use) => {
     // Two folders, so that there is a place beside the run that only we can write to.
     const parent = mkdtempSync(join(realpathSync(tmpdir()), "night-watch-"));
     const folder = join(parent, "run");
-    const place = { work: join(folder, "work"), output: join(folder, "output") };
+    const isCopied = !isInPlace || !job.source;
+    const work = isCopied ? join(folder, "work") : job.source!;
+    const place = { work, output: join(folder, "output") };
     const home = join(folder, "home");
     try {
       for (const one of [folder, place.output, home, join(home, "tmp")]) mkdirSync(one);
-      if (job.source) {
+      if (!isCopied) mkdirSync(join(folder, "work"));
+      else if (job.source) {
         await copyFolder(job.source, place.work, run);
         // It would only name the repository.
         rmSync(join(place.work, ".git"), { recursive: true, force: true });

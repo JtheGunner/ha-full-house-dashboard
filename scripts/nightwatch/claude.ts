@@ -78,7 +78,8 @@ function settingsFor({ folder, readable, needed = [] }: Request, temporary: stri
       filesystem: {
         denyRead: [...hiddenFolders(), ...(existsSync("/proc") ? ["/proc"] : [])],
         allowRead: [folder, temporary, node, ...readable, ...needed],
-        denyWrite: [...readable, join(folder, ".git")],
+        // Claude Code would let its commands write to the part of the repository that is the worktree's.
+        denyWrite: [...readable, ...needed, join(folder, ".git")],
       },
       network: { allowedDomains: [], allowLocalBinding: true },
       credentials: { envVars: SECRETS.map((name) => ({ name, mode: "deny" })) },

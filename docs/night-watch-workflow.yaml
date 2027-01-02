@@ -24,7 +24,8 @@ env:
   FOLDER: /home/runner/work/_temp/night-watch
 
 jobs:
-  # Runs our own code and the Home Assistant of last night. No secrets.
+  # Runs our own code and the Home Assistant of last night. No secrets. What it finds is as good as that
+  # Home Assistant: it could write a finding of its own, which at worst costs an attempt.
   watch:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
@@ -33,6 +34,7 @@ jobs:
       contents: read
     outputs:
       broken: ${{ steps.watch.outputs.broken }}
+      seal: ${{ steps.watch.outputs.seal }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,8 +42,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: lts/*
+          node-version: 26.15.1
+          package-manager-cache: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.1"
+          checksum: "90b2f223fb69d19db49e117da601f64978593417988530aa733d456141b4bcbb"
+          enable-cache: false
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run build
@@ -61,17 +68,22 @@ jobs:
           retention-days: 30
 
   # Claude works here. The only job with its key, which Claude itself never gets: a proxy that runs as another
-  # user adds it. Nothing can be written from here; what Claude changes leaves as a patch.
+  # user adds it. Nothing can be written from here; what Claude changes leaves as a patch. Home Assistant is
+  # neither installed nor started, for its packages could look for the key: Claude gets its source to read.
   propose:
     needs: watch
     if: needs.watch.outputs.broken == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     environment: night-watch
     permissions:
       contents: read
       # To read what the runs of this month have cost.
       actions: read
+    outputs:
+      seal: ${{ steps.scan.outputs.seal }}
+    env:
+      WATCH_SEAL: ${{ needs.watch.outputs.seal }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,10 +91,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: lts/*
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          node-version: 26.15.1
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps --only-shell chromium
       - name: Install the sandbox
         run: |
           sudo apt-get install --yes bubblewrap socat
@@ -90,14 +101,18 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           # Whoever reaches Docker can read everything on the computer.
           sudo systemctl stop docker.socket docker.service
-      - run: npm install --global @anthropic-ai/claude-code@2.1.358
+      - name: Install Claude Code
+        run: |
+          npm ci --ignore-scripts --prefix scripts/nightwatch/claude-code
+          # Its own script would only link this program.
+          echo "$PWD/scripts/nightwatch/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: watch
           path: ${{ env.FOLDER }}/watch
-      - name: Install the builds and read what was spent
+      - name: Fetch the sources and read what was spent
         run: |
-          node scripts/nightwatch/stage.ts install "$FOLDER"
+          node scripts/nightwatch/stage.ts sources "$FOLDER"
           node scripts/nightwatch/stage.ts costs "$FOLDER"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,13 +153,21 @@ jobs:
         run: node scripts/nightwatch/stage.ts scan "$FOLDER"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      - if: always() && steps.scan.outcome == 'success'
+      # The next run takes only the record that this job names in its log, which no other job can write to.
+      - name: Hand over the costs
+        id: costs
+        if: always() && steps.scan.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: night-watch-costs
           path: ${{ env.FOLDER }}/costs/runs.jsonl
           retention-days: 90
           if-no-files-found: error
+      - name: Name the costs
+        if: always() && steps.costs.outcome == 'success'
+        run: echo "night-watch-costs $DIGEST"
+        env:
+          DIGEST: ${{ steps.costs.outputs.artifact-digest }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: proposal
@@ -154,17 +177,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Runs what Claude wrote, in the sandbox. No secrets, and no token in the step that does it.
-  check:
-    needs: propose
+  # Makes the patch that is checked, with the built file in it. Runs neither the repair nor Home Assistant, so
+  # that nothing of them can change what is handed over. No secrets.
+  assemble:
+    needs: [watch, propose]
     runs-on: ubuntu-latest
-    # All browser tests run up to six times: before and after the repair, with three versions.
-    timeout-minutes: 360
+    timeout-minutes: 30
     permissions:
       contents: read
     outputs:
-      usable: ${{ steps.check.outputs.usable }}
-      sha256: ${{ steps.check.outputs.sha256 }}
+      usable: ${{ steps.assemble.outputs.usable }}
+      sha256: ${{ steps.assemble.outputs.sha256 }}
+      seal: ${{ steps.assemble.outputs.seal }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -172,13 +196,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: lts/*
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          node-version: 26.15.1
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps --only-shell chromium
       - name: Install the sandbox
         run: |
           sudo apt-get install --yes bubblewrap
+          # Ubuntu lets only chosen programs make one.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -188,25 +212,147 @@ jobs:
         with:
           name: proposal
           path: ${{ env.FOLDER }}/proposal
+      - id: assemble
+        run: node scripts/nightwatch/stage.ts assemble "$FOLDER"
+        env:
+          WATCH_SEAL: ${{ needs.watch.outputs.seal }}
+          PROPOSAL_SEAL: ${{ needs.propose.outputs.seal }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assembled
+          path: |
+            ${{ env.FOLDER }}/assembled/assembled.json
+            ${{ env.FOLDER }}/assembled/assembled.patch
+          if-no-files-found: error
+          retention-days: 30
+
+  # Runs what Claude wrote, in the sandbox, and Home Assistant. No secrets, and no token in the step that does
+  # it. It can leave nothing but a result. That one could be false: code can deceive the tests it runs in.
+  test:
+    needs: [watch, assemble]
+    if: needs.assemble.outputs.usable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # `partsOf` in scripts/nightwatch/conclude.ts, for three versions.
+        part:
+          - checks
+          - looks-1
+          - tests-1-1
+          - tests-1-2
+          - tests-1-3
+          - tests-1-4
+          - looks-2
+          - tests-2-1
+          - tests-2-2
+          - tests-2-3
+          - tests-2-4
+          - looks-3
+          - tests-3-1
+          - tests-3-2
+          - tests-3-3
+          - tests-3-4
+    env:
+      PART: ${{ matrix.part }}
+      WATCH_SEAL: ${{ needs.watch.outputs.seal }}
+      ASSEMBLED_SEAL: ${{ needs.assemble.outputs.seal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.1"
+          checksum: "90b2f223fb69d19db49e117da601f64978593417988530aa733d456141b4bcbb"
+          enable-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Install the sandbox
+        run: |
+          sudo apt-get install --yes bubblewrap
+          # Ubuntu lets only chosen programs make one.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assembled
+          path: ${{ env.FOLDER }}/assembled
       - run: node scripts/nightwatch/stage.ts install "$FOLDER"
         env:
           GH_TOKEN: ${{ github.token }}
-      - id: check
-        run: node scripts/nightwatch/stage.ts check "$FOLDER"
-      - if: always()
+      - run: node scripts/nightwatch/stage.ts part "$FOLDER"
+      - name: Hand over the result
+        id: result
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result-${{ matrix.part }}
+          path: ${{ env.FOLDER }}/result/result.json
+          if-no-files-found: error
+          retention-days: 30
+      # Only the result that this job names in its log counts for its part.
+      - name: Name the result
+        run: echo "night-watch-result $DIGEST"
+        env:
+          DIGEST: ${{ steps.result.outputs.artifact-digest }}
+
+  # Puts the results together. Runs nothing of others, and a part without a result turns the repair down.
+  conclude:
+    needs: [assemble, test]
+    if: always() && needs.assemble.outputs.usable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # To read the results, and which job has made each of them.
+      actions: read
+    outputs:
+      usable: ${{ steps.conclude.outputs.usable }}
+      seal: ${{ steps.conclude.outputs.seal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assembled
+          path: ${{ env.FOLDER }}/assembled
+      - id: conclude
+        run: node scripts/nightwatch/stage.ts conclude "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSEMBLED_SEAL: ${{ needs.assemble.outputs.seal }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: checked
           path: |
             ${{ env.FOLDER }}/checked/checked.json
             ${{ env.FOLDER }}/checked/checked.patch
+          if-no-files-found: error
           retention-days: 30
 
-  # May write, so it runs nothing of the patch. It makes sure itself that the patch is the one that was checked
-  # and changes only what it may, opens a pull request and merges nothing.
+  # May write, so it runs nothing of the patch. It makes sure itself that the patch is the one that was
+  # assembled and changes only what it may, and opens a pull request as a draft. The owner decides about it.
   publish:
-    needs: check
-    if: needs.check.outputs.usable == 'true'
+    needs: [watch, propose, assemble, conclude]
+    if: always() && needs.conclude.outputs.usable == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -219,7 +365,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: lts/*
+          node-version: 26.15.1
+          package-manager-cache: false
       # As on the main branch, for the program that reads the changes. No scripts, and no token yet.
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -241,5 +388,8 @@ jobs:
           node scripts/nightwatch/stage.ts publish "$FOLDER"
         env:
           GH_TOKEN: ${{ github.token }}
-          # By way of GitHub and not of the files, so that both would have to be forged.
-          CHECKED_SHA256: ${{ needs.check.outputs.sha256 }}
+          # By way of GitHub and not of the files, from jobs that run no code of others.
+          CHECKED_SHA256: ${{ needs.assemble.outputs.sha256 }}
+          WATCH_SEAL: ${{ needs.watch.outputs.seal }}
+          PROPOSAL_SEAL: ${{ needs.propose.outputs.seal }}
+          CHECKED_SEAL: ${{ needs.conclude.outputs.seal }}

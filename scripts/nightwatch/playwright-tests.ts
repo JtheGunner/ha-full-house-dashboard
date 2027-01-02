@@ -2,8 +2,8 @@ import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { plainEnvironment } from "./command.ts";
-import type { RunJob } from "./confined-run.ts";
+import { contradictionOf, plainEnvironment } from "./command.ts";
+import { jobsWith, unconfined, type RunJob } from "./confined-run.ts";
 import { BROWSERS, confine, endLeftovers, type Confine } from "./sandbox.ts";
 import type { Build, Difference, Verdict } from "./types.ts";
 
@@ -41,7 +41,7 @@ export interface BrowserTestOptions {
 /** Words of a failed download or a full disk, in which the build has no part. */
 const OUTSIDE_CAUSES =
   /Unable to install package|Could not resolve host|No space left|ENOTFOUND|ECONNRESET|ETIMEDOUT|error sending request|Failed to fetch/;
-const SECONDS = 45 * 60;
+const SECONDS = 90 * 60;
 const LIST_SECONDS = 120;
 
 interface Suite {
@@ -144,17 +144,24 @@ export const runBrowserTests = (
       }),
       seconds: SECONDS,
     },
-    ({ isTimedOut, stderr, read, take, place }) => {
+    ({ stderr, read, take, place, ...ended }) => {
       const text = read("report.json");
       const log = read("results/home-assistant.log") ?? "";
       mkdirSync(output, { recursive: true });
       writeFileSync(join(output, "home-assistant.log"), log);
-      if (isTimedOut || !text) {
-        const problem = isTimedOut ? "The browser tests took too long" : stderr.trim().slice(-1000);
-        const nothing = { passed: [], skipped: [], failures: [] };
-        return { hasStarted: false, problem, isOutside: true, ...nothing };
+      const nothing = { hasStarted: false, passed: [], skipped: [], failures: [] };
+      if (ended.isTimedOut || !text) {
+        const problem = ended.isTimedOut
+          ? "The browser tests took too long"
+          : stderr.trim().slice(-1000);
+        return { ...nothing, problem, isOutside: true };
       }
       const found = readReport(JSON.parse(text) as Report, log);
+      const contradiction = contradictionOf(ended, found.failures.length > 0);
+      if (found.hasStarted && contradiction) {
+        const problem = [contradiction, found.problem].filter(Boolean).join(": ");
+        return { ...nothing, problem, isOutside: !found.problem };
+      }
       const failures = found.failures.map(({ picture, ...failure }, index) => {
         const to = join(output, `failure-${index + 1}.png`);
         const isTaken = picture && take(resolve(place.work, picture), to);
@@ -184,6 +191,29 @@ export function filterFor(tests: BrowserTest[]): string[] {
   const projects = [...new Set(tests.map(({ project }) => `--project=${project}`))];
   return [...projects, "-g", titles.join("|")];
 }
+
+/**
+ * One of several shares of the tests, for jobs that run at the same time. Whole files, so that each share
+ * can be asked for by its files, whatever the titles of its tests are.
+ */
+export function shareOf(tests: BrowserTest[], index: number, shares: number): BrowserTest[] {
+  const sizes = new Map<string, number>();
+  for (const { file } of tests) sizes.set(file, (sizes.get(file) ?? 0) + 1);
+  const filled = Array.from({ length: shares }, () => ({ size: 0, files: new Set<string>() }));
+  const largestFirst = [...sizes].sort(([a, one], [b, two]) => two - one || (a < b ? -1 : 1));
+  for (const [file, size] of largestFirst) {
+    const smallest = filled.reduce((least, one) => (one.size < least.size ? one : least));
+    smallest.size += size;
+    smallest.files.add(file);
+  }
+  return tests.filter(({ file }) => filled[index - 1]!.files.has(file));
+}
+
+/** Arguments of Playwright for the files of these tests. */
+export const filesOf = (tests: BrowserTest[]): string[] =>
+  [...new Set(tests.map(({ file }) => file))].map(
+    (file) => `(^|/)${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+  );
 
 const firstLines = (text: string): string => text.split("\n").slice(0, 6).join("\n");
 
@@ -226,6 +256,7 @@ export async function judgeBrowserTests(
       return unclear(`Home Assistant did not start with ${after.id} every time`, first);
     const reason: Difference = {
       kind: "test",
+      aspect: "setup",
       where: START,
       before: `starts with ${before.id}`,
       after: first.problem ?? "does not start",
@@ -252,6 +283,7 @@ export async function judgeBrowserTests(
     .filter((failure) => passes.has(keyOf(failure)))
     .map((failure): Difference => ({
       kind: "test",
+      aspect: "test",
       where: keyOf(failure),
       before: `passes with ${before.id}`,
       after: firstLines(failure.message),
@@ -262,6 +294,29 @@ export async function judgeBrowserTests(
   return reasons.length
     ? verdict("broken", `Browser tests that fail with ${after.id} only: ${reasons.length}`, reasons)
     : verdict("fine", `The tests that fail with ${after.id} do not pass with ${before.id} either`);
+}
+
+/** What the browser tests of our own sources, as they are here, say about both builds. */
+export async function compareBrowserTests(
+  repository: string,
+  builds: { before: Build; after: Build; subject: string },
+  folder: string,
+  run = runBrowserTests,
+): Promise<{ differences: Difference[]; failures: string[] }> {
+  const runJob = jobsWith(unconfined, undefined, true);
+  let runs = 0;
+  const testsWith =
+    (build: Build): RunTests =>
+    (only) => {
+      const output = join(folder, `${(runs += 1)}-${build.id}`);
+      return run(repository, build, { filter: only ? filterFor(only) : [], output, runJob });
+    };
+  const { before, after } = builds;
+  const verdict = await judgeBrowserTests(builds, testsWith(before), testsWith(after));
+  return {
+    differences: verdict.reasons,
+    failures: verdict.result === "unclear" ? [`Browser tests: ${verdict.explanation}`] : [],
+  };
 }
 
 /**

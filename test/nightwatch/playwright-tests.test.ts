@@ -1,8 +1,16 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Finished, Job, RunJob } from "../../scripts/nightwatch/confined-run";
 import {
   filterFor,
   judgeBrowserTests,
+  compareBrowserTests,
+  filesOf,
   readReport,
+  runBrowserTests,
+  shareOf,
   START,
   withMissing,
   type BrowserTestRun,
@@ -125,5 +133,101 @@ describe("the report of Playwright", () => {
     expect(found.passed.map(({ title }) => title)).toEqual(["a"]);
     expect(found.failures.map(({ title, message }) => [title, message])).toEqual([["b", "no"]]);
     expect(found.skipped.map(({ title }) => title)).toEqual(["c", "d"]);
+  });
+});
+
+describe("a run of the browser tests", () => {
+  const runWith = async (
+    status: "expected" | "unexpected",
+    ended: Partial<Finished>,
+    errors: { message: string }[] = [],
+  ): Promise<BrowserTestRun> => {
+    const output = mkdtempSync(join(tmpdir(), "night-watch-"));
+    const tests = [{ projectName: "desktop", status, results: [{}] }];
+    const report = { errors, suites: [{ specs: [{ file: "a", title: "b", tests }] }] };
+    const runJob = (_: Job, use: (finished: Finished) => unknown): unknown =>
+      use({
+        ...{ code: 0, stdout: "", stderr: "", isTimedOut: false, take: () => false },
+        place: { work: "/run/work", output: "/run/output" },
+        read: (path) => (path.endsWith(".json") ? JSON.stringify(report) : undefined),
+        ...ended,
+      });
+    try {
+      return await runBrowserTests("/source", buildOf("2026.12.2"), {
+        output,
+        runJob: runJob as RunJob,
+      });
+    } finally {
+      rmSync(output, { recursive: true, force: true });
+    }
+  };
+
+  it("fails when it ended otherwise than its report says", async () => {
+    expect((await runWith("expected", {})).hasStarted).toBe(true);
+    expect((await runWith("unexpected", { code: 1 })).failures).toHaveLength(1);
+    for (const ended of [{ code: 1 }, { code: 137 }, { code: 1, signal: "SIGKILL" as const }])
+      expect(await runWith("expected", ended)).toMatchObject({ hasStarted: false, passed: [] });
+    expect(await runWith("unexpected", { code: 137 })).toMatchObject({ hasStarted: false });
+    expect(await runWith("unexpected", {})).toMatchObject({ hasStarted: false });
+    const cleanup = await runWith("expected", { code: 1 }, [{ message: "The worker ended" }]);
+    expect(cleanup.problem).toContain("The worker ended");
+  });
+});
+
+describe("the browser tests in shares", () => {
+  const tests = ["a", "b", "c", "d", "e"].flatMap((file, index) =>
+    Array.from({ length: 2 + index * 3 }, (_, title) => ({
+      ...{ project: "desktop", file: `${file}.spec.ts`, title: `${title}` },
+    })),
+  );
+
+  it("are all there, each once, in whole files and about as many in each", () => {
+    const shares = [1, 2, 3].map((index) => shareOf(tests, index, 3));
+    expect(shares.flat()).toHaveLength(tests.length);
+    expect(new Set(shares.flat())).toEqual(new Set(tests));
+    const files = shares.map((share) => new Set(share.map(({ file }) => file)));
+    expect(files.reduce((sum, { size }) => sum + size, 0)).toBe(5);
+    for (const share of shares) expect(share.length).toBeGreaterThan(tests.length / 6);
+    expect(shareOf(tests, 1, 1)).toEqual(tests);
+  });
+
+  it("are chosen by file, and no other file fits", () => {
+    const [filter, ...more] = filesOf(shareOf(tests.slice(0, 2), 1, 1));
+    expect(more).toEqual([]);
+    expect("/x/test/e2e/a.spec.ts").toMatch(new RegExp(filter!));
+    expect("/x/test/e2e/aa.spec.ts").not.toMatch(new RegExp(filter!));
+    expect("/x/test/e2e/a-spec.ts").not.toMatch(new RegExp(filter!));
+  });
+});
+
+describe("the browser tests of the watch", () => {
+  const NEW = buildOf("nightly-20270101");
+  const builds = { before: buildOf("2026.12.2"), after: NEW, subject: "Full House Dashboard" };
+  const test = { project: "desktop", file: "home.spec.ts", title: "shows the rooms" };
+  const passed: BrowserTestRun = {
+    ...{ hasStarted: true, isOutside: false, skipped: [], failures: [], passed: [test] },
+  };
+  const failed: BrowserTestRun = {
+    ...{ ...passed, passed: [], failures: [{ ...test, message: "no rooms" }] },
+  };
+  const none = { ...passed, hasStarted: false, passed: [], problem: "no start" };
+  const compareWith = (before: BrowserTestRun, after: BrowserTestRun) =>
+    compareBrowserTests("/repository", builds, "/results", async (_, build) =>
+      build.id === NEW.id ? after : before,
+    );
+
+  it("name what fails only with the new one", async () => {
+    expect(await compareWith(passed, passed)).toEqual({ differences: [], failures: [] });
+    const { differences, failures } = await compareWith(passed, failed);
+    expect(differences).toMatchObject([{ kind: "test", aspect: "test", after: "no rooms" }]);
+    expect(failures).toEqual([]);
+    expect((await compareWith(passed, none)).differences).toMatchObject([{ aspect: "setup" }]);
+  });
+
+  it("say nothing when they fail with the one before, too, or for a reason outside", async () => {
+    expect((await compareWith(failed, failed)).differences).toEqual([]);
+    const outside = await compareWith(passed, { ...none, isOutside: true });
+    expect(outside.differences).toEqual([]);
+    expect(outside.failures.join()).toContain("Browser tests");
   });
 });

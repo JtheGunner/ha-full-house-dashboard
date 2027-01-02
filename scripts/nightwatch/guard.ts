@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { newPlaces } from "./harm.ts";
 import {
   namesOf,
   OUTSIDE,
@@ -432,13 +433,21 @@ function reviewSources(changes: ChangedFile[]): Review {
   return { rejections, flags };
 }
 
+/** Begins a flag that may be left out when there are too many, and no other one. */
+export const MINOR = "Less important: ";
+
 /**
  * Turns a repair down that loosens what it is checked with. It looks at the files alone and trusts
  * nothing that is said about them.
  */
-export function guard(changes: ChangedFile[], allowed: AllowedFiles = OWN_FILES): Review {
+export function guard(
+  changes: ChangedFile[],
+  allowed: AllowedFiles = OWN_FILES,
+  there: ReadonlySet<string> = new Set(),
+): Review {
   const rejections: string[] = [];
   const flags: string[] = [];
+  const minor: string[] = [];
   const isIn = (list: RegExp[], path: string): boolean => list.some((one) => one.test(path));
   for (const { path, before, after, isPlain = true } of changes) {
     if (!isPlain) rejections.push(`${path} is a link or a program, not a plain file`);
@@ -461,11 +470,18 @@ export function guard(changes: ChangedFile[], allowed: AllowedFiles = OWN_FILES)
   }
   const tests = reviewTests(changes, allowed.runners);
   const sources = reviewSources(changes);
+  const added = new Set(
+    changes.flatMap(({ path, before }) => (before === undefined ? [path] : [])),
+  );
+  for (const { path, before = "", after = "" } of changes)
+    if (CODE.test(path) && !BUILT.test(path))
+      for (const { line, what, code, isMinor } of newPlaces(path, before, after, { there, added }))
+        (isMinor ? minor : flags).push(`${isMinor ? MINOR : ""}${path}:${line} ${what}: ${code}`);
   const hasSource = changes.some(({ path }) => /^src\//.test(path));
   const hasTest = changes.some(({ path }) => isTest(path));
   if (hasSource && !hasTest) flags.push("No test was added for the change");
   return {
     rejections: [...new Set([...rejections, ...tests.rejections, ...sources.rejections])],
-    flags: [...new Set([...flags, ...tests.flags, ...sources.flags])],
+    flags: [...new Set([...flags, ...tests.flags, ...sources.flags, ...minor])],
   };
 }

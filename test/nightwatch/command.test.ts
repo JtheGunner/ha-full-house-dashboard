@@ -18,6 +18,11 @@ describe("a program", () => {
     expect(await run(["sleep", "30"], { seconds: 0.2 })).toMatchObject({ isTimedOut: true });
   });
 
+  it("says by what it was ended", async () => {
+    expect(await run(["sh", "-c", "kill -9 $$"])).toMatchObject({ signal: "SIGKILL" });
+    expect(await run(["true"])).not.toHaveProperty("signal");
+  });
+
   it("gets no secrets along", () => {
     vi.stubEnv("GH_TOKEN", "secret");
     expect(plainEnvironment({ MORE: "1" })).toMatchObject({ MORE: "1" });

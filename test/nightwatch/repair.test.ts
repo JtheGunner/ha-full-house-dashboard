@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Answer, Request } from "../../scripts/nightwatch/claude";
 import { spentIn } from "../../scripts/nightwatch/budget";
 import { unconfined } from "../../scripts/nightwatch/confined-run";
-import { propose } from "../../scripts/nightwatch/propose";
+import { marksOf, propose } from "../../scripts/nightwatch/propose";
 import { publish } from "../../scripts/nightwatch/publish";
 import { repair, type RepairTarget } from "../../scripts/nightwatch/repair";
 import { hashOf, load, type Checked } from "../../scripts/nightwatch/stages";
@@ -56,8 +56,8 @@ const FILES: Record<string, string> = {
   "dist/ha-full-house-dashboard.js": "built",
 };
 
-// Every trial makes worktrees with real git.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+// Every trial makes worktrees with real git, several for each part of the checks.
+vi.setConfig({ testTimeout: 240_000, hookTimeout: 60_000 });
 
 let root: string;
 let repository: string;
@@ -302,6 +302,42 @@ describe("a verdict that is unclear", () => {
   });
 });
 
+describe("where the key is", () => {
+  it("Claude gets the source of the builds to read, and nothing that could be started", async () => {
+    const requests: Request[] = [];
+    const browser = vi.fn();
+    const sources = [GOOD, BAD].map((build) => ({ build, folder: `/sources/${build.id}` }));
+    const proposal = await propose(
+      { verdict: BREAK, cause: CAUSE },
+      {
+        subject: { ...SUBJECT, bundle: join(repository, "dist/ha-full-house-dashboard.js") },
+        ...{ repository, base: "main", folder: join(root, "work"), sources, browser },
+        limits: { seconds: 1, dollars: 1 },
+        ask: async (request) => {
+          requests.push(request);
+          repaired(request.folder);
+          return { seconds: 1, dollars: 0 };
+        },
+      },
+    );
+    expect(proposal.patch).toContain("ha-new");
+    expect(browser).not.toHaveBeenCalled();
+    const { readable, needed = [], environment, prompt } = requests[0]!;
+    expect(readable).toEqual(expect.arrayContaining(["/sources/nightly-20270101"]));
+    expect([...readable, ...needed]).not.toContain(BAD.environment);
+    expect(JSON.stringify(environment)).not.toContain("HOME_ASSISTANT");
+    expect(prompt).toContain("/sources/nightly-20270101");
+    expect(prompt).not.toContain("playwright test");
+  });
+
+  it("a break is known again when only one thing about it is the same", () => {
+    const marks = marksOf({ verdict: BREAK, cause: CAUSE });
+    const later = marksOf({ verdict: BREAK, cause: { ...CAUSE, firstBad: GOOD } });
+    expect(marks).toHaveLength(2);
+    expect(later.filter((mark) => marks.includes(mark))).toHaveLength(1);
+  });
+});
+
 describe("the stages", () => {
   it("hand over exactly what was checked", async () => {
     const { result } = await repairWith([repaired]);
@@ -459,6 +495,23 @@ describe("what Claude leaves behind", () => {
     const link = (folder: string): void => symlinkSync("/etc/hosts", join(folder, "src/hosts.ts"));
     const linked = await repairWith([all(repaired, link)], { target: { attempts: 1 } });
     expect(linked.result.rejected).toContain("is a link");
+  });
+
+  it("cannot make git run a program, by another place for its settings", async () => {
+    const other = join(root, "other.git");
+    execFileSync("git", ["clone", "--quiet", "--bare", repository, other]);
+    const mark = join(root, "was-run");
+    const program = join(root, "program.sh");
+    writeFileSync(program, `#!/bin/sh\ntouch "${mark}"\n`, { mode: 0o755 });
+    execFileSync("git", ["-C", other, "config", "core.fsmonitor", program]);
+    const own = join(repository, ".git/worktrees/work");
+    const move = (): void => {
+      expect(existsSync(join(own, "commondir"))).toBe(true);
+      writeFileSync(join(own, "commondir"), `${other}\n`);
+    };
+    const { result } = await repairWith([all(repaired, move)], { target: { attempts: 1 } });
+    expect(existsSync(mark)).toBe(false);
+    expect(result.rejected).toBeUndefined();
   });
 
   it("cannot move the repository of its worktree", async () => {

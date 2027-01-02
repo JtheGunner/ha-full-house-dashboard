@@ -358,7 +358,10 @@ describe("a repair is let through when it", () => {
     const after = `${before}\nexport const write = () => store(process.env.PORT);`;
     expect(guard([change(path, before, after)])).toEqual({
       rejections: [],
-      flags: [expect.stringContaining("setup of the tests")],
+      flags: [
+        expect.stringContaining("setup of the tests"),
+        expect.stringContaining(`${path}:3 uses`),
+      ],
     });
     const slower = before.replace("180_000", "600_000");
     expect(guard([change(path, before, slower)]).rejections.join()).toContain("START_TIMEOUT_MS");
@@ -370,5 +373,310 @@ describe("a repair is let through when it", () => {
       change("dist/ha-full-house-dashboard.js", "a", "b?.c"),
     ]);
     expect(review).toEqual({ rejections: [], flags: ["No test was added for the change"] });
+  });
+});
+
+describe("what could do harm is shown to a person, with its line", () => {
+  const before = `
+export function open(hass) {
+  const shown = localStorage.getItem("shown");
+  return hass.show(shown);
+}`;
+  const flagsFor = (path: string, from: string, to: string): string =>
+    guard([change(path, before, before.replace(from, to))]).flags.join("\n");
+
+  it.each([
+    ["a request", 'fetch("/api/x");'],
+    ["a hidden request", 'globalThis["fe" + "tch"]("/api/x");'],
+    ["a request by another name", "const all = window; all[name]();"],
+    ["an escaped name", 'f\\u0065tch("/api/x");'],
+    ["a picture as a request", "new Image().src = address;"],
+    ["a beacon", "navigator.sendBeacon(address, text);"],
+    ["a socket", "new WebSocket(address);"],
+    ["the sign-in", "send(localStorage.hassTokens);"],
+    ["the sign-in of hass", "send(hass.auth.data);"],
+    ["a cookie", "send(document.cookie);"],
+    ["another use of the storage", 'localStorage.setItem("a", "b");'],
+    ["something later", "setTimeout(go, 86_400_000);"],
+    ["something again and again", "setInterval(go, 1000);"],
+    ["something at a certain time", "if (Date.now() > 1_800_000_000_000) go();"],
+    ["code from elsewhere", "import(address);"],
+    ["code in a text", "eval(text);"],
+    ["code in a text, in another way", 'new Function("return 1")();'],
+    ["code in a text, by the constructor", 'open.constructor("return 1")();'],
+    ["a hidden text", 'go(atob("aGFsbG8="));'],
+    ["another address", 'go("https://example.com/a");'],
+    ["another page", "location.href = address;"],
+    ["raw HTML", "box.innerHTML = text;"],
+  ])("such as %s", (_, code) => {
+    const flags = flagsFor(SOURCE, "return hass", `${code}\n  return hass`);
+    expect(flags).toContain(`${SOURCE}:4`);
+    // In a test it runs as well.
+    expect(flagsFor("src/a.test.ts", "return hass", `${code}\n  return hass`)).toContain(":4");
+  });
+
+  it("such as what was there and now does something else", () => {
+    expect(flagsFor(SOURCE, 'getItem("shown")', "getItem(name)")).toContain(`${SOURCE}:3`);
+  });
+
+  it.each([
+    ["an if", "if (Date.now() > 1) go();"],
+    ["an else if", "if (a) go(); else if (b && Date.now() > 1) go();"],
+    ["a while", "while (Date.now() > 1) go();"],
+    ["a do", "do { go(); } while (Date.now() > 1);"],
+    ["the condition of a for", "for (let i = 0; Date.now() > 1; i += 2) { go(); }"],
+    ["another part of a for", "for (let i = Date.now(); i > 1; i += 2) { go(); }"],
+    ["a for of", "for (const one of read(Date.now(), 1)) { go(); }"],
+    ["a for in", "for (const one in read(Date.now(), 1)) { go(); }"],
+    ["a switch", "switch (Date.now() > 1) { case true: go(); }"],
+    ["a case of a switch", "switch (new Date().getMonth()) { case 1: go(); }"],
+    ["the same in a case", "switch (true) { case Date.now() > 1: go(); }"],
+    ["a condition in an expression", "const a = Date.now() > 1 ? go() : stay();"],
+    ["a chain", "Date.now() > 1 && go();"],
+    ["a longer chain", "ready && (Date.now() > 1 || other) && go();"],
+    ["an arrow function", "const late = () => Date.now() > 1;"],
+    ["a default of an arrow function", "const late = (now = Date.now()) => now > 1;"],
+    ["a default next to it", "function late(now = Date.now(), limit = 1) { return go(); }"],
+    ["a default of a method", "class A { late(now = Date.now(), limit = 1) { go(); } }"],
+    ["a field of a class", "class A { isLate = Date.now() > 1; }"],
+    ["a static field of a class", "class A { static isLate = Date.now() > 1; }"],
+    ["a value that is returned", "return Date.now() > 1;"],
+    ["an arrow function in a call", "list.filter((one) => one.at < Date.now() - 1);"],
+  ])("such as only another number in %s", (_, code) => {
+    const old = `${before}\nexport function later() {\n  ${code}\n}`;
+    const { flags } = guard([change(SOURCE, old, old.replace(/\b1\b/, "2"))]);
+    expect(flags.join("\n")).toContain(`${SOURCE}:7`);
+  });
+
+  it.each([
+    ["a tool of the tests", 'import { chromium } from "@playwright/test";'],
+    ["another part of the test runner", 'import { vi } from "vitest";'],
+    ["a part of Lit", 'import { html } from "lit";'],
+    ["raw HTML of Lit", 'import { unsafeHTML } from "lit/directives/unsafe-html.js";'],
+    ["all of a package", 'import * as all from "lit/static-html.js";'],
+    ["a package for its effect", 'import "lit";'],
+    ["all of a package, handed on", 'export * from "lit";'],
+    ["a module as a value", 'import all = require("lit");'],
+    ["a file that is no source", 'import worker from "./worker.js?worker&inline";'],
+  ])("such as a new import: %s", (_, line) => {
+    for (const path of [SOURCE, "src/a.test.ts"])
+      expect(guard([change(path, before, `${line}${before}`)]).flags.join("\n")).toContain(
+        `${path}:1`,
+      );
+  });
+
+  describe("an import is only passed over when it is of a source that was there", () => {
+    const there = [
+      "src/core/known.ts",
+      "src/core/index.ts",
+      "src/core/worker.js",
+      "test/fixture.ts",
+    ];
+    const all = new Set([
+      ...there,
+      "dist/built.js",
+      "node_modules/x/index.ts",
+      "scripts/a.ts",
+      SOURCE,
+    ]);
+    const isShown = (from: string, path = SOURCE): boolean =>
+      guard(
+        [
+          change(path, before, `import { a } from "${from}";${before}`),
+          change("src/core/fresh.ts", undefined, "export const a = 1;"),
+        ],
+        undefined,
+        all,
+      )
+        .flags.join("\n")
+        .includes(`${path}:1 `);
+
+    it.each([
+      "../core/known",
+      "../core/known.ts",
+      "../core/known.js",
+      "../core",
+      "../core/",
+      ".././core/known",
+    ])("%s is passed over", (from) => expect(isShown(from)).toBe(false));
+
+    it.each([
+      ...["../core/fresh", "../core/none", "../../dist/built.js", "../../node_modules/x"],
+      ...[
+        "../core/../../node_modules/x/index",
+        "../../../outside",
+        "../../scripts/a",
+        "/src/core/known",
+      ],
+      ...[
+        "../core/known?raw",
+        "../core/worker.js",
+        "../../test/fixture",
+        "..\\\\core\\\\known",
+        "core/known",
+      ],
+    ])("%s is shown", (from) => expect(isShown(from)).toBe(true));
+
+    it("the files of the tests only by a test", () => {
+      expect(isShown("../../test/fixture", "src/cards/a.test.ts")).toBe(false);
+    });
+
+    it("none when it is not known which were there", () => {
+      const line = 'import { a } from "../core/known";';
+      const { flags } = guard([change(SOURCE, before, `${line}${before}`)]);
+      expect(flags.join()).toContain(`${SOURCE}:1 `);
+    });
+  });
+
+  it.each([
+    ["an interface", "interface fetch { a: 1 }"],
+    ["a type", "type fetch = 1;"],
+    ["an import of a type", 'import type { fetch } from "./known";'],
+    ["an import of a type among others", 'import { type fetch } from "./known";'],
+    ["a function without a body", "function fetch(a: string): void;"],
+    ["a namespace of types", "namespace fetch { export type A = 1; }"],
+    ["an announced class", "declare class fetch {}"],
+    ["an announced global", "declare global { var fetch: any; }"],
+    ["an interface and an announced one", "interface fetch {} declare const fetch: any;"],
+  ])("such as a global name that %s seems to make its own", (_, declaration) => {
+    const old = `${declaration}\n${before}`;
+    const { flags } = guard([
+      change(SOURCE, old, old.replace("return hass", "fetch(shown);\n  return hass")),
+    ]);
+    expect(flags.join("\n")).toContain("`fetch`, which is not from this file");
+  });
+
+  it.each([
+    ...["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "sendBeacon"],
+    ...["RTCPeerConnection", "Image", "Worker", "SharedWorker", "serviceWorker", "postMessage"],
+    ...["importScripts", "BroadcastChannel", "fetchWithAuth", "callApi", "callWS", "callService"],
+    ...["sendMessage", "sendMessagePromise", "subscribeMessage", "setAttribute", "localStorage"],
+    ...["sessionStorage", "indexedDB", "caches", "cookie", "credentials", "hassTokens", "auth"],
+    ...[
+      "accessToken",
+      "access_token",
+      "refreshToken",
+      "refresh_token",
+      "setTimeout",
+      "setInterval",
+    ],
+    ...["setImmediate", "requestIdleCallback", "requestAnimationFrame", "Date", "Temporal", "eval"],
+    ...["Function", "constructor", "Reflect", "Proxy", "atob", "unescape", "fromCharCode"],
+    ...["fromCodePoint", "decodeURIComponent", "globalThis", "window", "self", "top", "parent"],
+    ...[
+      "frames",
+      "opener",
+      "defaultView",
+      "location",
+      "innerHTML",
+      "outerHTML",
+      "insertAdjacentHTML",
+    ],
+    ...["unsafeHTML", "unsafeSVG", "unsafeStatic", "srcdoc", "open", "process", "require"],
+    ...["child_process", "src", "href", "action", "formAction", "data", "view", "contentWindow"],
+    ...["setAttributeNS", "setAttributeNode", "setHTMLUnsafe", "parseHTMLUnsafe", "srcset"],
+    ...["createContextualFragment", "parseFromString", "ownerDocument", "write", "writeln"],
+    ...["submit", "requestSubmit"],
+  ])("such as another use of %s, also when the file used it before", (name) => {
+    for (const use of [
+      `hass.${name}(1);`,
+      `const { ${name}: a = 1 } = hass;`,
+      `({ ${name}: shown[1] } = hass);`,
+    ]) {
+      const old = before.replace("return hass", `${use}\n  return hass`);
+      const { flags } = guard([change(SOURCE, old, old.replace(/1/, "2"))]);
+      expect(flags.join("\n")).toContain(`${SOURCE}:4 reaches for \`${name}\``);
+    }
+  });
+
+  it.each([
+    ["taken out", "const { op\\u0065n: a } = hass;"],
+    ["taken out as a text", 'const { "open": a } = hass;'],
+    ["taken out as an escaped text", 'const { "op\\x65n": a } = hass;'],
+    ["taken out in short", "const { op\\u0065n } = hass;"],
+    ["taken out later", "({ op\\u0065n: shown.a } = hass);"],
+    ["taken out later as a text", '({ "open": shown.a } = hass);'],
+    ["taken out later in short", "({ op\\u0065n } = hass);"],
+    ["reached", "hass.op\\u0065n;"],
+  ])("such as a name that is written in another way and %s", (_, code) => {
+    const old = before.replace("return hass", "hass.open;\n  return hass");
+    const flags = guard([
+      change(SOURCE, old, old.replace("return hass", `${code}\n  return hass`)),
+    ]).flags.join("\n");
+    expect(flags).toMatch(new RegExp(`^${SOURCE}:5 .*reaches for \`open\``, "m"));
+  });
+
+  it("such as any name with an escape, which nobody needs", () => {
+    const flags = flagsFor(SOURCE, "return hass", "const h\\u0061rmless = 1;\n  return hass");
+    expect(flags).toContain(`${SOURCE}:4 hides a name`);
+  });
+
+  it("such as another use of what was taken out of an object long ago", () => {
+    const old = before.replace(
+      "return hass",
+      "const { callWS } = hass;\n  callWS(1);\n  return hass",
+    );
+    const { flags } = guard([change(SOURCE, old, old.replace("callWS(1)", "callWS(2)"))]);
+    expect(flags.join("\n")).toContain(`${SOURCE}:5 names \`callWS\``);
+  });
+
+  it("with everything about a line, and what matters least at the end", () => {
+    const code = "hass.fresh; fetch(hass.auth);\n  hass.other;";
+    const { flags } = guard([
+      change(SOURCE, before, before.replace("return", `${code}\n  return`)),
+    ]);
+    const at = (text: string): number => flags.findIndex((flag) => flag.includes(text));
+    expect(flags[at(":4 ")]).toMatch(/`fetch`.*`auth`|`auth`.*`fetch`/);
+    expect(at(":5 ")).toBe(flags.length - 1);
+    expect(flags.at(-1)).toMatch(/^Less important: /);
+  });
+
+  it.each([
+    ["a name in brackets", 'const a = globalThis["Date"];'],
+    ["a usual word in brackets", 'const a = hass["view"];'],
+    ["a variable in brackets", "const a = hass[shown];"],
+    ["a name taken out of an object", "const { view } = hass;"],
+    ["a name taken out of it under another one", "const { view: { open: b } } = hass;"],
+    ["a name that is made while taking it out", "const { [shown]: a } = hass;"],
+    ["a name taken out of it later", "let a; ({ view: a } = hass);"],
+    ["the window of an event", "const a = hass.view;"],
+    ["the window of a frame", "const a = hass.contentWindow;"],
+    ["a name that nobody has thought of", "const a = somethingNew;"],
+    ["a global name that is hidden elsewhere", "function b(fetch) { return fetch; } fetch(shown);"],
+    ["a global name that is only announced", "declare const fetch: any; fetch(shown);"],
+    ["what the module knows about itself", "const a = import.meta;"],
+    ["what cannot be read", "const = ;"],
+  ])("such as %s", (_, code) => {
+    expect(flagsFor(SOURCE, "return hass", `${code}\n  return hass`)).toMatch(
+      new RegExp(`${SOURCE.replaceAll(".", "\\.")}:4`),
+    );
+  });
+
+  it("but not what is made of the same names as before, types, or plain values", () => {
+    const code = [
+      "  const again = hass.show(shown);",
+      "  const sum: Window = Math.max(1, again[0]);",
+      '  const word = "Date";',
+    ].join("\n");
+    expect(flagsFor(SOURCE, "  return hass", `${code}\n  return hass`)).toBe(
+      "No test was added for the change",
+    );
+  });
+
+  it("but not what only stands in the body of such a place", () => {
+    const old = `${before}\nexport function later(go) {\n  if (Date.now() > 1) { go(1); }\n}`;
+    const { flags } = guard([change(SOURCE, old, old.replace("go(1)", "go(2)"))]);
+    expect(flags).toEqual(["No test was added for the change"]);
+  });
+
+  it("such as the computer it runs on, in a test", () => {
+    const test = `import { rmSync } from "node:fs";\n${before}`;
+    expect(guard([change("src/a.test.ts", before, test)]).flags.join()).toContain("node:fs");
+  });
+
+  it("but not what was there before", () => {
+    const moved = before.replace("return", "\n\n  return");
+    const flags = guard([change(SOURCE, before, moved)]).flags;
+    expect(flags).toEqual(["No test was added for the change"]);
   });
 });

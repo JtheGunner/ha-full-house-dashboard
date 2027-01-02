@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  lstatSync,
   readdirSync,
   readFileSync,
   renameSync,
@@ -15,6 +16,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import { plainEnvironment } from "./command.ts";
 import {
   dayOf,
   findNight,
@@ -162,7 +164,12 @@ const DOWNLOAD_FAILED =
 
 async function run(command: string, args: string[]): Promise<string> {
   try {
-    const options = { maxBuffer: 64 * 1024 * 1024, timeout: COMMAND_TIMEOUT_MS };
+    const options = {
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: COMMAND_TIMEOUT_MS,
+      // Packages can run code while they are installed: no token for them.
+      env: plainEnvironment(),
+    };
     return (await promisify(execFile)(command, args, options)).stdout.trim();
   } catch (error) {
     const {
@@ -183,6 +190,15 @@ async function run(command: string, args: string[]): Promise<string> {
     throw new Error(message, { cause: error });
   }
 }
+
+/** What Home Assistant needs and nobody publishes ready to use. Nothing else runs while it is installed. */
+const BUILT_FROM_SOURCE = [
+  ...["pyric", "pyqrcode", "pyturbojpeg", "cached-ipaddress", "pymicro-vad", "pyspeex-noise"],
+];
+const READY_MADE = [
+  ...["--only-binary", ":all:"],
+  ...BUILT_FROM_SOURCE.flatMap((name) => ["--no-binary", name]),
+];
 
 /** Unpacks an archive, unless one of its files would end up outside of the folder. */
 export async function unpack(
@@ -310,7 +326,10 @@ async function installStartPackages(environment: string): Promise<void> {
   const folder = packageOf(environment);
   const constraints = ["--constraint", join(folder, "package_constraints.txt")];
   const install = (packages: string[]): Promise<string> =>
-    run("uv", ["pip", "install", "--quiet", "--python", environment, ...constraints, ...packages]);
+    run("uv", [
+      ...["pip", "install", "--quiet", ...READY_MADE, "--python", environment],
+      ...[...constraints, ...packages],
+    ]);
   const packages = startPackages(folder);
   try {
     await install(packages);
@@ -348,22 +367,26 @@ async function unpackFrontend(workshop: Workshop, frontend: NightlyFrontend): Pr
   return join(folder, wheel);
 }
 
-/** Installs files of a single night without leaving them in the cache of uv for ever. */
-async function installOnce({ environment }: Workshop, files: string[]): Promise<void> {
+/** Installs a file of a single night without leaving it in the cache of uv for ever. */
+async function installOnce(
+  { environment }: Workshop,
+  file: string,
+  { isSource = false } = {},
+): Promise<void> {
   const how = ["--quiet", "--no-cache", "--no-deps", "--python", environment];
-  await run("uv", ["pip", "install", ...how, ...files]);
+  await run("uv", ["pip", "install", ...how, ...(isSource ? [] : READY_MADE), file]);
 }
 
 async function installFrontend(workshop: Workshop, frontend: NightlyFrontend): Promise<void> {
   const wheel = await unpackFrontend(workshop, frontend);
-  await installOnce(workshop, [wheel]);
+  await installOnce(workshop, wheel);
   const version = /home_assistant_frontend-(.+)-py3-none-any\.whl$/.exec(wheel)![1]!;
   setFrontendVersion(packageOf(workshop.environment), version);
 }
 
 async function installReleasedFrontend({ environment }: Workshop): Promise<void> {
   const wanted = `home-assistant-frontend==${frontendVersion(packageOf(environment))}`;
-  await run("uv", ["pip", "install", "--quiet", "--python", environment, wanted]);
+  await run("uv", ["pip", "install", "--quiet", ...READY_MADE, "--python", environment, wanted]);
 }
 
 async function installRelease(workshop: Workshop, version: string): Promise<void> {
@@ -372,7 +395,7 @@ async function installRelease(workshop: Workshop, version: string): Promise<void
   const { environment } = workshop;
   await createEnvironment(workshop, pythonRequest(release.requiresPython));
   const wanted = `homeassistant==${version}`;
-  await run("uv", ["pip", "install", "--quiet", "--python", environment, wanted]);
+  await run("uv", ["pip", "install", "--quiet", ...READY_MADE, "--python", environment, wanted]);
 }
 
 async function installNightlyCore(
@@ -397,8 +420,10 @@ async function installNightlyCore(
     existsSync(preferred) ? readFileSync(preferred, "utf8") : undefined,
   );
   await createEnvironment(workshop, python);
-  await run("uv", ["pip", "install", "--quiet", "--python", environment, "-r", project]);
-  await installOnce(workshop, [source]);
+  await run("uv", [
+    ...["pip", "install", "--quiet", ...READY_MADE, "--python", environment, "-r", project],
+  ]);
+  await installOnce(workshop, source, { isSource: true });
 }
 
 function requireNight<T extends object>(found: T | MissingNight): T {
@@ -425,6 +450,35 @@ async function assemble({ core, frontend }: Parts, workshop: Workshop): Promise<
 
   const version = coreVersion(packageOf(workshop.environment));
   return { version, ...(night && { commit: night.commit }) };
+}
+
+/** Links are no source, and could lead to other files of the computer. */
+function removeLinks(folder: string): void {
+  for (const name of readdirSync(folder)) {
+    const path = join(folder, name);
+    const found = lstatSync(path);
+    if (found.isDirectory()) removeLinks(path);
+    else if (!found.isFile()) rmSync(path);
+  }
+}
+
+/**
+ * The Python source of a build, for reading. Nothing is installed and nothing of it runs, so this can be
+ * done where a build must not be started. Gives back the folder of the package `homeassistant`.
+ */
+export async function fetchSource(id: string, folder: string): Promise<string> {
+  const { core } = parseId(id);
+  const commit =
+    "release" in core
+      ? core.release
+      : requireNight(
+          findNight(await fetchNightlyRuns(dayOf(core.night, -FRONTEND_SEARCH_DAYS)), core.night),
+        ).commit;
+  const source = join(folder, "core");
+  const archive = await downloadCore(commit, join(folder, "downloads"));
+  await unpack(archive, source, ["--strip-components=1", "--exclude=*/tests/*"]);
+  removeLinks(source);
+  return join(source, "homeassistant");
 }
 
 /** The build in a folder, if it is complete. Notes that it is used, so that it is kept. */

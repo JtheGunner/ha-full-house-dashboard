@@ -11,6 +11,7 @@ import {
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  fetchSource,
   installBuild,
   listBuilds,
   nightlyVersion,
@@ -151,6 +152,18 @@ describe("installBuild", () => {
     );
   });
 
+  it("builds nothing but the core from source, and gives no token to it", async () => {
+    vi.stubEnv("GH_TOKEN", "secret");
+    vi.stubEnv("ANTHROPIC_API_KEY", "secret");
+    await installBuild("nightly-20261223");
+    await installBuild("2026.12.4");
+    const installs = world.asked().filter((line) => line.startsWith("pip install"));
+    const fromSource = installs.filter((line) => !line.includes("--only-binary :all:"));
+    expect(fromSource).toHaveLength(1);
+    expect(fromSource[0]).toMatch(/--no-deps .*\/core$/);
+    expect(readFileSync(join(world.root, "uv-environment"), "utf8")).not.toContain("secret");
+  });
+
   it("puts the frontend of one night into the core of another, or into a release", async () => {
     const mixed = await installBuild("nightly-20261223+frontend-20261221");
     expect(mixed.core.version).toBe("2027.2.0.dev202612230214");
@@ -206,6 +219,33 @@ describe("installBuild", () => {
   it("refuses a night without a build and a release that does not exist", async () => {
     await expect(installBuild("nightly-20261222")).rejects.toThrow(UnavailableError);
     await expect(installBuild("2026.12.9")).rejects.toThrow(UnavailableError);
+  });
+});
+
+describe("fetchSource", () => {
+  it("unpacks the core and runs nothing", async () => {
+    const nightly = await fetchSource("nightly-20261223", join(world.root, "a"));
+    expect(readFileSync(join(nightly, "const.py"), "utf8")).toContain("2027");
+    world.answer(
+      "repos/home-assistant/core/tarball/2026.12.4",
+      readFileSync(join(world.root, "core.tar.gz")),
+    );
+    const release = await fetchSource("2026.12.4", join(world.root, "b"));
+    expect(existsSync(join(release, "bootstrap.py"))).toBe(true);
+    expect(existsSync(join(world.root, "uv.log"))).toBe(false);
+  });
+
+  it("takes no link along, which could lead to other files", async () => {
+    const core = join(world.root, "core/homeassistant");
+    execFileSync("ln", ["-s", "/etc/hosts", join(core, "hosts.py")]);
+    execFileSync("tar", ["-czf", "core.tar.gz", "core"], { cwd: world.root });
+    world.answer(
+      "repos/home-assistant/core/tarball/2026.12.4",
+      readFileSync(join(world.root, "core.tar.gz")),
+    );
+    const source = await fetchSource("2026.12.4", join(world.root, "b"));
+    expect(readdirSync(source)).not.toContain("hosts.py");
+    expect(existsSync(join(source, "const.py"))).toBe(true);
   });
 });
 
