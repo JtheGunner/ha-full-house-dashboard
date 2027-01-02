@@ -5,9 +5,6 @@ homeassistant:
   country: CH
   time_zone: Europe/Zurich
   unit_system: metric
-http:
-  server_host: 127.0.0.1
-  server_port: !env_var E2E_PORT
 frontend:
   themes:
     Forest:

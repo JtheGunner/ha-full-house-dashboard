@@ -23,7 +23,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page, which says what to do with them.
 - A tap on a card of Home Assistant inside a popup or the moment area opens the popup of this dashboard, one level deeper, instead of the dialog of Home Assistant.
 - Three styles: `lamplight`, in which rooms glow softly in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of a calm sky of the hour, with a soft light that wanders through the day. Their background follows the sun through morning, day, evening and night.
-- **Own backgrounds**: give each style a colour, a gradient or a picture of your own, for the whole day or only for its morning, day, evening or night. They are below the style in the settings, with an editor for gradients, templates, the upload of Home Assistant and a preview. Text stays legible in front of them, and what you leave out stays built in. The option is `backgrounds`, see [Own backgrounds](docs/configuration.md#own-backgrounds).
+- **Own backgrounds**: give each style a colour, a gradient or a picture of your own, for the whole day or only for its morning, day, evening or night. They are in the settings under "Style and background", with an editor for gradients, templates, the upload of Home Assistant and a preview. Text stays legible in front of them, and what you leave out stays built in. The option is `backgrounds`, see [Own backgrounds](docs/configuration.md#own-backgrounds).
 - `theme_color: true`, also a switch in the settings: lit rooms in `lamplight` take the primary colour of your Home Assistant theme instead of the colours of their lamps.
 - The style `theme`, in the colours of your Home Assistant theme. It follows at once when you choose another one.
 - An own colour for the style `focus`, in the settings or with `accent_color`.
@@ -40,6 +40,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- In the settings, the style has a group of its own together with its colour and its background: "Style and background", below "General" and closed at first, so that the settings start short.
 - In the style `sky`, a lit room shows its colour: its icon has it, and a soft light in that colour shines from behind the icon. Before, all lit tiles looked alike, with an icon in the colour of the text.
 - Every room tile with automatic buttons shows its presence sensors in the same place, on the icon of the room: on a filled disc for occupied, in a dashed circle for not reachable, plain for empty. Before, they were among the small buttons and missing where lights, media, heating or covers took the space.
 - On a phone, "Active now" is above the rooms instead of at the end of the page: one flat row to swipe, with one button per device. It keeps its height when devices go on and off, so the rooms stay where they are. A dashboard after "Take control" stays as it is, see [Active now card](docs/configuration.md#active-now-card).
