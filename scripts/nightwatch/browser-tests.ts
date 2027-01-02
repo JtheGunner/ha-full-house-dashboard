@@ -1,309 +1,134 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { plainEnvironment } from "./command.ts";
-import type { RunJob } from "./confined-run.ts";
-import { BROWSERS, confine, endLeftovers, type Confine } from "./sandbox.ts";
-import type { Build, Difference, Verdict } from "./types.ts";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
+import type { Build, Difference } from "./types.ts";
 
-export interface BrowserTest {
-  project: string;
-  file: string;
-  title: string;
-}
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 
-export interface FailedTest extends BrowserTest {
-  message: string;
-  picture?: string;
-}
-
-export interface BrowserTestRun {
-  /** Whether Home Assistant came up, so that the tests could begin. */
-  hasStarted: boolean;
-  /** Why it did not. */
-  problem?: string;
-  /** Whether that has nothing to do with the build, such as a download that failed. */
-  isOutside: boolean;
-  passed: BrowserTest[];
-  skipped: BrowserTest[];
-  failures: FailedTest[];
-}
-
-export interface BrowserTestOptions {
-  /** Arguments of Playwright that choose some of the tests. All of them when empty. */
-  filter?: string[];
-  /** Where the report, the log of Home Assistant and pictures of failures go. */
-  output: string;
-  runJob: RunJob;
-}
-
-/** Words of a failed download or a full disk, in which the build has no part. */
-const OUTSIDE_CAUSES =
-  /Unable to install package|Could not resolve host|No space left|ENOTFOUND|ECONNRESET|ETIMEDOUT|error sending request|Failed to fetch/;
-const SECONDS = 45 * 60;
-const LIST_SECONDS = 120;
-
-interface Suite {
+/** What Playwright writes with its JSON reporter, as far as it is used here. */
+export interface Report {
   suites?: Suite[];
-  specs?: {
-    file: string;
-    title: string;
-    tests: {
-      projectName: string;
-      status: string;
-      results: {
-        error?: { message?: string };
-        attachments?: { name: string; path?: string }[];
-      }[];
-    }[];
-  }[];
-}
-interface Report extends Suite {
   errors?: { message?: string }[];
 }
 
-// eslint-disable-next-line no-control-regex
-const withoutColors = (text: string): string => text.replace(/\u001b\[[\d;]*m/g, "");
-/** The port is another one every time. */
-const withoutPort = (text: string): string =>
-  text.replace(/(127\.0\.0\.1|localhost):\d+/g, "$1:<port>");
-const clean = (text: string | undefined): string => withoutPort(withoutColors(text ?? "")).trim();
+interface Suite {
+  title: string;
+  suites?: Suite[];
+  specs?: {
+    title: string;
+    file: string;
+    tests: {
+      projectName: string;
+      status: "expected" | "unexpected" | "flaky" | "skipped";
+      results: { error?: { message?: string } }[];
+    }[];
+  }[];
+}
 
-/** Reads the report of Playwright together with the log of Home Assistant. */
-export function readReport(report: Report, log = ""): BrowserTestRun {
-  const passed: BrowserTest[] = [];
-  const skipped: BrowserTest[] = [];
-  const failures: FailedTest[] = [];
+interface Outcome {
+  passed: Set<string>;
+  failed: Map<string, string>;
+  /** Why no test could begin. */
+  setup?: string;
+}
+
+const shorten = (text: string): string =>
+  stripVTControlCharacters(text)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 4)
+    .join(" ")
+    .slice(0, 400);
+
+export function outcomeOf(report: Report): Outcome {
+  const passed = new Set<string>();
+  const failed = new Map<string, string>();
   const visit = ({ suites = [], specs = [] }: Suite): void => {
-    for (const { file, title, tests } of specs)
-      for (const { projectName: project, status, results } of tests) {
-        const test = { project, file, title };
-        const last = results.at(-1);
-        // Only listed, or never begun.
-        if (status === "expected" && last) passed.push(test);
-        else if (status !== "unexpected" && status !== "flaky") skipped.push(test);
-        else {
-          const picture = last?.attachments?.find(({ name }) => name === "screenshot")?.path;
-          failures.push({ ...test, message: clean(last?.error?.message), picture });
-        }
-      }
     suites.forEach(visit);
-  };
-  visit(report);
-  const problem = (report.errors ?? []).map(({ message }) => clean(message)).join("\n");
-  const hasStarted = passed.length + failures.length > 0 || (!problem && skipped.length > 0);
-  return {
-    hasStarted,
-    ...(problem && { problem }),
-    isOutside: !hasStarted && OUTSIDE_CAUSES.test(`${problem}\n${log}`),
-    passed,
-    skipped,
-    failures,
-  };
-}
-
-/** Every browser test of a folder, without running one. */
-export const listBrowserTests = (
-  folder: string,
-  filter: string[],
-  runJob: RunJob,
-): Promise<BrowserTest[]> =>
-  runJob(
-    {
-      source: folder,
-      command: () => ["npx", "playwright", "test", "--list", "--reporter=json", ...filter],
-      seconds: LIST_SECONDS,
-    },
-    ({ code, stdout, stderr }) => {
-      if (code !== 0) throw new Error(`The browser tests cannot be listed: ${stdout}\n${stderr}`);
-      const report = JSON.parse(stdout.slice(stdout.indexOf("{"))) as Report;
-      const { passed, skipped, failures } = readReport(report);
-      return [...passed, ...skipped, ...failures];
-    },
-  );
-
-/** Runs the browser tests of a copy of a folder with a build. The dashboard has to be built before. */
-export const runBrowserTests = (
-  folder: string,
-  build: Build,
-  { filter = [], output, runJob }: BrowserTestOptions,
-): Promise<BrowserTestRun> =>
-  runJob(
-    {
-      source: folder,
-      readable: [build.environment],
-      command: (place) => [
-        ...["npx", "playwright", "test", "--reporter=json", "--global-timeout=0"],
-        ...[`--output=${join(place.output, "results")}`, ...filter],
-      ],
-      environment: (place) => ({
-        HOME_ASSISTANT_ENVIRONMENT: build.environment,
-        HOME_ASSISTANT_VERSION: build.id,
-        PLAYWRIGHT_JSON_OUTPUT_FILE: join(place.output, "report.json"),
-      }),
-      seconds: SECONDS,
-    },
-    ({ isTimedOut, stderr, read, take, place }) => {
-      const text = read("report.json");
-      const log = read("results/home-assistant.log") ?? "";
-      mkdirSync(output, { recursive: true });
-      writeFileSync(join(output, "home-assistant.log"), log);
-      if (isTimedOut || !text) {
-        const problem = isTimedOut ? "The browser tests took too long" : stderr.trim().slice(-1000);
-        const nothing = { passed: [], skipped: [], failures: [] };
-        return { hasStarted: false, problem, isOutside: true, ...nothing };
+    for (const { title, file, tests } of specs)
+      for (const { projectName, status, results } of tests) {
+        const name = `${projectName}: ${file}: ${title}`;
+        if (status === "expected" || status === "flaky") passed.add(name);
+        if (status === "unexpected")
+          failed.set(name, shorten(results.at(-1)?.error?.message ?? "failed"));
       }
-      const found = readReport(JSON.parse(text) as Report, log);
-      const failures = found.failures.map(({ picture, ...failure }, index) => {
-        const to = join(output, `failure-${index + 1}.png`);
-        const isTaken = picture && take(resolve(place.work, picture), to);
-        return isTaken ? { ...failure, picture: to } : failure;
-      });
-      return { ...found, failures };
+  };
+  report.suites?.forEach(visit);
+  const error = report.errors?.[0]?.message;
+  const hasBegun = passed.size + failed.size > 0;
+  return { passed, failed, ...(!hasBegun && { setup: shorten(error ?? "no test was run") }) };
+}
+
+/** Runs the browser tests against a build, all of them or those that failed in the run before. */
+async function run(build: Build, folder: string, isRepeated = false): Promise<Outcome> {
+  const report = join(folder, "report.json");
+  mkdirSync(folder, { recursive: true });
+  rmSync(report, { force: true });
+  const repeat = isRepeated ? ["--last-failed"] : [];
+  const output = `--output=${join(folder, "results")}`;
+  const child = spawn(
+    "npx",
+    ["playwright", "test", "--reporter=json", "--global-timeout=0", output, ...repeat],
+    {
+      cwd: REPOSITORY,
+      stdio: ["ignore", "ignore", "inherit"],
+      env: {
+        ...process.env,
+        HOME_ASSISTANT_ENVIRONMENT: build.environment,
+        HOME_ASSISTANT_VERSION: build.core.version,
+        PLAYWRIGHT_JSON_OUTPUT_FILE: report,
+      },
     },
   );
-
-export const keyOf = ({ project, file, title }: BrowserTest): string =>
-  `${file} › ${title} (${project})`;
-
-/** Turns every expected test that did not pass into a failure, one that was skipped or is gone, too. */
-export function withMissing(found: BrowserTestRun, expected: BrowserTest[]): BrowserTestRun {
-  if (!found.hasStarted) return found;
-  const known = new Set([...found.passed, ...found.failures].map(keyOf));
-  const missing = expected
-    .filter((test) => !known.has(keyOf(test)))
-    .map((test) => ({ ...test, message: "The test was skipped or is gone" }));
-  return { ...found, failures: [...found.failures, ...missing] };
+  await new Promise((resolve, reject) => child.once("exit", resolve).once("error", reject));
+  return outcomeOf(JSON.parse(readFileSync(report, "utf8")) as Report);
 }
-
-/** Arguments of Playwright for exactly these tests. */
-export function filterFor(tests: BrowserTest[]): string[] {
-  const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const titles = [...new Set(tests.map(({ title }) => escape(title)))];
-  const projects = [...new Set(tests.map(({ project }) => `--project=${project}`))];
-  return [...projects, "-g", titles.join("|")];
-}
-
-const firstLines = (text: string): string => text.split("\n").slice(0, 6).join("\n");
-
-export const START = "Home Assistant starts for the browser tests";
-
-/** Runs the browser tests, on request only some of them. */
-export type RunTests = (only?: BrowserTest[]) => Promise<BrowserTestRun>;
 
 /**
- * Compares the browser tests with both builds. A Home Assistant that does not come up is a break when
- * it fails again with the new build while the other one starts in between: then neither a busy computer
- * nor a download is to blame.
+ * The tests of this dashboard. One that fails is run again, and then with the build before: only what
+ * fails twice with the new build and passes with the old one differs.
  */
-export async function judgeBrowserTests(
-  { before, after, subject }: { before: Build; after: Build; subject: string },
-  withBefore: RunTests,
-  withAfter: RunTests,
-): Promise<Verdict> {
-  const verdict = (
-    result: Verdict["result"],
-    explanation: string,
-    reasons: Difference[] = [],
-  ): Verdict => ({
-    comparison: { subject, before, after, differences: reasons },
-    result,
-    reasons,
-    explanation,
-  });
-  const unclear = (what: string, { problem }: BrowserTestRun): Verdict =>
-    verdict("unclear", `${what}: ${problem ?? "no reason is known"}`);
+export async function browserTests(
+  before: Build,
+  after: Build,
+  folder: string,
+): Promise<{ differences: Difference[]; failures: string[] }> {
+  const place = join(folder, "after");
+  const first = await run(after, place);
+  if (!first.setup && !first.failed.size) return { differences: [], failures: [] };
+  const second = await run(after, place, !first.setup);
+  if (!second.setup && !second.failed.size) return { differences: [], failures: [] };
+  const old = await run(before, join(folder, "before"));
+  return testDifferences(first, second, old, before.id);
+}
 
-  const first = await withAfter();
-  if (!first.hasStarted) {
-    if (first.isOutside) return unclear(`The tests could not begin with ${after.id}`, first);
-    const reference = await withBefore();
-    if (!reference.hasStarted)
-      return unclear(`Home Assistant did not start with ${before.id} either`, reference);
-    const second = await withAfter();
-    if (second.hasStarted || second.isOutside)
-      return unclear(`Home Assistant did not start with ${after.id} every time`, first);
-    const reason: Difference = {
-      kind: "test",
-      where: START,
-      before: `starts with ${before.id}`,
-      after: first.problem ?? "does not start",
+export function testDifferences(
+  first: Outcome,
+  second: Outcome,
+  old: Outcome,
+  oldBuild: string,
+): { differences: Difference[]; failures: string[] } {
+  if (old.setup)
+    return { differences: [], failures: [`Browser tests with ${oldBuild}: ${old.setup}`] };
+  if (second.setup) {
+    const where = "setup of the browser tests";
+    const before = "Home Assistant is ready";
+    return {
+      differences: [{ kind: "test", aspect: "setup", where, before, after: second.setup }],
+      failures: [],
     };
-    const explanation = `Home Assistant did not start twice with ${after.id}, and did with ${before.id} in between.`;
-    return verdict("broken", explanation, [reason]);
   }
-  const { passed, failures } = first;
-  const nothing = `Not one browser test passed with ${after.id}, nor with ${before.id}`;
-  if (!failures.length)
-    return passed.length
-      ? verdict("fine", `${passed.length} browser tests pass with ${after.id}`)
-      : unclear(`No browser test was run with ${after.id}`, first);
-
-  const again = await withAfter(failures);
-  if (!again.hasStarted) return unclear("The failed tests could not be repeated", again);
-  if (!again.failures.length)
-    return verdict("fine", `The tests that failed with ${after.id} passed when they were repeated`);
-  const reference = await withBefore(again.failures);
-  if (!reference.hasStarted)
-    return unclear(`The failed tests could not be run with ${before.id}`, reference);
-  const passes = new Set(reference.passed.map(keyOf));
-  const reasons = again.failures
-    .filter((failure) => passes.has(keyOf(failure)))
-    .map((failure): Difference => ({
+  const differences = [...second.failed]
+    .filter(([name]) => (first.setup || first.failed.has(name)) && old.passed.has(name))
+    .map(([where, after]): Difference => ({
       kind: "test",
-      where: keyOf(failure),
-      before: `passes with ${before.id}`,
-      after: firstLines(failure.message),
+      aspect: "test",
+      where,
+      before: "passes",
+      after,
     }));
-  // When all fail with both, it is rather the computer than the tests, and nothing is known.
-  if (!reasons.length && !passed.length && !again.passed.length)
-    return unclear(nothing, { ...first, problem: failures[0]?.message });
-  return reasons.length
-    ? verdict("broken", `Browser tests that fail with ${after.id} only: ${reasons.length}`, reasons)
-    : verdict("fine", `The tests that fail with ${after.id} do not pass with ${before.id} either`);
-}
-
-/**
- * A browser for the tests that Claude runs, for a Mac: its sandbox does not let Chromium start. Only
- * this computer can reach it, and it runs in a sandbox of its own, in a new folder that is thrown away.
- * On Linux none is needed.
- */
-export async function startBrowser(
-  packages: string,
-  confineWith: Confine = confine,
-): Promise<{ url: string; stop: () => void } | undefined> {
-  if (process.platform !== "darwin") return undefined;
-  const parent = mkdtempSync(join(realpathSync(tmpdir()), "night-watch-"));
-  const folder = join(parent, "browser");
-  mkdirSync(join(folder, "tmp"), { recursive: true });
-  const server = [join(packages, ".bin/playwright"), "run-server"];
-  const where = ["--host", "127.0.0.1", "--port", "0"];
-  const limits = { writable: folder, readable: [packages] };
-  const [program, ...args] = confineWith([process.execPath, ...server, ...where], limits);
-  const child = spawn(program!, args, {
-    cwd: folder,
-    env: {
-      ...plainEnvironment(),
-      HOME: folder,
-      TMPDIR: join(folder, "tmp"),
-      PLAYWRIGHT_BROWSERS_PATH: BROWSERS,
-    },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  const stop = (): void => {
-    process.off("exit", stop);
-    child.kill("SIGKILL");
-    endLeftovers(folder);
-    rmSync(parent, { recursive: true, force: true });
-  };
-  process.once("exit", stop);
-  const url = await new Promise<string>((found, reject) => {
-    child.once("error", reject).once("exit", () => reject(new Error("The browser did not start")));
-    child.stdout.setEncoding("utf8").on("data", (text: string) => {
-      const [address] = /ws:\/\/\S+/.exec(text) ?? [];
-      if (address) found(address);
-    });
-  });
-  return { url, stop };
+  return { differences, failures: [] };
 }

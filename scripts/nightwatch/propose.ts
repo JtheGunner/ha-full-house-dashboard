@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { startBrowser } from "./browser-tests.ts";
+import { startBrowser } from "./playwright-tests.ts";
+import { mayRepair } from "./may-merge.ts";
 import { withinBudget, type Budget } from "./budget.ts";
 import { askClaude, type Answer, type Request } from "./claude.ts";
 import { run as runCommand, type Run } from "./command.ts";
@@ -42,6 +43,8 @@ export async function propose(
   const { repository, base = BASE, subject, browserTests = [], earlier, limits } = options;
   const { build = OWN_BUILD, checks = OWN_CHECKS, isSealed = false, model } = options;
   const { ask = askClaude, browser = startBrowser, run = runCommand } = options;
+  const obstacles = mayRepair(verdict);
+  if (obstacles.length) throw new Error(`Nothing to repair: ${obstacles.join("; ")}`);
   const { before: good, after: bad } = verdict.comparison;
   mkdirSync(options.folder, { recursive: true });
   const folder = realpathSync(options.folder);

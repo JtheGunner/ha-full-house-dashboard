@@ -14,10 +14,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Answer, Request } from "../../scripts/nightwatch/claude";
 import { spentIn } from "../../scripts/nightwatch/budget";
 import { unconfined } from "../../scripts/nightwatch/confined-run";
+import { propose } from "../../scripts/nightwatch/propose";
 import { publish } from "../../scripts/nightwatch/publish";
 import { repair, type RepairTarget } from "../../scripts/nightwatch/repair";
 import { hashOf, load, type Checked } from "../../scripts/nightwatch/stages";
-import type { BrowserTest, BrowserTestRun } from "../../scripts/nightwatch/browser-tests";
+import type { BrowserTest, BrowserTestRun } from "../../scripts/nightwatch/playwright-tests";
 import type { Cause, Comparison, Repair, Verdict } from "../../scripts/nightwatch/types";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
 
@@ -285,6 +286,19 @@ describe("a repair", () => {
     const { result } = await repairWith([repaired], { target: { judge } });
     expect(result.rejected).toBeUndefined();
     expect(result.attempts).toBe(1);
+  });
+});
+
+describe("a verdict that is unclear", () => {
+  it("never leads to a repair", async () => {
+    const ask = vi.fn();
+    const verdict: Verdict = { ...BREAK, result: "unclear" };
+    const folder = join(root, "work");
+    const subject = { ...SUBJECT, bundle: join(repository, "dist/ha-full-house-dashboard.js") };
+    const limits = { seconds: 1, dollars: 1 };
+    const options = { subject, repository, base: "main", folder, limits, ask };
+    await expect(propose({ verdict, cause: CAUSE }, options)).rejects.toThrow("Nothing to repair");
+    expect(ask).not.toHaveBeenCalled();
   });
 });
 

@@ -15,7 +15,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startBrowser } from "../../scripts/nightwatch/browser-tests";
+import { startBrowser } from "../../scripts/nightwatch/playwright-tests";
 import { run } from "../../scripts/nightwatch/command";
 import { confinedCompare } from "../../scripts/nightwatch/confined-compare";
 import { jobsWith, type Finished, type RunJob } from "../../scripts/nightwatch/confined-run";

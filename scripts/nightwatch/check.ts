@@ -8,7 +8,7 @@ import {
   withMissing,
   type BrowserTest,
   type RunTests,
-} from "./browser-tests.ts";
+} from "./playwright-tests.ts";
 import { run as runCommand, type Run } from "./command.ts";
 import { guard, OWN_FILES, type ChangedFile } from "./guard.ts";
 import { isTakenFromBefore, lostTests, runUnitTests, type UnitTestRun } from "./original-tests.ts";
@@ -237,6 +237,13 @@ async function checkWith(
   const result: Checked = {
     ...{ ref: base, base: start, patch: "", sha256: hashOf(""), tree: "", title },
     ...{ objections: [], flags: [], checkedWith: [] },
+    isComplete:
+      browserTests !== false &&
+      !browserTests.length &&
+      (options.hasUnitTests ?? true) &&
+      !options.checks &&
+      !options.build &&
+      !options.checkWith,
   };
   const { checkedWith } = result;
   const turnDown = (texts: string[]): Checked => ({

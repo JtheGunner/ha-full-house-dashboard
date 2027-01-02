@@ -75,3 +75,39 @@ node scripts/nightwatch/builds.ts install nightly-20270101
 | ---------------------------- | --------------------------------------------------------------------------------------- |
 | `NIGHT_WATCH_CACHE`          | Folder for builds and downloads instead of `~/.cache/full-house-night-watch`            |
 | `NIGHT_WATCH_KEEP_NIGHTLIES` | Installed nightlies to keep, 10 without it; what was used within a day is never deleted |
+
+## Watching
+
+```sh
+npm run build
+node scripts/nightwatch/watch.ts 2026.12.2 nightly-20270101 # 0: fine, 1: broken, 2: unclear
+```
+
+`compare(subject, before, after, folder)` starts both builds at the same time, each with the invented home of the browser tests, a dashboard with the subject and one without it. Chromium shows them on a desktop and a phone. `recording.json` in the folder holds everything that was seen, next to the pictures and the log of Home Assistant.
+
+| What                 | How it is found                                                                                                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What the subject is  | The elements its bundle defines. A bundle that only changes the cards of others, or hides the menu, is seen by those                                                                                                                                       |
+| What it uses         | Elements, WebSocket commands, services, members of `hass`, card helpers and CSS variables are read from the bundle (`uses.ts`) and looked up in the running build                                                                                          |
+| Looks                | Every text, picture, control and surface that the subject renders, by its place in the template, which is the same in every build. An element of Home Assistant is looked at from outside only: what it is made of may change                              |
+| Reactions            | Each control is pressed, long, twice, with the keyboard or a finger, and dragged when it slides; entities change their state; dark mode; leaving and coming back; every field of the card editor. What counts is what follows: a service, a dialog, a page |
+| What changes by luck | Two looks at the same page tell what never rests. Times and dates are not compared, `Math.random` gives the same numbers, and animations end at once                                                                                                       |
+
+What looks like a break is watched again from the start, with both builds. Only what happens twice counts. The browser tests of this dashboard run last; a failed one is repeated, and then tried with the build before.
+
+## Judging
+
+`judge(comparison)` applies one rule to each difference (`RULES` in `judge.ts`, each with its reason). The idea behind them:
+
+- **On purpose:** a variable of Home Assistant has another value, something is a little larger, moved along or is worded differently. Nobody is worse off.
+- **Broken:** something is gone, empty, cut, covered, unreadable or on top of something else; a colour that no variable of Home Assistant held is different; a variable that gave a colour is gone; a press does nothing, something else or more than before.
+- **Only a hint:** an element that the code names but does not show, or a CSS variable without a visible effect. Many cards know the old and the new way. It is mentioned, as it often explains a break.
+- **Unclear:** the run failed, or the subject did not even work with the build before.
+
+`announced` lists warnings of Home Assistant about the subject, which tell of breaks to come, and `unseen` what could not be looked at.
+
+### Limits
+
+- Only what the given dashboard shows is watched. A card that is configured in another way can break unseen.
+- At most fourteen controls, six entities and two editors are tried per screen (`LIMITS` in `record.ts`).
+- Closed shadow roots, sounds, and what needs a real device, such as a camera stream, are not seen.

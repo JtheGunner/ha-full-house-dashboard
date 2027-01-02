@@ -1,0 +1,123 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { browserTests } from "./browser-tests.ts";
+import { differencesBetween, identityOf } from "./difference.ts";
+import { installBuild } from "./builds.ts";
+import { isBreak, judge } from "./judge.ts";
+import { record } from "./record.ts";
+import type { Recording } from "./recording.ts";
+import type { Build, Comparison, Difference, Subject } from "./types.ts";
+
+/** Our own dashboard, whose browser tests are run as well. Build it before. */
+export const DASHBOARD: Subject = {
+  name: "full-house-dashboard",
+  bundle: fileURLToPath(new URL("../../dist/ha-full-house-dashboard.js", import.meta.url)),
+  dashboard: { strategy: { type: "custom:full-house" } },
+  hasBrowserTests: true,
+};
+
+interface Round {
+  before: Recording;
+  after: Recording;
+  failures: string[];
+  differences: Difference[];
+}
+
+/** Whether there was anything of the subject to see. */
+const hasShown = ({ looks, around }: Recording): boolean =>
+  Object.values(looks).some(({ items }) =>
+    items.some(({ visible, painted }) => visible && painted),
+  ) ||
+  Object.entries(around).some(([screen, names]) =>
+    names.some((name) => !looks[`${screen} at rest`]?.around.includes(name)),
+  );
+
+/**
+ * Both builds at the same time, so that clock, sun and load are the same. A busy computer can have them
+ * one after the other instead, with `NIGHT_WATCH_ONE_AT_A_TIME=1`.
+ */
+async function watchBoth(
+  subject: Subject,
+  builds: { before: Build; after: Build },
+  folder: string,
+  repaired: Subject,
+): Promise<Round> {
+  const recordBefore = record(subject, builds.before, join(folder, "before"));
+  if (process.env.NIGHT_WATCH_ONE_AT_A_TIME) await recordBefore;
+  const recordAfter = record(repaired, builds.after, join(folder, "after"));
+  const [before, after] = await Promise.all([recordBefore, recordAfter]);
+  writeFileSync(join(folder, "before", "recording.json"), JSON.stringify(before));
+  writeFileSync(join(folder, "after", "recording.json"), JSON.stringify(after));
+  const failures = [
+    ...before.failures.map((failure) => `${builds.before.id}: ${failure}`),
+    ...after.failures.map((failure) => `${builds.after.id}: ${failure}`),
+  ];
+  if (!failures.length && !hasShown(before))
+    failures.push(`${builds.before.id}: nothing of ${subject.name} to see, so nothing to compare`);
+  return {
+    before,
+    after,
+    failures,
+    differences: failures.length ? [] : differencesBetween(before, after),
+  };
+}
+
+/**
+ * Shows the subject in two builds and notes what differs. What looks like a break, and a run that failed,
+ * is watched a second time from the start: only what happens twice counts. With `repaired`, that is what
+ * the second build shows; it runs code of a repair, see `confinedCompare`.
+ */
+export async function compare(
+  subject: Subject,
+  before: Build,
+  after: Build,
+  folder: string,
+  repaired = subject,
+): Promise<Comparison> {
+  mkdirSync(folder, { recursive: true });
+  const first = await watchBoth(subject, { before, after }, join(folder, "first"), repaired);
+  let round = first;
+  let { differences } = first;
+  if (round.failures.length || differences.some(isBreak)) {
+    const isSecondChance = round.failures.length > 0;
+    round = await watchBoth(subject, { before, after }, join(folder, "second"), repaired);
+    if (isSecondChance) differences = round.differences;
+    else if (!round.failures.length)
+      // Also across the rounds: what one build shows now this way, now that way, is no difference.
+      for (const [old, now] of [
+        [round.before, round.after],
+        [first.before, round.after],
+        [round.before, first.after],
+      ] as const) {
+        const again = new Set(differencesBetween(old, now).map(identityOf));
+        differences = differences.filter((difference) => again.has(identityOf(difference)));
+      }
+  }
+  const { failures } = round;
+  if (subject.hasBrowserTests) {
+    const tests = await browserTests(before, after, join(folder, "browser-tests"));
+    differences = [...differences, ...tests.differences];
+    failures.push(...tests.failures);
+  }
+  const seen = { before: round.before.unseen, after: round.after.unseen };
+  return {
+    subject: subject.name,
+    before,
+    after,
+    differences,
+    failures,
+    unseen: [...new Set([...seen.before, ...seen.after])],
+    announced: round.after.announced,
+  };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const [before, after, folder = "test-results/night-watch"] = process.argv.slice(2);
+  if (!before || !after) throw new Error("Usage: watch.ts <build before> <build after> [folder]");
+  const builds = [await installBuild(before), await installBuild(after)] as const;
+  const verdict = judge(await compare(DASHBOARD, ...builds, folder));
+  writeFileSync(join(folder, "verdict.json"), JSON.stringify(verdict, null, 2));
+  console.log(`${verdict.result}: ${verdict.explanation}`);
+  process.exitCode = { fine: 0, broken: 1, unclear: 2 }[verdict.result];
+}

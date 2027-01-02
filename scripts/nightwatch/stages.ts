@@ -74,6 +74,8 @@ export interface Checked {
   objections: Objection[];
   flags: string[];
   checkedWith: Repair["checkedWith"];
+  /** Every check was run as usual, none left out or replaced. */
+  isComplete: boolean;
 }
 
 export const hashOf = (patch: string): string => createHash("sha256").update(patch).digest("hex");

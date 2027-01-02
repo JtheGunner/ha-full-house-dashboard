@@ -19,7 +19,55 @@ export interface Subject {
   dashboard: { views: object[] } | { strategy: object };
   /** YAML that is added to the configuration of Home Assistant, such as `template:`. */
   configuration?: string;
+  /** Only for this dashboard: its browser tests are run, too. */
+  hasBrowserTests?: boolean;
 }
+
+/**
+ * What exactly differs, for the rules of the judge:
+ * - of `missing`: `element` (shown, but unknown to Home Assistant now), `element-gone` (nowhere in
+ *   Home Assistant any more), `command`, `service`, `helper` and `member` (of `hass`), or a `hint`, which
+ *   is no break by itself, such as a CSS variable that is gone
+ * - of `error`: `exception`, `console`, `card`, `command`, `request`, or `other`, which does not come from
+ *   the subject
+ * - of `look`: `gone`, `invisible`, `empty`, `cut`, `covered`, `unreadable`, `unstyled`, `own-colour`,
+ *   `colour`, `moved`, `overlap`, `size`, `text`, `new`
+ * - of `reaction`: `lost`, `changed`, `added`, `field`
+ * - of `test`: `test`, or `setup` when none of them could begin
+ */
+export type Aspect =
+  | "element"
+  | "element-gone"
+  | "command"
+  | "service"
+  | "helper"
+  | "member"
+  | "hint"
+  | "exception"
+  | "console"
+  | "card"
+  | "request"
+  | "other"
+  | "gone"
+  | "invisible"
+  | "empty"
+  | "cut"
+  | "covered"
+  | "unreadable"
+  | "unstyled"
+  | "own-colour"
+  | "colour"
+  | "moved"
+  | "overlap"
+  | "size"
+  | "text"
+  | "new"
+  | "lost"
+  | "changed"
+  | "added"
+  | "field"
+  | "test"
+  | "setup";
 
 /** One thing that differs between a build that works and the one that is looked at. */
 export interface Difference {
@@ -35,6 +83,9 @@ export interface Difference {
   where: string;
   before: string;
   after: string;
+  aspect?: Aspect;
+  /** What was measured, such as the contrast of a text or the share of it that can be seen. */
+  measured?: { before: number; after: number };
   /** Pictures, if there are any. */
   pictures?: { before: string; after: string };
 }
@@ -44,6 +95,12 @@ export interface Comparison {
   before: Build;
   after: Build;
   differences: Difference[];
+  /** What failed in the run itself, such as a Home Assistant that did not start. */
+  failures?: string[];
+  /** What could not be looked at in either build, so that nobody takes silence for a proof. */
+  unseen?: string[];
+  /** Warnings of Home Assistant about the subject: breaks of a later version. */
+  announced?: string[];
 }
 
 /**
