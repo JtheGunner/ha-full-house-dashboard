@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
-import type { StyleBackground } from "./background";
 import { validateConfig, type FullHouseConfig } from "./config";
 import { buildHome } from "./home-model";
 import type { Relation } from "./relations/types";
@@ -15,7 +14,6 @@ import {
   hideEntities,
   leaveOutHints,
   hideInBar,
-  mergeSettings,
   orderBar,
   orderRooms,
   popupEntries,
@@ -321,67 +319,5 @@ describe("popups", () => {
     expect(
       removePopup({ type, popups: { entities: popups.entities } }, "entities", "light.a"),
     ).toEqual({ type });
-  });
-});
-
-describe("mergeSettings", () => {
-  const opened: FullHouseConfig = {
-    type,
-    title: "Home",
-    popups: { domains: { light: { title: "Lamp" } } },
-  };
-
-  it("keeps what was saved elsewhere in the meantime", () => {
-    const saved: FullHouseConfig = {
-      ...opened,
-      weather: "weather.a",
-      popups: { ...opened.popups, entities: { "light.a": { sections: [] } } },
-    };
-    const edited: FullHouseConfig = {
-      type,
-      style: "sky",
-      popups: { domains: { light: { title: "Lights" } } },
-    };
-    expect(mergeSettings(saved, opened, edited)).toEqual({
-      type,
-      style: "sky",
-      weather: "weather.a",
-      popups: {
-        domains: { light: { title: "Lights" } },
-        entities: { "light.a": { sections: [] } },
-      },
-    });
-  });
-
-  it("removes what was removed, but nothing beside it", () => {
-    expect(mergeSettings(opened, opened, { type, title: "Home" })).toEqual({ type, title: "Home" });
-    const saved = {
-      ...opened,
-      popups: { domains: { light: { title: "Lamp" }, fan: { title: "Fan" } } },
-    };
-    expect(mergeSettings(saved, opened, { type, title: "Home" }).popups).toEqual({
-      domains: { fan: { title: "Fan" } },
-    });
-  });
-
-  it("never mixes two versions of a background, which could not be shown", () => {
-    const of = (sky: StyleBackground, rooms?: StyleBackground): FullHouseConfig => ({
-      type,
-      backgrounds: { sky, ...(rooms && { rooms }) },
-    });
-    const colors = { colors: ["#112233"] };
-    const before = of({ evening: colors });
-    const saved = of({ evening: colors, night: colors }, colors);
-    const merged = mergeSettings(saved, before, of(colors));
-    expect(merged).toEqual(of(colors, colors));
-    expect(() => validateConfig(merged)).not.toThrow();
-    expect(mergeSettings(saved, before, { type })).toEqual({
-      type,
-      backgrounds: { rooms: colors },
-    });
-    expect(mergeSettings(saved, before, { ...before, title: "Home" })).toEqual({
-      ...saved,
-      title: "Home",
-    });
   });
 });

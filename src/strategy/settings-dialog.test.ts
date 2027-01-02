@@ -226,6 +226,94 @@ describe("fh-settings-dialog", () => {
     });
   });
 
+  describe("when another device saves while it is open", () => {
+    const page = (path: string, title = path) => ({ title, path, cards: [] });
+    const fill = async (dialog: SettingsDialog, selector: string, values: object) => {
+      const form = find<HTMLElement & { data: object }>(
+        find(dialog, "fh-settings-editor"),
+        `${selector} ha-form`,
+      );
+      form.dispatchEvent(
+        new CustomEvent("value-changed", { detail: { value: { ...form.data, ...values } } }),
+      );
+      await settled(dialog);
+    };
+    const pressIn = async (dialog: SettingsDialog, selector: string): Promise<void> => {
+      find(find(dialog, "fh-settings-editor"), selector).click();
+      await settled(dialog);
+    };
+    const openBeside = (
+      before: Partial<FullHouseConfig>,
+      theirs: Partial<FullHouseConfig>,
+      save?: () => unknown,
+    ): Promise<SettingsDialog> =>
+      open({ ...CONFIG, ...before }, save, { strategy: { ...CONFIG, ...theirs } }, "strategy");
+    const savedViews = (): unknown => sent.at(-1)!.config!.strategy!.views;
+
+    it("keeps the page that was added there", async () => {
+      const views = [page("garden")];
+      const dialog = await openBeside({ views }, { views: [...views, page("page-2", "Theirs")] });
+      await pressIn(dialog, ".add-page");
+      await press(dialog, "button.primary");
+      expect(savedViews()).toEqual([
+        ...views,
+        page("page-2", "Theirs"),
+        page("page-3", "New page"),
+      ]);
+    });
+
+    it("still knows a page whose address is changed here", async () => {
+      const dialog = await openBeside(
+        { views: [page("office"), page("garden")] },
+        { views: [page("office"), page("garden", "Theirs")], bar: { hide: ["garden"] } },
+      );
+      // One page is gone and one is new before the address changes, so places do not match.
+      await pressIn(dialog, '[aria-label="Remove: office"]');
+      await pressIn(dialog, '[aria-label="Edit: garden"]');
+      await fill(dialog, "[data-list=pages]", { path: "yard" });
+      await pressIn(dialog, ".add-page");
+      await press(dialog, "button.primary");
+      expect(savedViews()).toEqual([page("yard", "Theirs"), page("page-2", "New page")]);
+      expect(sent.at(-1)!.config!.strategy!.bar).toEqual({ hide: ["yard"] });
+    });
+
+    it("adds nothing twice when it is saved again after a failure", async () => {
+      let isBroken = true;
+      const strategy: FullHouseConfig = { ...CONFIG, views: [page("page-1", "Theirs")] };
+      const now = { strategy };
+      const dialog = await open(
+        CONFIG,
+        () => {
+          // Home Assistant has saved it, but its answer got lost.
+          if (isBroken) now.strategy = sent.at(-1)!.config!.strategy!;
+          if (isBroken) throw { message: "Connection lost" };
+          return null;
+        },
+        now,
+        "strategy",
+      );
+      await pressIn(dialog, ".add-page");
+      await press(dialog, "button.primary");
+      expect(dialog.isConnected).toBe(true);
+      isBroken = false;
+      await press(dialog, "button.primary");
+      expect(dialog.isConnected).toBe(false);
+      expect(savedViews()).toEqual([page("page-1", "Theirs"), page("page-2", "New page")]);
+    });
+
+    it("keeps the lists of a dashboard after Take control, too", async () => {
+      const before: FullHouseConfig = { ...CONFIG, hide: ["light.a"] };
+      const theirs = { ...before, hide: ["light.a", "light.t"], bar: { order: ["garden"] } };
+      const dialog = await open(before, undefined, { full_house: theirs, views: [] });
+      await fill(dialog, "[data-group=hidden_devices]", { hide: ["light.a", "light.m"] });
+      await press(dialog, "button.primary");
+      expect(sent.at(-1)!.config!.full_house).toEqual({
+        ...theirs,
+        hide: ["light.a", "light.t", "light.m"],
+      });
+    });
+  });
+
   it("says so when the settings are not valid", async () => {
     const dialog = await open({ type, hide: "light.a" as never });
     expect(textOf(find(dialog, ".problem"))).toMatch(/hide/);

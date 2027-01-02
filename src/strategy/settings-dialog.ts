@@ -4,7 +4,8 @@ import { SaveError, saveSettings } from "../core/dashboard-store";
 import { t } from "../core/i18n";
 import { HOME_PATH, navigate, TOPIC_PATHS } from "../core/navigate";
 import type { SavedSettings, SettingsSource } from "../core/saved-dashboard";
-import { mergeSettings } from "../core/settings-edit";
+import type { PageOrigins } from "../core/page-merge";
+import { mergeSettings } from "../core/settings-merge";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
 import { BackButton } from "../popup/back-button";
@@ -124,6 +125,8 @@ export class SettingsDialog extends LitElement {
   source: SettingsSource = "strategy";
   /** Where to save, even if the page behind the dialog changes. */
   urlPath: string | null = null;
+  /** Of the own pages in `edited`. */
+  private pageOrigins: PageOrigins | undefined;
   private path = "";
   private readonly backButton = new BackButton(() => this.requestClose());
 
@@ -231,9 +234,12 @@ export class SettingsDialog extends LitElement {
   }
 
   /** Kept here until it is saved; Home Assistant would take the event for a change of its own. */
-  private onChange(event: CustomEvent<{ config: FullHouseConfig }>): void {
+  private onChange(
+    event: CustomEvent<{ config: FullHouseConfig; pageOrigins?: PageOrigins }>,
+  ): void {
     event.stopPropagation();
-    const { config } = event.detail;
+    const { config, pageOrigins } = event.detail;
+    this.pageOrigins = pageOrigins;
     const isSame = JSON.stringify(config) === JSON.stringify(this.opened);
     this.edited = isSame ? undefined : config;
   }
@@ -271,12 +277,13 @@ export class SettingsDialog extends LitElement {
     this.isSaving = true;
     this.message = "";
     this.yaml = "";
+    const options = { origins: this.pageOrigins, dashboard: this.urlPath };
     let strategy = edited;
     try {
       await saveSettings(
         hass,
         this.urlPath,
-        (saved) => (strategy = mergeSettings(saved, opened, edited)),
+        (saved) => (strategy = mergeSettings(saved, opened, edited, options)),
       );
       this.remove();
     } catch (error) {
