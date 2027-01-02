@@ -191,6 +191,9 @@ describe("a lamp and its switch, told by their past", () => {
     expect(told(home)).toEqual([["Arc lamp", "Gets its power from Relay"]]);
     expect(told({ ...home, user: { is_admin: false } })).toEqual([]);
     expect(told(home, { ...configOf(), hide: [relay.id] })).toEqual([]);
+    const { [relay.id]: entry, ...others } = home.entities;
+    const hiddenThere = { ...others, [relay.id]: { ...entry!, hidden: true } };
+    expect(told({ ...home, entities: hiddenThere })).toEqual([]);
     store.relations = [found("feeds", relay.id, lampId, false)];
     expect(told(home)).toEqual([]);
   });

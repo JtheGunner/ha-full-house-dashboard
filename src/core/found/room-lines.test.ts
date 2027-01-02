@@ -24,12 +24,17 @@ const IN_HALL: Relation = {
 
 const namesOf = (
   config: Partial<FullHouseConfig> = {},
-  { ofPersons = [] as string[], lostArea = undefined as string | undefined } = {},
+  {
+    ofPersons = [] as string[],
+    lostArea = undefined as string | undefined,
+    isHiddenThere = false,
+  } = {},
 ): string[] => {
   const hass = fixtureHass({ hall: "Hall" }, [
     sensor("lost", "lost", lostArea),
     sensor("stairs", "stairs", "hall"),
   ]);
+  hass.entities["binary_sensor.lost"]!.hidden = isHiddenThere;
   const privateOwners = { devices: new Map(), values: new Map(), open: new Set<string>() };
   const discovery = { privateOwners: { ...privateOwners, all: new Set(ofPersons) } };
   return roomLines({
@@ -126,6 +131,7 @@ describe("the lines about rooms", () => {
       store.relations = [];
       expect(namesOf(config, { lostArea })).toEqual(["lost"]);
       expect(namesOf({ ...config, hide: ["binary_sensor.lost"] }, { lostArea })).toEqual([]);
+      expect(namesOf(config, { lostArea, isHiddenThere: true })).toEqual([]);
       expect(namesOf(config, { lostArea, ofPersons: ["lost"] })).toEqual([]);
     },
   );

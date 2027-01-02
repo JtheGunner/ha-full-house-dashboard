@@ -43,15 +43,18 @@ export function areaIdOf(
 
 /**
  * What is assumed for every device without a room, also where the user has said no. A device that
- * seems to be in two rooms has none. A hidden entity tells nothing and is told nothing.
+ * seems to be in two rooms has none. What is hidden or `isPrivate` tells nothing and is told nothing,
+ * also when it became so after the calculation.
  */
 export function assumedRooms(
   hass: HomeAssistant,
   relations: readonly Relation[] = [],
   hide: EntityItem[] = [],
+  isPrivate: (entityId: string) => boolean = () => false,
 ): AssumedRoom[] {
   const hidden = entityIdSet(hide);
-  const isSilent = (id: string): boolean => hidden.has(id) || isHiddenThere(hass, id);
+  const isSilent = (id: string): boolean =>
+    hidden.has(id) || hass.entities[id]?.hidden === true || isPrivate(id);
   const together = relations.filter(
     ({ relation, a, b, shown }) =>
       relation === "same_room" && shown && !isSilent(a) && !isSilent(b),
@@ -89,10 +92,6 @@ export function assumedRooms(
   return [...rooms.values()].filter((room) => room !== undefined);
 }
 
-/** Hidden in Home Assistant, maybe only since the last calculation. */
-const isHiddenThere = (hass: HomeAssistant, entityId: string): boolean =>
-  hass.entities[entityId]?.hidden === true;
-
 /** A device without a room, and the areas among which its past cannot tell. */
 export interface AskedRoom {
   deviceId: string;
@@ -111,15 +110,14 @@ export function askedRooms(
   assumed: readonly AssumedRoom[],
   isWithheld: (entityId: string) => boolean,
 ): AskedRoom[] {
-  const isSilent = (id: string): boolean => isWithheld(id) || isHiddenThere(hass, id);
   const known = new Set(assumed.map(({ deviceId }) => deviceId));
   const asked: AskedRoom[] = [];
   for (const { relation, a: entityId, shown, candidates } of relations) {
-    if (relation !== "same_room" || shown || !candidates || isSilent(entityId)) continue;
+    if (relation !== "same_room" || shown || !candidates || isWithheld(entityId)) continue;
     const deviceId = hass.entities[entityId]?.device_id;
     if (!deviceId || known.has(deviceId) || !isWithoutArea(hass, deviceId)) continue;
     const areas = candidates
-      .filter((id) => !isSilent(id))
+      .filter((id) => !isWithheld(id))
       .flatMap((id) => areaIdOf(hass, id) ?? [])
       .filter((areaId) => hass.areas[areaId]);
     const areaIds = [...new Set(areas)];

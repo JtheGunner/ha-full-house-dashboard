@@ -43,11 +43,10 @@ type RoomContext = Pick<Context, "hass" | "config" | "discovery">;
 export function roomLines(context: RoomContext): FoundLine[] {
   const { hass, config } = context;
   const relations = relationsOf(hass) ?? [];
-  const assumed = assumedRooms(hass, relations, config.hide);
-  // What was found earlier can name a device that has an owner by now.
-  const isPrivate = (id: string): boolean => isWithheld(context, id);
-  const rooms = assumed.filter(({ entityId, besideId }) => ![entityId, besideId].some(isPrivate));
-  const asked = askedRooms(hass, relations, assumed, isPrivate);
+  // What was found earlier can name a device that is hidden or has an owner by now.
+  const isSilent = (id: string): boolean => isWithheld(context, id);
+  const rooms = assumedRooms(hass, relations, config.hide, isSilent);
+  const asked = askedRooms(hass, relations, rooms, isSilent);
   const open = new Set([...rooms, ...asked].map(({ deviceId }) => deviceId));
   return [
     ...rooms.map((room) => assumedLine(context, room)),

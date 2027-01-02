@@ -189,6 +189,14 @@ describe("a home with assumed rooms", () => {
     expect(things.find(({ id }) => id === "lost")?.areaId).toBe("hall");
   });
 
+  it.each([["lost"], ["hall-sensor"]])(
+    "assumes nothing once %s belongs to a person, also before a new calculation",
+    (device) => {
+      const config = { ...CONFIG, topics: { owners: { [device]: "person.anna" } } };
+      expect(buildHome(home(), config, [IN_HALL]).assumedAreas).toBeUndefined();
+    },
+  );
+
   it("is as before where nothing is assumed or the user has refused", () => {
     const before = buildHome(home(), CONFIG);
     expect(before.assumedAreas).toBeUndefined();
