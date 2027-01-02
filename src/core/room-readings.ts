@@ -24,6 +24,8 @@ const MAX_VALUES = 3;
 /** Somebody's body and whereabouts belong to that person, not to a room. */
 const PERSONAL_CLASSES = ["weight", "blood_glucose_concentration", "speed"];
 const PERSONAL_UNITS = ["bpm", "steps", "mmHg"];
+const isOfPerson = ({ domain, deviceClass, unit }: Entity): boolean =>
+  domain === "sensor" && (PERSONAL_CLASSES.includes(deviceClass) || PERSONAL_UNITS.includes(unit));
 /** Kinds that one operates and that have no list of their own, the most telling first. */
 const OPERATED = ["button", "scene", "select", "number", "remote", "input_button"];
 /** Reports of a device that has nothing better to say. */
@@ -160,16 +162,18 @@ export function readingsOfDevice(
   entries: HassEntityRegistryEntry[],
 ): string[] {
   if (isOnlySetting(entries)) return [];
-  const all = entries.map((entry) => entityOf(hass, entry));
-  const main = all.filter(({ category }) => !category);
-  const isPersonal = main.some(
-    ({ domain, deviceClass, unit }) =>
-      domain === "device_tracker" ||
-      (domain === "sensor" &&
-        (PERSONAL_CLASSES.includes(deviceClass) || PERSONAL_UNITS.includes(unit))),
+  const everything = entries.map((entry) => entityOf(hass, entry));
+  const isTracked = everything.some(
+    ({ domain, category }) => domain === "device_tracker" && !category,
   );
-  if (isPersonal || main.some(({ deviceClass }) => COMPUTER_CLASSES.includes(deviceClass)))
-    return [];
+  const isPressed = everything.some(({ domain, category }) => domain === "button" && !category);
+  const isPersonal = everything.some((entity) => !entity.category && isOfPerson(entity));
+  // What one also presses, such as a toilet for a cat, is a device of the home; its weights are not
+  // the business of the room.
+  if (isTracked || (isPersonal && !isPressed)) return [];
+  const all = everything.filter((entity) => !isOfPerson(entity));
+  const main = all.filter(({ category }) => !category);
+  if (main.some(({ deviceClass }) => COMPUTER_CLASSES.includes(deviceClass))) return [];
 
   const presses = main.filter(({ domain }) => domain === "event").sort(byWorth);
   // The charge of a storage counts, even where the integration calls it a diagnostic.

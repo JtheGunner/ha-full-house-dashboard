@@ -539,6 +539,18 @@ describe("fh-popup", () => {
       expect(listed(popup)).not.toContain("button.den_up");
     });
 
+    it("are no pad beside an update or an event, but stay among the rest", async () => {
+      const hass = remote();
+      for (const id of ["update.den", "event.den"]) {
+        hass.entities[id] = { entity_id: id, device_id: "den" };
+        hass.states[id] = { ...hass.states["sensor.den_power"]!, entity_id: id, state: "off" };
+        const popup = await open(hass, { entityId: id });
+        expect(findAll(popup, "fh-key-controls")).toHaveLength(0);
+        expect(listed(popup)).toContain("button.den_up");
+        popup.remove();
+      }
+    });
+
     it("are none where nothing can be pressed", async () => {
       const popup = await open(remote(), {
         entityId: "sensor.den_power",

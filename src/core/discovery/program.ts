@@ -156,7 +156,9 @@ function partsBeside(facts: Fact[], state?: Fact): Omit<ProgramParts, "state"> {
   };
 }
 
-const tellsTime = ({ remaining, end, progress }: Omit<ProgramParts, "state">): boolean =>
+type PartsBeside = Omit<ProgramParts, "state">;
+
+const tellsTime = ({ remaining, end, progress }: PartsBeside): boolean =>
   Boolean(remaining ?? end ?? progress);
 
 /** Whether it can be started and stopped by buttons, and is no virtual machine or container. */
@@ -192,12 +194,16 @@ export function programIn(facts: Fact[]): ProgramFound | undefined {
 const MANY_TEMPERATURES = 6;
 const MANY_LASTING = 3;
 
-/** Whether it heats, cools or airs a building, however it words its state. */
-function isInstallation(facts: Fact[]): boolean {
+/**
+ * Whether it heats, cools or airs a building, however it words its state. An installation never says
+ * how far it is and when it is done, as a machine with many heated parts does.
+ */
+function isInstallation(facts: Fact[], { remaining, end, progress }: PartsBeside = {}): boolean {
+  const isDoneAtSomeTime = Boolean(progress && (remaining ?? end));
   const temperatures = facts.filter(({ deviceClass }) => deviceClass === "temperature");
   const lasting = facts.filter(({ domain }) => LASTING_DOMAINS.includes(domain));
   return (
-    temperatures.length >= MANY_TEMPERATURES ||
+    (temperatures.length >= MANY_TEMPERATURES && !isDoneAtSomeTime) ||
     lasting.length >= MANY_LASTING ||
     facts.some(({ key }) => namesHeating(key))
   );
@@ -272,7 +278,7 @@ function programByWords(facts: Fact[]): ProgramFound | undefined {
     // A dryer may have a fan, but it is done at some time.
     lasting.some(({ domain }) => domain !== "fan" || !ends) ||
     isCooler(facts) ||
-    isInstallation(facts) ||
+    isInstallation(facts, parts) ||
     trackedKindOf(facts) !== undefined ||
     isRechargeable(facts, state);
   const isUnlikely = isOther || lasting.length > 0 || isComputer(facts, state);

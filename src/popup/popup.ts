@@ -89,6 +89,9 @@ import type { PopupEditor } from "./editor/popup-editor";
 
 /** What opens the home, lets water or gas flow, or wakes everybody; never with one tap. */
 const ASKING_DOMAINS = ["lock", "valve", "siren", "alarm_control_panel"];
+/** Who opens one of these wants to read what it says, not to operate the device. */
+const WITHOUT_KEYS = ["update", "event"];
+
 /** Whether it is a button that our popup asks for first, such as one that restarts the device. */
 function isRiskyButton(hass: HomeAssistant, id: string): boolean {
   const state = hass.states[id];
@@ -946,7 +949,10 @@ export class FullHousePopup extends LitElement {
 
   /** The buttons of a device that stand side by side; where nothing can be pressed, there are none. */
   private keys(hass: HomeAssistant, entityId: string): string[] {
-    return this.isReadOnly ? [] : keysOf(hass, entityId, this.dashboard.hide?.map(entityIdOf));
+    const isApart = WITHOUT_KEYS.includes(domainOf(entityId));
+    return this.isReadOnly || isApart
+      ? []
+      : keysOf(hass, entityId, this.dashboard.hide?.map(entityIdOf));
   }
 
   /** What else the device offers: the readings that matter first if they are known. */

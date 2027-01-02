@@ -59,7 +59,7 @@ METHODS = {
     "media_player.shuffle_set": ["async_set_shuffle"],
     "media_player.repeat_set": ["async_set_repeat"],
     "number.set_value": ["async_set_native_value"],
-    "scene.turn_on": ["async_activate"],
+    "scene.turn_on": ["async_activate", "_async_activate"],
     "select.select_option": ["async_select_option"],
     "update.install": ["async_install"],
     # Home Assistant moves a valve with positions to its end instead.

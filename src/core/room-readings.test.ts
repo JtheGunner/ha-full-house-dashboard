@@ -38,6 +38,17 @@ describe("a device that has only settings", () => {
 });
 
 describe("the values that stand for a device", () => {
+  it("are never a weight, but a device one also presses has a card", () => {
+    const weight = value("weight", "weight", "kg");
+    const visits = value("visits_today");
+    const clean: FixtureEntity = { id: "button.start_cleaning", key: "start_cleaning" };
+    expect(readings([weight, visits])).toEqual([]);
+    expect(readings([weight, visits, clean])).toEqual(["sensor.visits_today"]);
+    expect(readings([weight, clean])).toEqual(["button.start_cleaning"]);
+    const fill = value("fill_level", undefined, "%");
+    expect(readings([weight, fill, clean])).toEqual(["sensor.fill_level"]);
+  });
+
   it.each<[string, FixtureEntity[], string[]]>([
     [
       "the charge of a storage first",

@@ -7,6 +7,10 @@ const ASKING_CLASSES = ["restart", "update"];
 const ASKING_WORDS =
   /(^|_)(reset|factory|erase|delete|clear|remove|wipe|format|restart|reboot|shut_?down|power_?off|unlock|open|unpair|calibrate|calibration)(_|$)/;
 
+/** What wakes the neighbours, starts an engine or ends what has been running for hours. */
+const STARTLING_WORDS =
+  /(^|_)(alarm|siren|panic|sos|emergency|engine|ignition)(_|$)|(^|_)(stop|cancel|abort)_(\w+_)?(job|print|printing|program|programme|cycle|cooking|cleaning|charging)(_|$)|(^|_)(job|print|program|programme|cycle)_(stop|cancel|abort)(_|$)/;
+
 /**
  * Whether a button does something that one tap must not do by accident. Where neither a class nor a
  * key of the integration says what it does, only its name could, in any language; it may open a
@@ -20,6 +24,6 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
   return (
     (domainOf(id) === "button" && !key && !deviceClass) ||
     ASKING_CLASSES.includes(String(deviceClass)) ||
-    keys.some((key) => key !== undefined && ASKING_WORDS.test(key))
+    keys.some((key) => key !== undefined && (ASKING_WORDS.test(key) || STARTLING_WORDS.test(key)))
   );
 }

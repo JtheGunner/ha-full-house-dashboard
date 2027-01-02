@@ -149,6 +149,17 @@ describe("understand", () => {
       ]);
     });
 
+    it("finds a machine with many heated parts that says how far it is", () => {
+      const state = enumOf("sensor.print", "print_status", "running", "finish", "pause");
+      const heated = Array.from({ length: 8 }, (_, index) =>
+        part(`sensor.part_${index}`, { key: `part_${index}`, deviceClass: "temperature" }),
+      );
+      const progress = part("sensor.progress", { key: "progress", unit: "%" });
+      expect(machine([state, remaining, progress, ...heated])).toBe("sensor.print");
+      // A heating also runs for a known time.
+      expect(machine([state, remaining, ...heated])).toBeUndefined();
+    });
+
     describe("without a time", () => {
       const state = enumOf("sensor.state", "appliance_state", "idle", "running", "paused", "end");
       const button = (key: string, category?: FixtureEntity["category"]): FixtureEntity =>
