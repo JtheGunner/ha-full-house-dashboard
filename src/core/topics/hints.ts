@@ -1,7 +1,7 @@
 import { areaIdOf } from "../assumed-rooms";
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import { isHiddenValue } from "../discovery/personal";
+import { carriedSecrets, isHiddenValue } from "../discovery/personal";
 import { areaRank, deviceEntities, isBatteryLow, lowBatteries, POPUP_DOMAINS } from "../home-model";
 import type { Home } from "../home-model";
 import { languageOf, t, type LocaleKey } from "../i18n";
@@ -256,10 +256,11 @@ function batteryOfPlant(hass: HomeAssistant, home: Home, plant: string): string 
 /** What stands for the device of a battery, in the order in which kinds of devices have a popup. */
 function mainEntityOf({ hass, config, discovery }: HintSource, battery: string): string {
   const rankOf = (id: string): number => POPUP_DOMAINS.indexOf(domainOf(id));
+  const isSecret = carriedSecrets(hass, battery);
   const [main] = deviceEntities(hass, battery, config.hide)
     .filter((id) => rankOf(id) >= 0 && lookupClass(hass, id) !== "battery")
     // The battery of a watch is no reason to show what it says about somebody.
-    .filter((id) => !isHiddenValue(hass, discovery, id))
+    .filter((id) => !isHiddenValue(hass, discovery, id) && !isSecret(id))
     // What a device reports beside its state, such as sabotage, has the longer id.
     .sort((a, b) => rankOf(a) - rankOf(b) || a.length - b.length);
   return main ?? battery;

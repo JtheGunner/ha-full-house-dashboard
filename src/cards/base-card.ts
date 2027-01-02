@@ -13,7 +13,7 @@ import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { isHiddenValue } from "../core/discovery/personal";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
-import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
+import { buildHome, presenceSensors, roomOf, type Home, type Room } from "../core/home-model";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
 import { partsOfLight, shownState, type ShownState } from "../core/light-pairs";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
@@ -59,9 +59,9 @@ const homes = new WeakMap<FullHouseConfig, CachedHome>();
 const DECIDING = /^(light|switch|person|group|binary_sensor|device_tracker)\./;
 
 /**
- * What an entity decides: which lights and switches belong to a group, what a light can do, which
- * tells whether it may be the switch of a lamp, and which sources a person has. Those are the trackers of the person and what helpers combine, and the kind and address of the
- * trackers, by which a router is told, and which user a person is. All of it can be edited at any time, and be reported late.
+ * What an entity decides: which lights and switches belong to a group, whether a light may be the
+ * switch of a lamp, which sources and which user a person has, and by kind and address whether a
+ * tracker is a router. All of it can be edited at any time, and be reported late.
  */
 const decisionOf = ({ attributes }: HassEntityState): string =>
   [
@@ -102,12 +102,32 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
 function withoutHidden(hass: HomeAssistant, config: FullHouseConfig, home: Home): Home {
   const discovery = discoveryOf(hass, config, home);
   const isHidden = (id: string): boolean => isHiddenValue(hass, discovery, id);
-  if (!home.rooms.some(({ devices }) => devices.some(isHidden))) return home;
+  const shown = [
+    ...home.rooms.flatMap((room) => [
+      ...room.devices,
+      ...room.readings,
+      ...presenceSensors(room).flat(),
+    ]),
+    ...Object.values(home.readings).flat(),
+  ];
+  if (!shown.some(isHidden)) return home;
+  const seen = (ids: string[]): string[] => ids.filter((id) => !isHidden(id));
   const rooms = home.rooms.map((room) => ({
     ...room,
-    devices: room.devices.filter((id) => !isHidden(id)),
+    devices: seen(room.devices),
+    readings: seen(room.readings),
+    // Whether somebody lies in the bed of a person is theirs as well.
+    presence: seen(room.presence),
+    presenceParts: Object.fromEntries(
+      Object.entries(room.presenceParts ?? {}).map(([lead, ids]) => [lead, seen(ids)]),
+    ),
   }));
-  return { ...home, rooms };
+  const readings = Object.fromEntries(
+    Object.entries(home.readings)
+      .filter(([lead]) => !isHidden(lead))
+      .map(([lead, ids]) => [lead, seen(ids)]),
+  );
+  return { ...home, rooms, readings };
 }
 
 /**

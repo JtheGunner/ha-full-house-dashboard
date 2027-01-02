@@ -16,6 +16,7 @@ import {
   looseKinds,
   looseMembers,
   lowBatteries,
+  presenceSensors,
 } from "./home-model";
 
 const config = { type: "custom:full-house" };
@@ -28,6 +29,50 @@ const living = (entities: FixtureEntity[]) => {
   return buildHome(hass, config).rooms[0]!;
 };
 const LAMP = { id: "light.lamp" };
+
+describe("what somebody carries", () => {
+  const phone = (...others: FixtureEntity[]): FixtureEntity[] => [
+    LAMP,
+    ...[
+      ...others,
+      { id: "sensor.detected_activity", attributes: cls("enum"), state: "walking" },
+      { id: "sensor.geocoded_location", state: "Example Road 1" },
+    ].map((entity) => ({ device: "phone", ...entity })),
+  ];
+  /** As Home Assistant registers every tracker. */
+  const tracker = (source_type?: string): FixtureEntity => ({
+    id: "device_tracker.phone",
+    category: "diagnostic",
+    attributes: { source_type },
+  });
+
+  it.each<[string, FixtureEntity[]]>([
+    ["a phone", phone(tracker("gps"))],
+    ["a tag that is tracked with Bluetooth", phone(tracker("bluetooth_le"))],
+    ["a tracker that cannot be reached", phone(tracker())],
+    ["a phone whose tracker is hidden", phone({ ...tracker("gps"), hidden: true })],
+    ["a phone that also has a switch", phone(tracker("gps"), { id: "switch.focus" })],
+    [
+      "the app of Home Assistant without a tracker",
+      phone().map((entity) => ({ platform: "mobile_app", ...entity })),
+    ],
+  ])("has no values in the room: %s", (_title, entities) => {
+    expect(living(entities).readings).toEqual([]);
+  });
+
+  it("is hidden by the user without showing more", () => {
+    const hass = fixtureHass(
+      { living: "Living room" },
+      phone(tracker("gps")).map((entity) => ({ area: "living", ...entity })),
+    );
+    const { rooms } = buildHome(hass, { ...config, hide: ["device_tracker.phone"] });
+    expect(rooms[0]!.readings).toEqual([]);
+  });
+
+  it("is no printer that the router tracks", () => {
+    expect(living(phone(tracker("router"))).readings).toEqual(["sensor.detected_activity"]);
+  });
+});
 
 describe("rooms", () => {
   it("takes the screen of a browser or tablet for no light of the room", () => {
@@ -214,6 +259,24 @@ describe("sensors", () => {
     expect(room.presence).toEqual(["binary_sensor.pir", "binary_sensor.radar_presence"]);
   });
 
+  it("knows everything that a presence sensor says in the same way, whatever it is called", () => {
+    const sensorsWith = (...names: string[]) =>
+      presenceSensors(
+        living(
+          names.map((name, index) => ({
+            id: `binary_sensor.${name}`,
+            device: "r",
+            attributes: cls(index === 0 ? "motion" : "occupancy"),
+          })),
+        ),
+      ).map((ids) => ids.sort());
+    expect(sensorsWith("a", "b", "c")).toEqual([["binary_sensor.b", "binary_sensor.c"]]);
+    expect(sensorsWith("x", "ruhend", "ergebnis")).toEqual([
+      ["binary_sensor.ergebnis", "binary_sensor.ruhend"],
+    ]);
+    expect(sensorsWith("only")).toEqual([["binary_sensor.only"]]);
+  });
+
   it("does not take the open window detection of a thermostat for a window", () => {
     const room = living([
       { id: "climate.heating", device: "trv" },
@@ -329,6 +392,94 @@ describe("browsers", () => {
   });
 });
 
+describe("what a room shows of a device", () => {
+  const sensor = (key: string, device_class: string, unit: string, device = "thing") => ({
+    id: `sensor.${key}`,
+    key,
+    device,
+    attributes: { device_class, unit_of_measurement: unit },
+  });
+
+  it("is the charge of a storage, beside which a mere option is no device", () => {
+    const room = living([
+      LAMP,
+      { id: "switch.storage_winter", key: "winter", device: "thing" },
+      sensor("charge", "battery", "%"),
+      sensor("power", "power", "W"),
+    ]);
+    expect(room.devices).toEqual([]);
+    expect(room.readings).toEqual(["sensor.charge"]);
+  });
+
+  it("keeps the switch of a device whose state stands on a card", () => {
+    const room = living([
+      LAMP,
+      { id: "switch.boiler_power", key: "power", device: "thing" },
+      sensor("status", "enum", ""),
+    ]);
+    expect(room.devices).toEqual(["switch.boiler_power"]);
+    expect(room.readings).toEqual(["sensor.status"]);
+  });
+
+  it("is only the switch of a plug that measures its power", () => {
+    const room = living([
+      LAMP,
+      { id: "switch.plug", device: "thing" },
+      sensor("power", "power", "W"),
+    ]);
+    expect(room.devices).toEqual(["switch.plug"]);
+    expect(room.readings).toEqual([]);
+  });
+
+  it("is what the thermometer of the room measures besides the air's warmth", () => {
+    const room = living([
+      LAMP,
+      sensor("temperature", "temperature", "°C"),
+      sensor("humidity", "humidity", "%"),
+      sensor("co2", "carbon_dioxide", "ppm"),
+    ]);
+    expect(room).toMatchObject({
+      temperature: "sensor.temperature",
+      humidity: "sensor.humidity",
+      readings: ["sensor.co2"],
+    });
+  });
+
+  it("takes neither the warmth of a plug nor that of water for the temperature of the room", () => {
+    const room = living([
+      LAMP,
+      sensor("plug_temperature", "temperature", "°C", "plug"),
+      { id: "switch.plug", device: "plug" },
+      sensor("water_temperature", "temperature", "°C", "tank"),
+      sensor("temperature", "temperature", "°C", "air"),
+    ]);
+    expect(room.temperature).toBe("sensor.temperature");
+  });
+
+  it("takes the speaker of a robot for no player", () => {
+    const robot = { device: "robot" };
+    const room = living([LAMP, { id: "vacuum.v", ...robot }, { id: "media_player.v", ...robot }]);
+    expect(room.media).toEqual([]);
+    expect(room.devices).toEqual(["vacuum.v"]);
+  });
+
+  it("leaves out settings that an integration made a device, and those of the picture", () => {
+    const room = living([
+      LAMP,
+      { id: "switch.speaker_mute", key: "mute", device: "mute" },
+      { id: "switch.pump", key: "pump", device: "pump" },
+      { id: "switch.pump_led", key: "led", device: "pump" },
+    ]);
+    expect(room.devices).toEqual(["switch.pump"]);
+  });
+
+  it("keeps a camera with a lamp", () => {
+    const yard = { device: "yard" };
+    const room = living([LAMP, { id: "camera.yard", ...yard }, { id: "light.yard", ...yard }]);
+    expect(room.devices).toEqual(["camera.yard"]);
+  });
+});
+
 it("keeps the temperature of a heat pump that counts the steps of its valve", () => {
   const ofPump = (id: string, attributes: Record<string, unknown>): FixtureEntity => ({
     ...{ id, device: "pump", area: "living", attributes },
@@ -424,7 +575,88 @@ it("takes no temperature of a body for that of a room", () => {
     "sensor.ring_temperature",
   );
   expect(of(temperature("band", "skin_temperature"))).toBeUndefined();
+  // Without a key, as over MQTT, the id says it.
+  const named = { ...temperature("band", "body_temperature"), key: undefined };
+  expect(of(named)).toBeUndefined();
   expect(of(temperature("band", "skin_temperature"), temperature("wall", "air"))).toBe(
     "sensor.wall_air",
   );
+});
+
+describe("a device that follows a body", () => {
+  const of = (id: string, unit: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    ...{ id: `sensor.band_${id}`, device: "band", area: "gym", key: id },
+    attributes: { unit_of_measurement: unit, ...more.attributes },
+    ...(more.state && { state: more.state }),
+  });
+  const roomWith = (...entities: FixtureEntity[]) =>
+    buildHome(fixtureHass({ gym: "Gym" }, [{ id: "light.lamp", area: "gym" }, ...entities]), {
+      type: "",
+    }).rooms[0]!;
+  const moved = [
+    of("distance", "km", { attributes: { device_class: "distance" } }),
+    of("active_calories", "kcal", { attributes: { device_class: "energy" } }),
+  ];
+
+  it("has no card with what somebody did beside their pulse", () => {
+    for (const key of ["heart_rate", undefined]) {
+      const pulse = { ...of("heart_rate", "bpm"), key };
+      expect(roomWith(pulse, ...moved).readings).toEqual([]);
+    }
+    expect(roomWith(of("spo2", "%"), of("hrv", "ms")).readings).toEqual([]);
+  });
+
+  it("does not break the room while one of its entities has no state", () => {
+    const hass = fixtureHass({ gym: "Gym" }, [{ id: "light.lamp", area: "gym" }, ...moved]);
+    const states = Object.fromEntries(
+      Object.entries(hass.states).filter(([id]) => id !== moved[1]!.id),
+    );
+    const { rooms } = buildHome({ ...hass, states }, { type: "" });
+    expect(rooms[0]!.readings).toEqual([moved[0]!.id]);
+  });
+});
+
+describe("a sensor that feels people", () => {
+  const radar = (id: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    ...{ id, device: "radar", ...more },
+  });
+  const presence = radar("binary_sensor.radar_presence", { attributes: cls("occupancy") });
+  const readingsWith = (...others: FixtureEntity[]): string[] =>
+    living([LAMP, presence, ...others]).readings;
+
+  it.each<[string, FixtureEntity]>([
+    ["sleeps", radar("sensor.radar_state", { key: "sleep_state", state: "asleep" })],
+    ["sleeps, without a key", radar("sensor.radar_sleep_status", { state: "asleep" })],
+    [
+      "is awake, of a few words",
+      radar("sensor.radar_phase", {
+        ...{ key: "sleep_phase", state: "awake" },
+        attributes: { ...cls("enum"), options: ["asleep", "awake"] },
+      }),
+    ],
+    ["breathes, without a key", radar("sensor.radar_breathing_status", { state: "normal" })],
+  ])("tells nobody in the room that somebody %s", (_, entity) => {
+    expect(readingsWith(entity)).toEqual([]);
+  });
+
+  it("keeps what it says about the room, and what a machine says of its own sleep", () => {
+    const dust = radar("sensor.radar_pm25", { attributes: cls("pm25"), state: "4" });
+    expect(readingsWith(dust)).toEqual([dust.id]);
+    const printer = { id: "sensor.printer_status", key: "sleep_state", device: "printer" };
+    expect(living([LAMP, { ...printer, state: "sleeping" }]).readings).toEqual([printer.id]);
+  });
+});
+
+it("gives a sensor for blood sugar and an app for sleep no card in the room", () => {
+  const sugar = (id: string, key: string, attributes: Record<string, unknown>): FixtureEntity => ({
+    ...{ id, key, device: "sugar", attributes },
+  });
+  const room = living([
+    LAMP,
+    sugar("sensor.ada_value", "glucose_value", cls("blood_glucose_concentration")),
+    sugar("sensor.ada_trend", "glucose_trend", { ...cls("enum"), options: ["steady", "falling"] }),
+    { id: "event.app_phase", key: "sleep_phase", device: "app" },
+    { id: "event.app_alarm", key: "alarm", device: "app", attributes: cls("button") },
+  ]);
+  expect(room.readings).toEqual([]);
 });

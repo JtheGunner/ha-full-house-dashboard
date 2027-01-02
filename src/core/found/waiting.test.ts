@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import { adminOf, AREAS, configOf, deviceNamed, pageOf } from "../../../test/found";
-import { many, reading, single } from "../../../test/homes/parts";
+import { many, reading } from "../../../test/homes/parts";
 import { person } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
@@ -34,9 +34,7 @@ const METERS = many(3, (index) =>
   reading("power", `plug_${index}`, undefined, { platform: "mystery_plugs" }),
 );
 const POLLEN = [sensor("station", "pollen")];
-const MUSIC = [
-  single("media_player", "music", undefined, { platform: "mystery_music", service: true }),
-];
+const BASIN = classed("basin", "ph", "water");
 const TANK = classed("tank", "volume_storage");
 
 const hassOf = (entities: FixtureEntity[], language = "en"): HomeAssistant =>
@@ -66,20 +64,22 @@ describe("what waits in the rest", () => {
   });
 
   it("comes after other questions", () => {
-    expect(told([...SCALE, ...METERS, ...POLLEN, ...MUSIC, ...TANK])).toEqual({
+    expect(told([...SCALE, ...METERS, ...POLLEN, ...TANK])).toEqual({
       mystery_scale: undefined,
       mystery_plugs: undefined,
       mystery_station: undefined,
-      mystery_music: "Media · Other questions come first",
       mystery_tank: "Measures fill level, fits no topic · Other questions come first",
     });
   });
 
   it("is shown elsewhere", () => {
-    const radio = all(MUSIC, { area: "kitchen" });
-    expect(told([single("light", "lamp", "kitchen"), ...radio])).toMatchObject({
-      mystery_music: "Media · Already shown elsewhere",
-    });
+    const hass = adminOf(hassOf(TANK));
+    const found = pageOf(hass, configOf()).discovery;
+    const discovery = { ...found, shown: new Set([TANK[0]!.id]) };
+    const waiting = waitingIn(hass, discovery, [], new Map(), NOW);
+    expect(restOf(hass, discovery, undefined, waiting)?.sources).toMatchObject([
+      { waits: "Measures fill level, fits no topic · Already shown elsewhere" },
+    ]);
   });
 
   it("is like something that was left out", () => {
@@ -127,7 +127,7 @@ describe("what waits in the rest", () => {
     });
     const mixed = [
       ...own([...SCALE, ...classed("tank", "volume_storage", "ph")]),
-      ...MUSIC,
+      ...BASIN,
       ...METERS,
       ...POLLEN,
       ...classed("pool", "water").map((entity) => ({ ...entity, platform: "acme" })),

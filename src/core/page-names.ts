@@ -15,6 +15,9 @@ export const TOPIC_KEYS: Record<NamedTopic, LocaleKey> = {
   security: "topic_security",
   development: "field_development",
   technology: "field_technology",
+  energy: "field_energy",
+  environment: "field_environment",
+  media: "field_media",
   activity: "field_activity",
 };
 
@@ -27,6 +30,7 @@ const PAGE_KEYS: Record<PageTopic, LocaleKey> = {
   projects: TOPIC_KEYS.development,
   technology: TOPIC_KEYS.technology,
   projects_technology: "topic_projects_technology",
+  good_to_know: "topic_good_to_know",
   activity: TOPIC_KEYS.activity,
 };
 
@@ -50,6 +54,8 @@ export function ownNameOfPage(
   config: FullHouseConfig,
   topic: PageTopic,
 ): string | undefined {
+  // Three names would not fit, and each stands above its own part of the page.
+  if (topic === "good_to_know") return undefined;
   const topics = topicsOfPage(topic);
   if (!topics.some((name) => givenName(config, name))) return undefined;
   const names = topics.map((name) => nameOfTopic(hass, config, name));

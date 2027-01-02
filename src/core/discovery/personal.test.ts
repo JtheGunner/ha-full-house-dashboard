@@ -1,3 +1,4 @@
+import { limit } from "../../../test/speed";
 import { describe, expect, it } from "vitest";
 import {
   ADA,
@@ -198,6 +199,27 @@ describe("a device that is not one of a person", () => {
     expect(hiddenOf(AIR_CONDITIONER, { sources: { ac: "leave_out" } })).toEqual([]);
   });
 
+  it("hides in popups that a radar feels somebody sleep or breathe, also without a key", () => {
+    const sleep = about("sensor.radar_sleep_state", "radar", { state: "asleep" });
+    const breath = about("sensor.radar_breathing_status", "radar", { key: "", state: "normal" });
+    const timer = about("sensor.radar_sleep_timer", "radar", { state: "30" });
+    const radar = [...RADAR.slice(0, 2), sleep, breath, timer];
+    expect(hiddenOf(radar)).toEqual([sleep.id, breath.id]);
+  });
+
+  it("hides what a bed with a lamp tells about the night, and keeps how it is set", () => {
+    const of = (key: string, more: Partial<FixtureEntity> = {}): FixtureEntity =>
+      about(`sensor.bed_${key}`, "bed", { attributes: { device_class: "duration" }, ...more });
+    const night = ["restless", "out_of_bed", "hrv", "fall_asleep"].map((key) => of(key));
+    const bed = [
+      about("light.bed_lamp", "bed"),
+      about("binary_sensor.bed_in_bed", "bed", { attributes: { device_class: "occupancy" } }),
+      about("number.bed_firmness", "bed"),
+      ...night,
+    ];
+    expect(hiddenOf(bed)).toEqual(night.map(({ id }) => id));
+  });
+
   it("hides only the pulse that a radar in a room feels", () => {
     expect(hiddenOf(RADAR)).toEqual(["sensor.radar_heart_rate"]);
     expect(hiddenOf(RADAR, { sources: { radar: "leave_out" } })).toEqual([
@@ -293,14 +315,110 @@ describe("a device that is not one of a person", () => {
     expect(isHiddenAlone(value, [value])).toBe(false);
   });
 
-  it("hides only the values that prove to be about a human body", () => {
+  it.each<[string[], boolean]>([
+    [["awake", "light", "deep"], true],
+    [["light_sleep", "deep_sleep", "rem_sleep"], true],
+    [["awake", "asleep"], false],
+    [["light", "deep"], false],
+  ])("takes the options %j for how somebody sleeps: %j", (options, expected) => {
+    const value = fact("state", "", "enum", { options });
+    const light = fact("illuminance", "lx", "illuminance");
+    expect(isHiddenAlone(value, [value, light])).toBe(expected);
+  });
+
+  it("hides the alarm clock beside what follows a night, and no other", () => {
+    const alarm = fact("next_alarm", "", "timestamp");
+    const night = fact("sleep_phase", "", "", { domain: "event" });
+    expect(isHiddenAlone(alarm, [alarm, night])).toBe(true);
+    expect(isHiddenAlone(alarm, [alarm])).toBe(false);
+  });
+
+  it("recognises a value of a body by the id where there is no key, without the name", () => {
+    const of = (id: string, unit = ""): Fact => fact("", unit, "", { id: `sensor.${id}` });
+    const band = [of("band_blood_oxygen", "%"), of("band_signal", "dBm"), of("band_body_fat", "%")];
+    expect(band.map((value) => isHiddenAlone(value, band))).toEqual([true, false, true]);
+    const heart = [of("heart_rate"), of("heart_rate_variability")];
+    expect(heart.map((value) => isHiddenAlone(value, heart))).toEqual([true, true]);
+    const cuff = [of("blood_pressure"), of("blood_pressure_time")];
+    expect(cuff.map((value) => isHiddenAlone(value, cuff))).toEqual([true, true]);
+    const radar = fact("occupancy", "", "occupancy", { domain: "binary_sensor" });
+    const night = [of("sleep_stage"), of("sleep_score"), radar];
+    expect(night.map((value) => isHiddenAlone(value, night))).toEqual([true, true, false]);
+    const anna = of("anna_body_temperature", "°C");
+    for (const beside of [
+      [anna],
+      [anna, of("ben_body_temperature"), of("anna_fat"), of("ben_fat")],
+    ])
+      expect(isHiddenAlone(anna, beside)).toBe(true);
+    const named = [of("heart_of_gold_temperature"), of("heart_of_gold_humidity")];
+    expect(named.map((value) => isHiddenAlone(value, named))).toEqual([false, false]);
+    const air = [of("station_pressure", "mmHg"), of("station_rain", "mm")];
+    expect(air.map((value) => isHiddenAlone(value, air))).toEqual([false, false]);
+    const house = [of("blood_bank_lamp"), of("blood_bank_steps")];
+    expect(house.map((value) => isHiddenAlone(value, house))).toEqual([false, false]);
+  });
+
+  it("decides about thousands of values of one device without a delay", () => {
+    const many = Array.from({ length: 2000 }, (_, index) =>
+      fact("", "", "enum", { id: `sensor.gate_value_${index}`, options: ["a", "b"] }),
+    );
+    const times = [1, 2, 3, 4, 5].map(() => {
+      const start = performance.now();
+      expect(many.some((value) => isHiddenAlone(value, many))).toBe(false);
+      return performance.now() - start;
+    });
+    expect(Math.min(...times)).toBeLessThan(limit(50));
+  });
+
+  it("hides a value of a body also as a diagnostic, and never a battery", () => {
+    const pulse = fact("heart_rate", "bpm", "", { category: "diagnostic" });
+    expect(isHiddenAlone(pulse, [pulse])).toBe(true);
+    const battery = fact("heart_rate_monitor_battery", "%", "battery", { category: "diagnostic" });
+    expect(isHiddenAlone(battery, [battery])).toBe(false);
+  });
+
+  it("hides a value about a body and what its owner did, but not the air", () => {
     const device = [
       measured("band", "heart_rate", "62", { unit: "bpm" }),
       measured("band", "floors", "4", { unit: "floors" }),
       measured("band", "active_minutes", "40", { unit: "min", kind: "duration" }),
       temperature("band"),
     ];
-    expect(hiddenOf(device)).toEqual(["sensor.band_heart_rate"]);
+    expect(hiddenOf(device)).toEqual(device.slice(0, 3).map(({ id }) => id));
+    // Without a pulse nothing proves that somebody wears it.
+    expect(hiddenOf(device.slice(1))).toEqual([]);
+  });
+
+  it("keeps what a radar or a machine measures beside a pulse", () => {
+    const pulse = measured("thing", "heart_rate", "62", { unit: "bpm" });
+    const distance = measured("thing", "distance", "2", { unit: "m", kind: "distance" });
+    const presence = about("binary_sensor.thing_presence", "thing", {
+      attributes: { device_class: "occupancy" },
+    });
+    expect(hiddenOf([pulse, distance, presence])).toEqual([pulse.id]);
+  });
+
+  it("hides what a sensor for blood sugar says beside the value, but not the air", () => {
+    const sugar = [
+      measured("sugar", "glucose_value", "6", { kind: "blood_glucose_concentration" }),
+      about("sensor.sugar_glucose_trend", "sugar", {
+        attributes: { device_class: "enum", options: ["steady", "falling_quickly"] },
+      }),
+      temperature("sugar"),
+    ];
+    expect(hiddenOf(sugar)).toEqual(sugar.slice(0, 2).map(({ id }) => id));
+  });
+
+  it("hides the events of an app that follows somebody who sleeps", () => {
+    const of = (key: string, ...event_types: string[]): FixtureEntity =>
+      about(`event.app_${key}`, "app", { attributes: { event_types } });
+    const app = [
+      of("sleep_phase", "deep_sleep", "rem", "awake"),
+      of("sound_event", "snore", "talk"),
+      of("user_notification", "alarm_snooze_clicked"),
+    ];
+    expect(hiddenOf(app)).toEqual(app.map(({ id }) => id));
+    expect(hiddenOf([of("button_1", "press", "long_press")])).toEqual([]);
   });
 
   it("hides all of it once the user says that it is about a person", () => {

@@ -4,7 +4,13 @@ import { EveryMinute } from "../core/every-minute";
 import { t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
 import type { Line } from "../core/topics/household";
-import { everybodyIn, shownPersons, sourcesToCheck, sourcesToWatch } from "../core/topics/presence";
+import {
+  companionLines,
+  everybodyIn,
+  shownPersons,
+  sourcesToCheck,
+  sourcesToWatch,
+} from "../core/topics/presence";
 import { dangerTellers, securityOf, type SecurityView } from "../core/topics/security";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
@@ -87,6 +93,7 @@ export class SecurityCard extends FullHouseCard<TopicPageConfig> {
     return [
       ...watchedIn(hass, discovery.items.security),
       ...sourcesToWatch(shownPersons(discovery)),
+      ...discovery.layout.companions,
     ];
   }
 
@@ -101,7 +108,10 @@ export class SecurityCard extends FullHouseCard<TopicPageConfig> {
     const { danger, alarm, groups, people } = view;
     const list = (lines: Line[]): TemplateResult =>
       lineList(hass, lines, (entityId) => this.popup({ entityId }));
-    const named = [...groups, { name: t(hass, "people"), lines: people }];
+    const named = [
+      ...groups,
+      { name: t(hass, "people"), lines: [...people, ...companionLines(hass, discovery)] },
+    ];
     return html`<div
       class="page"
       style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}

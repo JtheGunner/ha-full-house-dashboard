@@ -1,8 +1,9 @@
 import type { LitElement } from "lit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { car, dog } from "../../test/companions";
 import type { FixtureEntity } from "../../test/fixture";
 import { contact } from "../../test/homes/parts";
-import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { everythingIn, find, findAll, mount, textOf, withState } from "../../test/mount";
 import { combining, historyWith, person, tracker } from "../../test/presence";
 import { topicHass } from "../../test/topics";
 import type { TopicsConfig } from "../core/config";
@@ -152,6 +153,74 @@ describe("the chip for people", () => {
     await element.updateComplete;
     await settle(element);
     expect(chips(element)).toContain("Ada away");
+  });
+});
+
+describe("vehicles and animals beside the people", () => {
+  const lines = (element: Element): string[] => findAll(element, ".line").map(textOf);
+  const popupOf = (): Element => document.querySelector("fh-popup")!;
+  const inList = (): string[] => lines(find(popupOf(), "fh-reading-list"));
+  const openList = async (element: Card): Promise<void> => {
+    find(element, "button.chip:has([icon='mdi:account-outline']), button.chip").click();
+    await settle(popupOf() as Card);
+    await settle(popupOf() as Card);
+  };
+
+  afterEach(() => document.querySelector("fh-popup")?.remove());
+
+  it("are listed behind the chip, which counts only people", async () => {
+    const element = await card("fh-header-card", connected([...ADA, ...car("home"), ...dog()]));
+    await settle(element);
+    expect(chips(element)).toContain("Ada at home");
+    await openList(element);
+    expect(inList()).toEqual(["Ada Home", "Roadster At home", "Rex At home"]);
+  });
+
+  it("have a way to them also where nothing is sure about people", async () => {
+    const element = await card("fh-header-card", connected([person("ada", "unknown"), ...dog()]));
+    await settle(element);
+    expect(chips(element)).toContain("People");
+  });
+
+  it("do not make the chip a button without them, nor once they are left out", async () => {
+    const topics = { leave_out: ["device_tracker.rex"] };
+    const element = await card("fh-header-card", connected([...ADA, ...dog()]), topics);
+    await settle(element);
+    expect(findAll(element, "button.chip").map(textOf)).not.toContain("Ada at home");
+  });
+
+  it("stand below the people of Security, without the name of a zone", async () => {
+    const hass = connected([
+      ...contact("door", "hall"),
+      ...ADA,
+      ...car("Office"),
+      ...dog("unknown"),
+    ]);
+    const element = await card("fh-security-card", hass);
+    await settle(element);
+    expect(lines(element)).toEqual(
+      expect.arrayContaining(["Ada Home", "Roadster Away", "Rex Not sure"]),
+    );
+    expect(textOf(element)).not.toContain("Office");
+  });
+
+  it("say in their popup neither where they are nor where they were", async () => {
+    const hass = connected([...contact("door", "hall"), ...ADA, ...car("Office")]);
+    const element = await card("fh-security-card", hass);
+    await settle(element);
+    findAll(element, ".line")
+      .find((line) => textOf(line).includes("Roadster"))!
+      .click();
+    const popup = popupOf() as Card;
+    await settle(popup);
+    expect(textOf(find(popup, "header"))).toContain("Roadster");
+    expect(textOf(find(popup, "header .label"))).toBe("Away");
+    expect(findAll(popup, ".details")).toEqual([]);
+    const configs = findAll<Element & { config: unknown }>(popup, "fh-embedded-card");
+    const shown = JSON.stringify(configs.map(({ config }) => config));
+    expect(shown).toContain("sensor.roadster_odometer");
+    expect(shown).not.toMatch(/history-graph|address|route|device_tracker/);
+    expect(everythingIn(popup)).not.toMatch(/Office|Secret/);
   });
 });
 

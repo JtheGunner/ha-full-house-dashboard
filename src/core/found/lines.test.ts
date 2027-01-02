@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { car, dog } from "../../../test/companions";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import {
   configOf,
@@ -197,6 +198,25 @@ describe("the lines", () => {
       leave_out: ["sensor.gone_too"],
     });
     expect(lines).toEqual([expect.stringMatching(/^left_out: light\.lamp \| .*no topic.* \[\]$/)]);
+  });
+
+  it("name vehicles and animals beside the people, and let the user leave them out", () => {
+    const lines = (topics?: TopicsConfig): string[] =>
+      linesOf([person("ada", "home"), ...car(), ...dog()], topics).filter((line) =>
+        /Roadster|Rex/.test(line),
+      );
+    expect(lines()).toMatchInlineSnapshot(`
+      [
+        "shown: Roadster | Vehicle [leave_out]",
+        "shown: Rex | Animal [leave_out]",
+      ]
+    `);
+    expect(lines({ leave_out: ["device_tracker.rex"] })).toMatchInlineSnapshot(`
+      [
+        "shown: Roadster | Vehicle [leave_out]",
+        "left_out: Rex | Animal · Left out by you [show]",
+      ]
+    `);
   });
 
   describe("of people", () => {

@@ -90,13 +90,13 @@ test("a suggestion is accepted, and the line on the home view goes", async ({
     });
 
   await page.reload();
-  const accepted = linesBelow(page, en.found_no_page);
-  await expect(accepted).toHaveCount(2);
-  await expect(accepted.filter({ hasText: "Full House Demo" })).toContainText(
-    `${en.field_energy} · ${en.found_accepted}`,
+  const shown = linesBelow(page, en.topic_good_to_know);
+  await expect(shown).toHaveCount(2);
+  await expect(shown.filter({ hasText: "Full House Demo" })).toContainText(
+    `${en.field_energy} · ${en.found_chosen}`,
   );
-  await expect(accepted.filter({ hasText: POOL })).toContainText(
-    `${en.field_environment} · ${en.found_accepted}`,
+  await expect(shown.filter({ hasText: POOL })).toContainText(
+    `${en.field_environment} · ${en.found_chosen}`,
   );
   await expect(heading(page, en.found_suggested)).toHaveCount(0);
 
@@ -129,7 +129,7 @@ test("what was left out can be brought back", async ({ page, dashboard, press, h
 
   await page.reload();
   // Accepted is what was chosen; the pool is a question again, because nobody said where it belongs.
-  await expect(linesBelow(page, en.found_no_page)).toContainText(["Full House Demo"]);
+  await expect(linesBelow(page, en.topic_good_to_know)).toContainText(["Full House Demo"]);
   await expect(linesBelow(page, en.found_suggested)).toHaveCount(1);
   await expect(linesBelow(page, en.found_suggested)).toContainText(POOL);
   await page.goto(`${dashboard}/home`);

@@ -1,5 +1,6 @@
 import { entityIdOf, type EntityItem } from "./config";
-import { domainOf, DURATIONS, reportedNumber } from "./state";
+import { conditionOf } from "./discovery/words";
+import { domainOf, DURATIONS, reportedNumber, reportedState } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** What wears out or needs cleaning, by the sensor that tells its level. */
@@ -87,7 +88,7 @@ export const isPercentage = (hass: HomeAssistant, sensor: string): boolean =>
  */
 export function levelOf(hass: HomeAssistant, sensor: string, isUsed = false): Level | undefined {
   const reported = reportedNumber(hass, sensor);
-  if (reported === undefined) return undefined;
+  if (reported === undefined) return conditionIn(hass, sensor);
   // How long a part has been used does not say when it is due.
   if (!isPercentage(hass, sensor))
     return { value: reported, isPercent: false, isUsed, isDue: !isUsed && reported <= 0 };
@@ -97,6 +98,17 @@ export function levelOf(hass: HomeAssistant, sensor: string, isUsed = false): Le
   const limit = hass.states[sensor]?.attributes.marker_low_level;
   const isDue = value <= (typeof limit === "number" && limit >= 0 ? limit : DUE_PERCENT);
   return { value, isPercent: true, isUsed, isDue };
+}
+
+/** What says only whether a part or a supply is fine, such as a warning that the ink is low. */
+function conditionIn(hass: HomeAssistant, sensor: string): Level | undefined {
+  const word = reportedState(hass, sensor);
+  if (word === undefined) return undefined;
+  const isWarning = domainOf(sensor) === "binary_sensor";
+  const condition = isWarning ? (word === "on" ? "due" : "fine") : conditionOf(word);
+  if (!condition) return undefined;
+  const isDue = condition === "due";
+  return { value: isDue ? 0 : 1, isPercent: false, isUsed: false, isDue };
 }
 
 /** All sensors of a part, the best first. */

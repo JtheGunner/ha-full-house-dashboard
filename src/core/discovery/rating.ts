@@ -39,6 +39,8 @@ const POINTS: {
     opens: 3,
     guards: 3,
     events: 3,
+    collection: 3,
+    departure: 3,
     cleans: 2,
     care: 2,
     wears: 2,
@@ -55,7 +57,7 @@ const POINTS: {
 };
 
 /** Every calendar and list counts for itself, also when an account has several. */
-const ONE_BY_ONE: AbilityName[] = ["events", "tasks"];
+const ONE_BY_ONE: AbilityName[] = ["events", "tasks", "collection"];
 /** Such a device is left out as a whole, and its worn parts with it. */
 const WHOLE_DEVICE: AbilityName[] = ["program", "cleans"];
 const COUNTING_PLATFORMS = ["workday"];

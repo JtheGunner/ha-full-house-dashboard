@@ -52,7 +52,8 @@ export function topicForm(
     label: topics.length > 1 ? TOPIC_KEYS[name] : "name",
     selector: { text: {} },
   }));
-  const isForField = isFieldTopic(topic);
+  // Everybody sees what is good to know anyway.
+  const isForField = isFieldTopic(topic) && topic !== "good_to_know";
   const isActivity = topic === "activity";
   const fields = form(
     hass,

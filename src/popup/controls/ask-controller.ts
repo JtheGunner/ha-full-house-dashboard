@@ -95,7 +95,13 @@ export class AskController implements ReactiveController {
       <span class="said" role="status">${isAsking ? named(question) : ""}</span>`;
   }
 
-  private ask(id: string): void {
+  /** What waits for the second press. */
+  get asked(): string | undefined {
+    return this.asking;
+  }
+
+  /** Begins to wait for the second press. */
+  ask(id: string): void {
     clearTimeout(this.timer);
     this.asking = id;
     this.timer = setTimeout(() => this.stop(), ASK_MS);
