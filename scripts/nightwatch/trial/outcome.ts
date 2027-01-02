@@ -1,6 +1,8 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { MOST_VERSIONS, partsOf, readPartResult, SHARES } from "../conclude.ts";
 import { asBlock } from "../pullRequest.ts";
+import { problemsWithRecords } from "./records.ts";
 
 /** What a trial left, and as GitHub gives it each job with its result. */
 export interface Trial {
@@ -9,6 +11,22 @@ export interface Trial {
   api?: string;
   pullRequest?: string;
   branches?: string;
+  /** What each part of `test` has left. */
+  parts?: Record<string, string | undefined>;
+  /** What is wrong with the records that the next night would read. */
+  records?: string[];
+}
+
+/** A part ends green whatever it finds, for its result is what counts. */
+function problemWith(part: string, text: string | undefined): string[] {
+  if (text === undefined) return [`The part ${part} left no result`];
+  try {
+    const { result = "fine", objections } = readPartResult(text);
+    if (result === "fine" && !objections.length) return [];
+    return [`The part ${part} came out as ${result}: ${objections[0]?.text ?? "it says no more"}`];
+  } catch {
+    return [`The part ${part} left no result that is understood`];
+  }
 }
 
 const LAST_LINES = { limits: "outside: all tried", api: "inside: all tried" };
@@ -23,7 +41,8 @@ function pullRequestIn(text = "{}"): { draft?: unknown; base?: unknown; body?: u
 }
 
 /** Every way in which a trial did not go as it should. */
-export function problemsOf({ needs, pullRequest, branches = "", ...logs }: Trial): string[] {
+export function problemsOf(trial: Trial): string[] {
+  const { needs, pullRequest, branches = "", parts = {}, records = [], ...logs } = trial;
   const { draft, base } = pullRequestIn(pullRequest);
   const pushed = branches.split("\n").filter(Boolean);
   const [repair = ""] = pushed;
@@ -36,6 +55,8 @@ export function problemsOf({ needs, pullRequest, branches = "", ...logs }: Trial
     ...Object.entries(needs).flatMap(([name, { result }]) =>
       result === "success" ? [] : [`The job ${name} ended with ${result}`],
     ),
+    ...partsOf(MOST_VERSIONS, SHARES).flatMap((part) => problemWith(part, parts[part])),
+    ...records,
     ...(["limits", "api"] as const).flatMap((name) => {
       const lines = (logs[name] ?? "").split("\n").map((line) => line.replace(/^\| /, ""));
       return [
@@ -51,6 +72,15 @@ export function problemsOf({ needs, pullRequest, branches = "", ...logs }: Trial
   ];
 }
 
+function recordsNow(): string[] {
+  const { GITHUB_REPOSITORY: repository = "", GITHUB_RUN_ID: id } = process.env;
+  try {
+    return problemsWithRecords({ repository, runId: Number(id) });
+  } catch (error) {
+    return [`The records cannot be read: ${(error as Error).message}`];
+  }
+}
+
 if (import.meta.main) {
   const folder = process.argv[2] ?? ".";
   const read = (path: string): string | undefined => {
@@ -62,6 +92,10 @@ if (import.meta.main) {
     ...{ limits: read("trial-limits/limits.log"), api: read("trial-limits/api.log") },
     pullRequest: read("trial-pull-request/pull-request.json"),
     branches: read("trial-pull-request/branches.txt"),
+    parts: Object.fromEntries(
+      partsOf(MOST_VERSIONS, SHARES).map((part) => [part, read(`result-${part}/result.json`)]),
+    ),
+    records: recordsNow(),
   };
   const problems = problemsOf(trial);
   const { body } = pullRequestIn(trial.pullRequest);

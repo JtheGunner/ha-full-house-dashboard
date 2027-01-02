@@ -19,8 +19,13 @@ import type { RecordedNight } from "./types.ts";
  * build a repair of that night is checked. Every Sunday the calendar decides instead, see `basesFor`.
  * Whatever is missing or not understood is left out and said, for without it the pinned release is taken.
  */
-const ARTIFACT = "night";
-const ORIGIN = { job: "watch", step: "Hand over the record", word: "night-watch-record" };
+export const NIGHT = {
+  artifact: "night",
+  origin: {
+    ...{ job: "watch", step: "Hand over the record", word: "night-watch-record" },
+    file: RECORD,
+  },
+};
 const DAY_MS = 24 * 60 * 60_000;
 /** Long enough to find the last comparison with the pinned release, see `basesFor`. */
 const DAYS = 8;
@@ -29,7 +34,7 @@ const MOST_RUNS = 90;
 const RESULTS = ["fine", "broken", "unclear"];
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 
-function readNight(source: string, now: Date): RecordedNight {
+export function readNight(source: string, now: Date): RecordedNight {
   const found = (JSON.parse(source) ?? {}) as Partial<Record<keyof RecordedNight, unknown>>;
   const { started, counts, isAlarm, result, builds } = found;
   const { before, after } = (builds ?? {}) as Record<"before" | "after", unknown>;
@@ -72,12 +77,12 @@ export function earlierNights({
       if (Date.parse(run.created_at) < start && first && isBeginning(first)) break;
       try {
         const { artifacts } = ask<{ artifacts: Artifact[] }>(
-          `runs/${run.id}/artifacts?name=${ARTIFACT}&per_page=${PAGE}`,
+          `runs/${run.id}/artifacts?name=${NIGHT.artifact}&per_page=${PAGE}`,
         );
-        const artifact = artifactOf(run, artifacts, ARTIFACT);
+        const artifact = artifactOf(run, artifacts, NIGHT.artifact);
         if (!artifact) throw new Error("it left no record");
         const { jobs } = ask<{ jobs: Job[] }>(`runs/${run.id}/jobs?per_page=${PAGE}`);
-        const origin = { ...ORIGIN, file: RECORD };
+        const { origin } = NIGHT;
         nights.push(readNight(readOwn(api, repository, { artifact, jobs, origin }), now));
       } catch (error) {
         notes.push(`The night of run ${run.id} is not known: ${(error as Error).message}`);

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * Every job of a run can leave an artifact under any name, or replace that of another one. So a file
@@ -10,6 +11,7 @@ import { join } from "node:path";
  * something, and the hash of the archive stands in the log of that job, which no other job can write to.
  */
 export const PAGE = 100;
+const ANSWER = fileURLToPath(new URL("./github-answer.ts", import.meta.url));
 const LARGEST_FILE = 1024 * 1024;
 /** One line of a log, without `m`: then `^` would also fit after what is no end of a line there. */
 const NAMED =
@@ -18,9 +20,12 @@ const NAMED =
 /** Asks GitHub and gives back what it answers, which may be a file. */
 export type Api = (path: string) => Buffer;
 export const askGitHub: Api = (path) => {
-  const { status, stdout } = spawnSync("gh", ["api", path], { maxBuffer: 64 * LARGEST_FILE });
-  if (status !== 0) throw new Error(`GitHub does not answer ${path}`);
-  return stdout;
+  const { status, stdout, stderr, error } = spawnSync(process.execPath, [ANSWER, path], {
+    maxBuffer: 64 * LARGEST_FILE,
+  });
+  if (status === 0) return stdout;
+  const why = error?.message ?? String(stderr).trim().slice(0, 500);
+  throw new Error(`GitHub does not answer ${path}: ${why}`);
 };
 export const askJson = <T>(api: Api, repository: string, path: string): T =>
   JSON.parse(api(`repos/${repository}/actions/${path}`).toString("utf8")) as T;

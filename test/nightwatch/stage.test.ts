@@ -1,6 +1,5 @@
 // @vitest-environment node
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -9,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { lineOf, marksOf } from "../../scripts/nightwatch/budget";
+import { run } from "../../scripts/nightwatch/command";
 import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
 import { sealOf } from "../../scripts/nightwatch/handover";
 import { lineFor } from "../../scripts/nightwatch/open-repair";
@@ -22,7 +22,7 @@ import {
 } from "../../scripts/nightwatch/stages";
 import { makeUp } from "../../scripts/nightwatch/trial/finding";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
-import { fakeGitHub } from "./fake-gh";
+import { answersFor, archiveOf, serveGitHub } from "./fake-github";
 
 const KEY = "sk-ant-made-up-0123456789";
 const STAGE = join(import.meta.dirname, "../../scripts/nightwatch/stage.ts");
@@ -180,26 +180,19 @@ describe("what is asked before the key is there", { timeout: 60_000 }, () => {
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
   /** Every path of GitHub with its answer. */
-  const ask = (stage: string, answers: Record<string, string | Buffer>) => {
-    const bin = join(root, "bin");
-    mkdirSync(bin);
-    for (const [index, text] of Object.values(answers).entries())
-      writeFileSync(join(bin, `answer-${index}`), text);
-    const cases = Object.keys(answers).map(
-      (path, index) => `*${path}*) cat ${bin}/answer-${index};;`,
-    );
-    const script = `#!/bin/sh\ncase "$2" in\n${cases.join("\n")}\n*) exit 1;;\nesac\n`;
-    writeFileSync(join(bin, "gh"), script, { mode: 0o755 });
+  const ask = async (stage: string, answers: Record<string, string | Buffer>) => {
+    const github = await serveGitHub(answers);
     const file = join(root, "github-output");
     writeFileSync(file, "");
-    const { status, stdout } = spawnSync(process.execPath, [STAGE, stage, root], {
-      env: {
-        ...{ PATH: `${bin}:${process.env.PATH}`, HOME: process.env.HOME, GITHUB_OUTPUT: file },
+    const { code: status, stdout } = await run([process.execPath, STAGE, stage, root], {
+      environment: {
+        ...{ PATH: process.env.PATH, HOME: process.env.HOME, GITHUB_OUTPUT: file },
         ...{ GITHUB_REPOSITORY: "a/b", GITHUB_RUN_ID: "9", GITHUB_RUN_NUMBER: "2" },
         ...{ GITHUB_RUN_ATTEMPT: "1", WATCH_SEAL: sealOf(join(root, "watch")) },
+        ...github.environment,
       },
-      encoding: "utf8",
     });
+    github.close();
     return { status, stdout, told: readFileSync(file, "utf8") };
   };
   const findingHere = (): Finding =>
@@ -213,8 +206,10 @@ describe("what is asked before the key is there", { timeout: 60_000 }, () => {
       })),
     );
 
-  it("is whether a repair of this break waits already, which then is enough", () => {
-    const { status, stdout, told } = ask("known", { "pulls?": pulls(marksOf(findingHere())) });
+  it("is whether a repair of this break waits already, which then is enough", async () => {
+    const { status, stdout, told } = await ask("known", {
+      "pulls?": pulls(marksOf(findingHere())),
+    });
     expect(status).toBe(0);
     expect(told).toBe("repaired=yes\n");
     expect(stdout).toContain("::notice::");
@@ -222,43 +217,41 @@ describe("what is asked before the key is there", { timeout: 60_000 }, () => {
     expect(stdout).not.toContain("::warning::");
   });
 
-  it("names what such a repair says nothing about", () => {
+  it("names what such a repair says nothing about", async () => {
     const finding = findingHere();
     const [since, first] = marksOf(finding);
     const [reason] = finding.verdict.reasons;
     finding.verdict.reasons.push({ ...reason!, where: "b-card ::error::x" });
     writeFileSync(join(root, "watch/finding.json"), JSON.stringify(finding));
     const other = marksOf(finding)[2]!;
-    const { stdout, told } = ask("known", { "pulls?": pulls([since!, first!]) });
+    const { stdout, told } = await ask("known", { "pulls?": pulls([since!, first!]) });
     expect(told).toBe("repaired=yes\n");
     const warning = /^::warning::.*$/m.exec(stdout)?.[0];
     expect(warning).toContain("b-card");
     expect(warning).not.toContain(reason!.where);
     expect(stdout).not.toMatch(/^::error/m);
-    rmSync(join(root, "bin"), { recursive: true });
     // One that waits for it as well is enough.
-    const both = ask("known", { "pulls?": pulls([since!, first!], [other]) });
+    const both = await ask("known", { "pulls?": pulls([since!, first!], [other]) });
     expect(both.stdout).not.toContain("::warning::");
     expect(both.stdout).toContain("pull/6");
   });
 
-  it("is no reason to wait when it is another break", () => {
-    expect(ask("known", { "pulls?": pulls(["0123456789abcdef"]) }).told).toBe("repaired=no\n");
+  it("is no reason to wait when it is another break", async () => {
+    expect((await ask("known", { "pulls?": pulls(["0123456789abcdef"]) })).told).toBe(
+      "repaired=no\n",
+    );
   });
 
-  it("is not answered when GitHub is silent", () => {
-    const { status, told } = ask("known", {});
+  it("is not answered when GitHub is silent", async () => {
+    const { status, told } = await ask("known", {});
     expect({ status, told }).toEqual({ status: 1, told: "" });
   });
 
-  it("is whether enough is left, and says so when it is not", () => {
+  it("is whether enough is left, and says so when it is not", async () => {
     const at = new Date().toISOString();
     const line = lineOf({ id: "a", at, dollars: 28, what: "x", marks: ["0123456789abcdef"] });
-    writeFileSync(join(root, "runs.jsonl"), line);
-    execFileSync("zip", ["-q", "costs.zip", "runs.jsonl"], { cwd: root });
-    const archive = readFileSync(join(root, "costs.zip"));
-    const hash = createHash("sha256").update(archive).digest("hex");
-    const run = {
+    const { archive, hash } = archiveOf("runs.jsonl", line);
+    const before = {
       ...{ id: 8, run_number: 1, path: ".github/workflows/night-watch.yaml", head_branch: "main" },
       ...{ status: "completed", created_at: at, repository: { id: 7 }, head_repository: { id: 7 } },
     };
@@ -268,8 +261,8 @@ describe("what is asked before the key is there", { timeout: 60_000 }, () => {
       { name: "Start the proxy that has the key", conclusion: "success" },
       { name: "Hand over the costs", conclusion: "success" },
     ];
-    const { status, stdout } = ask("costs", {
-      "workflows/": JSON.stringify({ workflow_runs: [run] }),
+    const { status, stdout } = await ask("costs", {
+      "workflows/": JSON.stringify({ workflow_runs: [before] }),
       "runs/8/artifacts": JSON.stringify({ artifacts: [{ ...artifact, workflow_run: from }] }),
       "runs/8/jobs": JSON.stringify({
         jobs: [{ id: 4, name: "propose", conclusion: "success", steps }],
@@ -305,29 +298,32 @@ describe("the job that puts the results together", { timeout: 60_000 }, () => {
     for (const part of partsOf(MOST_VERSIONS, SHARES)) leave(part);
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
-  const concludeWith = (seal = sealOf(join(root, "assembled"))) => {
+  const concludeWith = async (seal = sealOf(join(root, "assembled"))) => {
     const file = join(root, "github-output");
     writeFileSync(file, "");
-    fakeGitHub(join(root, "bin"), left);
-    const run = { GITHUB_REPOSITORY: "a/b", GITHUB_RUN_ID: "9", GITHUB_RUN_ATTEMPT: "1" };
-    const PATH = `${join(root, "bin")}:${process.env.PATH}`;
-    const { status } = spawnSync(process.execPath, [STAGE, "conclude", root], {
-      env: { ...run, PATH, HOME: process.env.HOME, ASSEMBLED_SEAL: seal, GITHUB_OUTPUT: file },
-      encoding: "utf8",
+    const github = await serveGitHub(answersFor(left));
+    const job = { GITHUB_REPOSITORY: "a/b", GITHUB_RUN_ID: "9", GITHUB_RUN_ATTEMPT: "1" };
+    const { PATH, HOME } = process.env;
+    const { code: status } = await run([process.execPath, STAGE, "conclude", root], {
+      environment: {
+        ...{ ...job, ...github.environment, PATH, HOME },
+        ...{ ASSEMBLED_SEAL: seal, GITHUB_OUTPUT: file },
+      },
     });
+    github.close();
     return { status, told: readFileSync(file, "utf8") };
   };
 
-  it("says that the repair can be used when every part is fine, and seals that", () => {
-    const { status, told } = concludeWith();
+  it("says that the repair can be used when every part is fine, and seals that", async () => {
+    const { status, told } = await concludeWith();
     expect(status).toBe(0);
     expect(told).toContain("usable=true\n");
     expect(told).toContain(`seal=${sealOf(join(root, "checked"))}\n`);
   });
 
-  it("takes nothing from a part that says more than its result", () => {
+  it("takes nothing from a part that says more than its result", async () => {
     leave("looks-1", { patch: "other", flags: [] });
-    expect(concludeWith().told).toContain("usable=false\n");
+    expect((await concludeWith()).told).toContain("usable=false\n");
     const { patch, flags } = load<Checked>(join(root, "checked"), "checked");
     expect({ patch, flags }).toEqual({ patch: "a patch", flags: ASSEMBLED.flags });
   });
@@ -338,15 +334,15 @@ describe("the job that puts the results together", { timeout: 60_000 }, () => {
     ["says that it is another one", () => leave("looks-1", { part: "checks" })],
     ["is not understood", () => leave("looks-1", { result: "good" })],
     ["found something", () => leave("looks-1", { objections: [{ text: "no rooms" }] })],
-  ])("turns the repair down when a part %s", (_, change) => {
+  ])("turns the repair down when a part %s", async (_, change) => {
     change();
-    expect(concludeWith().told).toContain("usable=false\n");
+    expect((await concludeWith()).told).toContain("usable=false\n");
   });
 
-  it("takes no patch but the one that was named to GitHub", () => {
+  it("takes no patch but the one that was named to GitHub", async () => {
     const seal = sealOf(join(root, "assembled"));
     save(join(root, "assembled"), "assembled", { ...ASSEMBLED, flags: [] });
-    const { status, told } = concludeWith(seal);
+    const { status, told } = await concludeWith(seal);
     expect(status).toBe(1);
     expect(told).toBe("");
   });

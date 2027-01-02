@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
 import { mayRepair } from "../../scripts/nightwatch/evidence";
 import { readFinding } from "../../scripts/nightwatch/finding";
 import { nextFor } from "../../scripts/nightwatch/trial/api";
@@ -158,12 +159,17 @@ describe("what the trial plays", () => {
 });
 
 describe("the outcome of the trial", () => {
+  const resultOf = (part: string, more: object): string =>
+    JSON.stringify({ part, sha256: "a".repeat(64), objections: [], ...more });
   const GOOD: Trial = {
     needs: { propose: { result: "success" }, publish: { result: "success" } },
     limits: "refused: become root\noutside: all tried\nrefused: go on after the end\n",
     api: "| refused: become root\n| inside: all tried\n",
     pullRequest: JSON.stringify({ draft: true, base: "main", body: "" }),
     branches: "fix/night-watch-0123456789\nfix/night-watch-0123456789-pictures\n",
+    parts: Object.fromEntries(
+      partsOf(MOST_VERSIONS, SHARES).map((part) => [part, resultOf(part, { result: "fine" })]),
+    ),
   };
 
   it("is good when every job ran, nothing was possible and a draft would be open", () => {
@@ -184,6 +190,29 @@ describe("the outcome of the trial", () => {
     ["it was no draft", { pullRequest: '{"base":"main"}' }, "no draft"],
     ["it is no JSON", { pullRequest: "{" }, "no draft"],
     ["something else was pushed", { branches: `main\n${GOOD.branches}` }, "pushed"],
+    [
+      "a part did not come out as fine",
+      {
+        parts: {
+          ...GOOD.parts,
+          "looks-1": resultOf("looks-1", {
+            result: "unclear",
+            objections: [{ text: "It did not start" }, { text: "Nor did that" }],
+          }),
+        },
+      },
+      "looks-1 came out as unclear: It did not start",
+    ],
+    [
+      "a part is not understood",
+      { parts: { ...GOOD.parts, checks: "{" } },
+      "checks left no result that is understood",
+    ],
+    [
+      "a part left nothing",
+      { parts: { ...GOOD.parts, "tests-3-4": undefined } },
+      "tests-3-4 left no result",
+    ],
     ["the pictures were not pushed", { branches: "fix/night-watch-0123456789" }, "pushed"],
   ])("is bad when %s", (_, change, expected) => {
     expect(problemsOf({ ...GOOD, ...change })).toEqual([expect.stringContaining(expected)]);

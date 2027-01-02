@@ -19,13 +19,11 @@ import { BudgetReached, readRecord, SAME_BREAK_MS } from "./budget.ts";
  * others: so the archive has to be the one whose hash the job with the proxy wrote into its own log.
  * Whatever is missing or not understood means that nothing is left to spend.
  */
-export const COSTS = { artifact: "night-watch-costs", file: "runs.jsonl" };
 const JOB = "propose";
-const ORIGIN = {
-  job: JOB,
-  step: "Hand over the costs",
-  word: "night-watch-costs",
-  file: COSTS.file,
+const FILE = "runs.jsonl";
+export const COSTS = {
+  ...{ artifact: "night-watch-costs", file: FILE },
+  origin: { job: JOB, step: "Hand over the costs", word: "night-watch-costs", file: FILE },
 };
 /** Nothing can be spent before this step: the proxy is the only one that has the key. */
 const PROXY_STEP = "Start the proxy that has the key";
@@ -119,7 +117,11 @@ function readLast(options: CostOptions): string {
       if (isAll && !spending.length) continue;
       throw new Error(`Run ${run.id} may have spent something and left no record`);
     }
-    const text = readOwn(api, repository, { artifact: record, jobs: spending, origin: ORIGIN });
+    const text = readOwn(api, repository, {
+      artifact: record,
+      jobs: spending,
+      origin: COSTS.origin,
+    });
     if (last === undefined) last = text;
     else if (last.startsWith(text)) return last;
     else throw new Error(`The last record does not go on from that of run ${run.id}`);

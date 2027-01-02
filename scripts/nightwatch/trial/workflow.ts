@@ -38,6 +38,9 @@ function partOf(source: string, pattern: RegExp): string {
 const upload = (source: string): string => partOf(source, /uses: (actions\/upload-artifact@.*)/);
 const download = (source: string): string =>
   partOf(source, /uses: (actions\/download-artifact@.*)/);
+/** How a night hands over its record, which is read from the log again at the end of the trial. */
+const recordIn = (source: string): string =>
+  partOf(source, /^( {6}- name: Hand over the record\n[^]*?)(?= {6}- name: Show the night\n)/m);
 /** Checkout, Node and packages, as the real jobs have them. */
 const setupIn = (source: string): string =>
   partOf(source, /^ {2}conclude:\n[^]*?^ {4}steps:\n([^]*? {6}- run: npm ci .*\n)/m);
@@ -66,7 +69,7 @@ ${setupIn(source)}      - id: watch
             \${{ env.FOLDER }}/watch/pictures/**/*.png
           if-no-files-found: error
           retention-days: 7
-
+${recordIn(source)}
 `;
 
 const BEFORE_CLAUDE = `      # Before Claude works, its user tries what it must not be able to do outside of the sandbox.
@@ -136,6 +139,8 @@ const afterPublish = (source: string): string => `      - name: Look at what was
     timeout-minutes: 10
     permissions:
       contents: read
+      # To read the records of this trial from the logs, as the next night would.
+      actions: read
     steps:
 ${setupIn(source)}      - uses: ${download(source)}
         with:
@@ -143,6 +148,7 @@ ${setupIn(source)}      - uses: ${download(source)}
       - run: node ${PROGRAMS}/outcome.ts "$FOLDER/found"
         env:
           NEEDS: \${{ toJSON(needs) }}
+          GH_TOKEN: \${{ github.token }}
 `;
 
 /** Changes one thing. It has to be there as often as expected: otherwise the real one has changed. */

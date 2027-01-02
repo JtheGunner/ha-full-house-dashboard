@@ -6,7 +6,8 @@ import { run } from "../command.ts";
 import { readFinding } from "../finding.ts";
 import { sealOf } from "../handover.ts";
 import type { Finding } from "../stages.ts";
-import type { Build, Difference } from "../types.ts";
+import { writeRecord } from "../report.ts";
+import type { Build, Difference, NightRecord } from "../types.ts";
 import { gitIn, supportedVersions } from "../worktrees.ts";
 
 /**
@@ -48,10 +49,22 @@ export function makeUp(folder: string, good: string, bad: string): { seal: strin
   return { seal: sealOf(folder) };
 }
 
+/** The record of a night that found it. */
+export const madeUpNight = (before: string, after: string, now = new Date()): NightRecord => ({
+  ...{
+    date: now.toISOString().slice(0, 10),
+    started: now.toISOString(),
+    builds: { before, after },
+  },
+  ...{ counts: true, isAlarm: true, result: "broken", explanation: "Made up: a trial." },
+  ...{ steps: [], reasons: [], doubts: [], pictures: [], seconds: 0, dollars: 0 },
+});
+
 if (import.meta.main) {
   const [pinned] = await supportedVersions(gitIn(run, REPOSITORY), "HEAD");
   const last = requireLastNightly(await listBuilds(new Date(Date.now() - WEEK_MS)));
   const { seal } = makeUp(join(resolve(process.argv[2]!), "watch"), pinned!, last);
+  writeRecord(resolve(process.argv[2]!), madeUpNight(pinned!, last));
   const { GITHUB_OUTPUT: output } = process.env;
   if (output) appendFileSync(output, `broken=true\nseal=${seal}\n`);
   console.log(`Made up a break between ${pinned} and ${last}`);
