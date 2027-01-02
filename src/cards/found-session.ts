@@ -230,7 +230,7 @@ export class FoundSession {
     for (const [other, failure] of this.errors)
       if (other === key || (failure.setting === setting && isWithin(failure.open, made.sets)))
         this.errors.delete(other);
-    const moving = move && this.inTurn(move.deviceId, () => this.move(hass, made, move));
+    const moving = move && this.inTurn(move.deviceId, () => this.moveOrDrop(hass, made, move));
     this.changed();
     if (this.isFile && !moving) {
       this.replaceEarlier(made);
@@ -249,7 +249,7 @@ export class FoundSession {
       if (error instanceof SaveError && error.reason === "yaml") {
         this.waitForFile(error, made);
       } else {
-        if (!made.isUncertain && !made.isSaved) this.drop(made);
+        this.dropFailed(made);
         const message = error instanceof Error ? error.message : String(error);
         const later = this.made.filter(
           ({ at, setting: other }) => at > made.at && other === setting,
@@ -271,6 +271,20 @@ export class FoundSession {
     } finally {
       if (this.running.get(deviceId) === ended) this.running.delete(deviceId);
     }
+  }
+
+  /** A failed answer is dropped before the next one begins, which asks what applied before it. */
+  private async moveOrDrop(hass: HomeAssistant, made: Made, move: Move): Promise<void> {
+    try {
+      await this.move(hass, made, move);
+    } catch (error) {
+      if (!(error instanceof SaveError && error.reason === "yaml")) this.dropFailed(made);
+      throw error;
+    }
+  }
+
+  private dropFailed(made: Made): void {
+    if (!made.isUncertain && !made.isSaved) this.drop(made);
   }
 
   /** The settings say it although it was not applied, or nobody knows whether it was. */

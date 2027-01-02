@@ -61,6 +61,9 @@ async function open(
     saved: { type, ...settings } as FullHouseConfig,
     sent: [] as Call[],
     failure: {} as Record<string, unknown>,
+    /** Fails any call, also one that only asks; with `isDone` only its answer is lost. */
+    onCall: undefined as
+      ((call: Call) => { error: unknown; isDone: boolean } | undefined) | undefined,
     /** The area that Home Assistant has, also before the page knows. */
     area: undefined as string | null | undefined,
     /** Fails a single update; with `isDone` only its answer is lost. */
@@ -75,6 +78,13 @@ async function open(
   };
   const callWS = (async (call: Call) => {
     await Promise.resolve();
+    const broken = server.onCall?.(call);
+    if (broken && !broken.isDone) throw broken.error;
+    const answer = await carryOut(call);
+    if (broken) throw broken.error;
+    return answer;
+  }) as HomeAssistant["callWS"];
+  const carryOut = async (call: Call): Promise<unknown> => {
     if (call.type === "config/device_registry/list")
       return [
         { id: "stairs", area_id: "hall" },
@@ -94,7 +104,7 @@ async function open(
       if (broken) throw broken.error;
     }
     return null;
-  }) as HomeAssistant["callWS"];
+  };
   const fixture = fixtureHass(areas, entities);
   server.area = fixture.devices.lost?.area_id;
   const hass = { ...fixture, user: { is_admin: isAdmin }, callWS };
@@ -727,6 +737,83 @@ describe("a sensor whose past leaves several rooms open", () => {
       if (refused.length === 1 && labels[0] === "Hall") expect(text()).toContain("Bath");
       element.remove();
     }
+  });
+
+  it.each([
+    ["another room", ["Bath"], ["Hall", "Study"], ["hall"], "study"],
+    ["no room", ["Bath"], ["Hall", "No room"], ["hall"], false],
+    ["two that are refused", [], ["Hall", "Study"], ["hall", "study"], undefined],
+    ["three of which the last is taken", [], ["Hall", "Study", "Bath"], ["hall", "study"], "bath"],
+  ] as const)(
+    "does not take a refused answer for the earlier one: %s",
+    async (_, before, labels, refused, answer) => {
+      const { element, server, press } = await openHome();
+      for (const label of before) await press(label);
+      server.onUpdate = refusing(...refused);
+      await quick(element, ...labels);
+      expect(server.saved.assumed_rooms).toEqual(
+        answer === undefined ? undefined : { lost: answer },
+      );
+      expect(server.area ?? null).toBe(answer || null);
+    },
+  );
+
+  /** Every pair of quick answers, with each step failing once in each way. */
+  it.each(
+    ["Bath", "Hall", "No room"].flatMap((one) =>
+      ["Bath", "Hall", "No room"].map((two) => [one, two]),
+    ),
+  )(
+    "never loses track of the room, whichever step fails: %s, then %s",
+    async (...labels) => {
+      const REFUSED = { code: "unknown_error", message: "No" };
+      const ways = [
+        { error: REFUSED, isDone: false },
+        { error: LOST, isDone: false },
+        { error: LOST, isDone: true },
+      ];
+      for (const isPlaced of [false, true])
+        for (const way of ways)
+          for (let failing = 1, count = failing; count >= failing; failing++) {
+            store.relations = [UNCLEAR];
+            window.history.replaceState(null, "", `/home-${Math.random()}/topic-found`);
+            const { element, server, press } = await openHome();
+            if (isPlaced) await press("Study");
+            count = 0;
+            server.onCall = () => (++count === failing ? way : undefined);
+            await quick(element, ...labels);
+            const seen = JSON.stringify({
+              isPlaced,
+              way,
+              failing,
+              area: server.area,
+              saved: server.saved,
+            });
+            const answer = server.saved.assumed_rooms?.lost;
+            // Another area than the remembered one would look like one that somebody else has set.
+            expect([undefined, null, answer], seen).toContain(server.area);
+            server.onCall = undefined;
+            await press("No room");
+            expect(server.area ?? null, seen).toBeNull();
+            expect(server.saved.assumed_rooms, seen).toEqual({ lost: false });
+            element.remove();
+          }
+    },
+    20_000,
+  );
+
+  it("does not take an answer that was not saved for the earlier one", async () => {
+    const { element, server, press } = await openHome();
+    await press("Bath");
+    server.failure["lovelace/config/save"] = { code: "unauthorized", message: "No" };
+    server.onUpdate = ({ area_id }) => {
+      // Back in the first room, so the next answer can be saved.
+      if (area_id === "bath") server.failure = {};
+      return undefined;
+    };
+    await quick(element, "Hall", "Study");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "study" });
+    expect(server.area).toBe("study");
   });
 
   it("is back in its room when no room cannot be remembered", async () => {
