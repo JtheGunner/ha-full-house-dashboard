@@ -1,0 +1,288 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { commitIn, withWorktrees, type CheckOptions } from "./check.ts";
+import { run as runCommand } from "./command.ts";
+import { parsePart } from "./conclude.ts";
+import { jobsWith, unconfined, type RunJob } from "./confined-run.ts";
+import type { ChangedFile } from "./guard.ts";
+import {
+  isTakenFromBefore,
+  lostTests,
+  runUnitTests,
+  TestsFailed,
+  type UnitTestRun,
+} from "./original-tests.ts";
+import {
+  filesOf,
+  filterFor,
+  judgeBrowserTests,
+  listBrowserTests,
+  runBrowserTests,
+  shareOf,
+  withMissing,
+  type RunTests,
+} from "./playwright-tests.ts";
+import { confine } from "./sandbox.ts";
+import {
+  lastLines,
+  OWN_CHECKS,
+  type Assembled,
+  type Finding,
+  type Objection,
+  type PartResult,
+} from "./stages.ts";
+import type { Build, Subject, Verdict } from "./types.ts";
+import { changesSince, type Git, type Worktree, type worktreesOf } from "./worktrees.ts";
+
+/** Environments of builds that have been started once, see `warmUp`. */
+const started = new Set<string>();
+const CHECK_SECONDS = 20 * 60;
+/** How often a comparison is repeated that failed for another reason than the repair. */
+const COMPARISONS = 3;
+
+/** Puts the tests as they were before over a repair. */
+async function restoreTests(git: Git, base: string, changes: ChangedFile[]): Promise<void> {
+  for (const change of changes) {
+    if (!isTakenFromBefore(change)) continue;
+    if (change.before === undefined) await git("rm", "--quiet", "--force", "--", change.path);
+    else await git("checkout", "--quiet", base, "--", change.path);
+  }
+}
+
+/** Compares until the result is clear, which a download or a busy computer can prevent. */
+async function settle(compareOnce: (round: number) => Promise<Verdict>): Promise<Verdict> {
+  let last = await compareOnce(1);
+  for (let round = 2; last.result === "unclear" && round <= COMPARISONS; round += 1)
+    last = await compareOnce(round);
+  return last;
+}
+
+const describe = (build: Build, { explanation, reasons }: Verdict): string =>
+  [
+    `With Home Assistant ${build.id}: ${explanation}`,
+    ...reasons.map((one) => `${one.where}: ${one.before} -> ${one.after}`),
+  ].join("\n  ");
+
+/** What a part has at hand: the sources before and after, and ways to run them. */
+interface Bench {
+  options: CheckOptions;
+  assembled: Assembled;
+  /** With the tests of the repair. */
+  repaired: () => Promise<Worktree>;
+  /** What decides: the sources of the repair with the tests as they were before. */
+  deciding: () => Promise<Worktree>;
+  original: () => Promise<Worktree>;
+  /** Runs what Claude wrote, each time in a new copy. */
+  inSandbox: RunJob;
+  /** Runs what was there before. */
+  trusted: RunJob;
+  output: string;
+}
+
+async function benchFor(
+  assembled: Assembled,
+  options: CheckOptions,
+  worktrees: ReturnType<typeof worktreesOf>,
+): Promise<Bench> {
+  const { run = runCommand, confine: confineWith = confine } = options;
+  const { base, patch, tree } = assembled;
+  const output = resolve(options.folder, "output");
+  mkdirSync(output, { recursive: true });
+  const final = await worktrees.add("final", base, false);
+  const file = join(output, "assembled.patch");
+  writeFileSync(file, patch);
+  await final.git("apply", "--index", "--binary", file);
+  if ((await final.git("write-tree")).trim() !== tree)
+    throw new Error("The patch does not make the files that were assembled");
+  const changes = await changesSince(final.git, base);
+  const sha = await commitIn(final.git);
+  const once = (make: () => Promise<Worktree>): (() => Promise<Worktree>) => {
+    let made: Promise<Worktree> | undefined;
+    return () => (made ??= make());
+  };
+  return {
+    ...{ options, assembled, output },
+    repaired: once(() => worktrees.add("check", sha)),
+    original: once(() => worktrees.add("original", base)),
+    deciding: once(async () => {
+      const deciding = await worktrees.add("deciding", sha);
+      await restoreTests(deciding.git, base, changes);
+      return deciding;
+    }),
+    inSandbox: jobsWith(confineWith, run),
+    trusted: jobsWith(unconfined, run),
+  };
+}
+
+type Found = Omit<PartResult, "part" | "sha256">;
+
+/** Format, lint, types and unit tests: nothing for which Home Assistant is needed. */
+async function runChecks(bench: Bench): Promise<Found> {
+  const { options, inSandbox, trusted } = bench;
+  const { path: source } = await bench.repaired();
+  for (const command of options.checks ?? OWN_CHECKS) {
+    const job = { source, command: () => command, seconds: CHECK_SECONDS };
+    const first = await inSandbox(job, (finished) => finished);
+    if (first.code === 0) continue;
+    // Tests with a time limit fail on a busy computer. Only what fails twice costs another attempt.
+    const { code, stdout, stderr, isTimedOut } = await inSandbox(job, (finished) => finished);
+    const name = `\`${command.join(" ")}\``;
+    if (isTimedOut) return { objections: [{ text: `${name} took too long` }] };
+    if (code !== 0)
+      return { objections: [{ text: `${name} fails:\n${lastLines(`${stdout}\n${stderr}`)}` }] };
+  }
+  if (!(options.hasUnitTests ?? true)) return { objections: [] };
+
+  const { unitTests = runUnitTests } = options;
+  /** A test that passes in one of two runs works. */
+  const unitsOf = async (folder: string, runJob: RunJob): Promise<UnitTestRun> => {
+    const first = await unitTests(folder, runJob).catch((error: unknown) => {
+      if (error instanceof TestsFailed) return undefined;
+      throw error;
+    });
+    if (first && [...first.values()].every((status) => status !== "failed")) return first;
+    const second = await unitTests(folder, runJob);
+    const passed = [...(first ?? [])].filter(([, status]) => status === "passed");
+    return new Map([...second, ...passed]);
+  };
+  const before = await unitsOf((await bench.original()).path, trusted);
+  let lost: string[];
+  try {
+    lost = lostTests(before, await unitsOf((await bench.deciding()).path, inSandbox));
+  } catch (error) {
+    if (!(error instanceof TestsFailed)) throw error;
+    return { objections: [{ text: `With the tests as they were before: ${error.message}` }] };
+  }
+  // The tests of the repair pass, so they pass only because they were changed.
+  const text = `These tests pass only when they are changed:\n  ${lost.join("\n  ")}`;
+  return { objections: lost.length ? [{ text, isForPerson: true }] : [] };
+}
+
+/**
+ * Starts each build once with the files as they were before, outside the sandbox: Home Assistant then
+ * loads packages that it lacks, which it cannot do later. Whether a test passes does not matter.
+ */
+async function warmUp(bench: Bench, builds: Build[]): Promise<void> {
+  const { options, output, trusted } = bench;
+  if (options.browserTests === false) return;
+  const { runner: browser = { list: listBrowserTests, run: runBrowserTests } } = options;
+  const { path } = await bench.original();
+  for (const build of builds) {
+    if (started.has(build.environment)) continue;
+    const [first] = await browser.list(path, options.browserTests ?? [], trusted);
+    await browser.run(path, build, {
+      filter: first ? filterFor([first]) : [],
+      output: join(output, `${build.id}-first-start`),
+      runJob: trusted,
+    });
+    started.add(build.environment);
+  }
+}
+
+interface Pair {
+  build: Build;
+  /** What it is compared with: the same build, or for the new one the last that works. */
+  reference: Build;
+}
+
+async function compareLooks(bench: Bench, { build, reference }: Pair): Promise<Found> {
+  const { options, output } = bench;
+  const { subject, repository } = options;
+  const bundle = relative(resolve(repository), resolve(subject.bundle));
+  const shown: Subject = { ...subject, bundle: join((await bench.deciding()).path, bundle) };
+  const verdict = await settle(async (round) => {
+    const folder = join(output, `${build.id}-${round}`);
+    return options.judge(await options.compare(subject, reference, build, folder, shown));
+  });
+  const { result } = verdict;
+  return { result, objections: result === "fine" ? [] : [{ text: describe(build, verdict) }] };
+}
+
+async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Found> {
+  const { options, assembled, inSandbox, output } = bench;
+  const { build, reference } = pair;
+  const { runner: browser = { list: listBrowserTests, run: runBrowserTests }, shares = 1 } =
+    options;
+  const only = options.browserTests || [];
+  const [original, deciding] = [await bench.original(), await bench.deciding()];
+  const all = await browser.list(original.path, only, bench.trusted);
+  const own = shareOf(all, share, shares);
+  // So few files that there is nothing left for this one.
+  if (!own.length && all.length) return { result: "fine", objections: [], tests: 0 };
+  const filter = shares > 1 ? [...only, ...filesOf(own)] : only;
+  let runs = 0;
+  const testsIn =
+    ({ path }: Worktree, one: Build): RunTests =>
+    async (tests) => {
+      const where = join(output, `${build.id}-tests-${share}-${(runs += 1)}`);
+      const how = { filter: tests ? filterFor(tests) : filter, output: where, runJob: inSandbox };
+      return withMissing(await browser.run(path, one, how), tests ?? own);
+    };
+  const builds = { before: reference, after: build, subject: options.subject.name };
+  const verdict = await settle(() =>
+    judgeBrowserTests(builds, testsIn(original, reference), testsIn(deciding, build)),
+  );
+  const { result, reasons } = verdict;
+  const { ownTests } = assembled;
+  const objections: Objection[] = [];
+  if (result !== "fine") {
+    // Only tests that the repair changed: whether they may change is for a person to say.
+    const isForPerson =
+      result === "broken" &&
+      ownTests.length > 0 &&
+      reasons.every(
+        ({ kind, where }) =>
+          kind === "test" && ownTests.some((path) => path.endsWith(where.split(" › ")[0] ?? "")),
+      );
+    objections.push({ text: describe(build, verdict), isForPerson });
+  } else if (share === 1 && ownTests.length) {
+    // New tests of the repair have to pass, too.
+    const { path } = await bench.repaired();
+    const where = join(output, `${build.id}-new-tests`);
+    const how = { filter: ownTests, output: where, runJob: inSandbox };
+    const found = await browser.run(path, build, how);
+    const titles = found.failures.map(({ title, message }) => `${title}: ${message}`);
+    if (!found.hasStarted || titles.length)
+      objections.push({
+        text: `New browser tests fail with ${build.id}:\n  ${titles.join("\n  ") || found.problem}`,
+      });
+  }
+  const { failsWithBoth = [] } = verdict.comparison;
+  return {
+    ...{ result, objections, tests: Math.max(own.length - failsWithBoth.length, 0) },
+    ...(failsWithBoth.length && { failsWithBoth }),
+  };
+}
+
+/** One part of the checks, see `partsOf`. It runs the repair, and with it Home Assistant. */
+export const checkPart = (
+  { verdict }: Finding,
+  assembled: Assembled,
+  name: string,
+  options: CheckOptions,
+): Promise<PartResult> =>
+  withWorktrees(options, async (worktrees) => {
+    const part = parsePart(name);
+    const answer = (found: Found): PartResult => ({
+      part: name,
+      sha256: assembled.sha256,
+      ...found,
+    });
+    if (part.kind !== "checks" && part.version > assembled.versions.length)
+      // Two of the versions are the same one.
+      return answer({ objections: [] });
+    const bench = await benchFor(assembled, options, worktrees);
+    if (part.kind === "checks") return answer(await runChecks(bench));
+
+    const { before: good, after: bad } = verdict.comparison;
+    const id = assembled.versions[part.version - 1]!;
+    const build = [bad, good].find((one) => one.id === id) ?? (await options.install(id));
+    const pair = { build, reference: id === bad.id ? good : build };
+    // Before anything of the repair runs, for this happens without the sandbox.
+    await warmUp(bench, [...new Set([pair.reference, build])]);
+    return answer(
+      part.kind === "looks"
+        ? await compareLooks(bench, pair)
+        : await compareTests(bench, pair, part.share),
+    );
+  });

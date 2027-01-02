@@ -1,0 +1,96 @@
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+/**
+ * Every job of a run can leave an artifact under any name, or replace that of another one. So a file
+ * counts only when the job that should have made it says so: GitHub knows which step of it has uploaded
+ * something, and the hash of the archive stands in the log of that job, which no other job can write to.
+ */
+export const PAGE = 100;
+const LARGEST_FILE = 1024 * 1024;
+/** One line of a log, without `m`: then `^` would also fit after what is no end of a line there. */
+const NAMED =
+  /^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z (night-watch-[a-z]+) ([0-9a-f]{64})\r?$/;
+
+/** Asks GitHub and gives back what it answers, which may be a file. */
+export type Api = (path: string) => Buffer;
+export const askGitHub: Api = (path) => {
+  const { status, stdout } = spawnSync("gh", ["api", path], { maxBuffer: 64 * LARGEST_FILE });
+  if (status !== 0) throw new Error(`GitHub does not answer ${path}`);
+  return stdout;
+};
+export const askJson = <T>(api: Api, repository: string, path: string): T =>
+  JSON.parse(api(`repos/${repository}/actions/${path}`).toString("utf8")) as T;
+
+export interface Artifact {
+  id: number;
+  name: string;
+  expired: boolean;
+  digest?: string;
+  workflow_run: {
+    id: number;
+    repository_id: number;
+    head_repository_id: number;
+    head_branch: string;
+  } | null;
+}
+export interface Job {
+  id: number;
+  name: string;
+  conclusion: string | null;
+  steps?: { name: string; conclusion: string | null }[];
+}
+
+/** Who has to have left a file, and how. */
+export interface Origin {
+  job: string;
+  /** The step that uploads it. */
+  step: string;
+  /** What stands before the hash in the log. */
+  word: string;
+  file: string;
+}
+
+/** Only the one file, whatever else is in the archive or wherever it would go. */
+function fileIn(archive: Buffer, name: string): string {
+  const folder = mkdtempSync(join(tmpdir(), "night-watch-artifact-"));
+  try {
+    const file = join(folder, "artifact.zip");
+    writeFileSync(file, archive);
+    const { status, stdout } = spawnSync("unzip", ["-p", file, name], {
+      encoding: "utf8",
+      maxBuffer: LARGEST_FILE,
+    });
+    if (status !== 0) throw new Error(`${name} is not in its archive`);
+    return stdout;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/** The file in an artifact. Throws unless exactly the one job that should have made it did. */
+export function readOwn(
+  api: Api,
+  repository: string,
+  { artifact, jobs, origin }: { artifact: Artifact; jobs: Job[]; origin: Origin },
+): string {
+  const { job: name, step, word, file } = origin;
+  const [job, ...more] = jobs.filter((one) => one.name === name);
+  const uploads = job?.steps?.filter((one) => one.name === step) ?? [];
+  if (!job || more.length || uploads.length !== 1 || uploads[0]!.conclusion !== "success")
+    throw new Error(`${artifact.name} is not from the job ${name}`);
+  const log = api(`repos/${repository}/actions/jobs/${job.id}/logs`).toString("utf8");
+  const named = log.split("\n").flatMap((line) => {
+    const [, said, hash] = NAMED.exec(line) ?? [];
+    return said === word && hash ? [hash] : [];
+  });
+  const [own, ...others] = new Set(named);
+  const archive = api(`repos/${repository}/actions/artifacts/${artifact.id}/zip`);
+  const hash = createHash("sha256").update(archive).digest("hex");
+  if (others.length || own !== hash || artifact.digest !== `sha256:${hash}`)
+    throw new Error(`${artifact.name} is not what the job ${name} left`);
+  return fileIn(archive, file);
+}

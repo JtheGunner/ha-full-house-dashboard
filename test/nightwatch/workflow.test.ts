@@ -1,0 +1,221 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
+
+const text = readFileSync(
+  join(import.meta.dirname, "../../.github/workflows/night-watch.yaml"),
+  "utf8",
+)
+  // What it says about itself does not count.
+  .replace(/^ *#.*\n/gm, "");
+const JOBS = ["watch", "propose", "assemble", "test", "conclude", "publish"];
+const [head = "", body = ""] = text.split("\njobs:\n");
+const parts = body.split(/^ {2}([a-z]+):\n/m).slice(1);
+const jobs = Object.fromEntries(
+  parts.flatMap((name, index) => (index % 2 ? [] : [[name, parts[index + 1]!]])),
+);
+
+describe("the jobs of the night watch on GitHub", () => {
+  it("are one for each stage, started by hand, without rights of their own", () => {
+    expect(Object.keys(jobs)).toEqual(JOBS);
+    expect(/\non:\n((?: .*\n)+)/.exec(head)?.[1]).toMatch(/^ {2}workflow_dispatch:\n( {4}.*\n)+$/);
+    expect(head).toContain("\npermissions: {}\n");
+  });
+
+  it("use the actions of others by commit only", () => {
+    const used = [...text.matchAll(/uses: (\S+)/g)].map(([, action]) => action);
+    expect(used.length).toBeGreaterThan(0);
+    for (const action of used) expect(action).toMatch(/@[0-9a-f]{40}$/);
+  });
+
+  it("give the key to one, and the right to write to another", () => {
+    const withText = (wanted: RegExp): string[] =>
+      Object.keys(jobs).filter((name) => wanted.test(jobs[name]!));
+    expect(withText(/secrets\./)).toEqual(["propose"]);
+    expect(withText(/environment: night-watch$/m)).toEqual(["propose"]);
+    expect(withText(/: write$/m)).toEqual(["publish"]);
+    expect(withText(/persist-credentials: true/)).toEqual([]);
+  });
+
+  const jobsWith = (wanted: RegExp): string[] =>
+    Object.keys(jobs).filter((name) => wanted.test(jobs[name]!));
+
+  it("install and start Home Assistant only where there is neither a key nor a patch to make", () => {
+    expect(jobsWith(/setup-uv|stage\.ts install|playwright install/)).toEqual(["watch", "test"]);
+    expect(jobsWith(/stage\.ts (watch|part)/)).toEqual(["watch", "test"]);
+    expect(jobsWith(/stage\.ts (propose|sources|costs)/)).toEqual(["propose"]);
+  });
+
+  it("make and name the patch where no code of others runs", () => {
+    expect(jobsWith(/stage\.ts assemble/)).toEqual(["assemble"]);
+    expect(jobsWith(/stage\.ts conclude/)).toEqual(["conclude"]);
+    expect(jobs.publish).toContain("CHECKED_SHA256: ${{ needs.assemble.outputs.sha256 }}");
+    // A job that runs code of others can leave a result, and nothing else.
+    expect(jobs.test).not.toContain("outputs:");
+    expect(jobs.test!.match(/upload-artifact/g)).toHaveLength(1);
+    expect(jobs.test).toContain("name: result-${{ matrix.part }}");
+    expect(jobs.publish).not.toMatch(/needs\.test|name: result|npm (run|test)|npx/);
+  });
+
+  it("read nothing that an earlier job did not name to GitHub itself", () => {
+    const seals = {
+      watch: "watch",
+      propose: "proposal",
+      assemble: "assembled",
+      conclude: "checked",
+    };
+    for (const [from, name] of Object.entries(seals)) {
+      const variable = `${name.toUpperCase()}_SEAL: \${{ needs.${from}.outputs.seal }}`;
+      for (const job of JOBS.filter((one) => one !== from))
+        if (jobs[job]!.includes(`name: ${name}\n`)) expect(jobs[job], job).toContain(variable);
+      expect(jobs[from]).toMatch(/seal: \$\{\{ steps\.[a-z]+\.outputs\.seal \}\}/);
+    }
+  });
+
+  it("run every part of the checks at the same time, and a missing one counts", () => {
+    const [, list] = /part:\n((?: {10,}- .*\n)+)/.exec(jobs.test!) ?? [];
+    const named = list!.trim().split(/\s*- /).filter(Boolean);
+    expect(named.map((name) => name.trim())).toEqual(partsOf(MOST_VERSIONS, SHARES));
+    expect(jobs.test).toContain("fail-fast: false");
+    expect(jobs.conclude).toMatch(/!cancelled\(\) && needs\.assemble\.outputs\.usable == 'true'/);
+  });
+
+  it("run nothing of a repair where there is a token", () => {
+    const step = jobs.test!.split(/^ {6}- /m).find((one) => one.includes("stage.ts part"));
+    expect(step).toBeDefined();
+    expect(step).not.toMatch(/token|secrets/i);
+  });
+
+  it("use programs of a certain version alone, and no cache that another run filled", () => {
+    const stepsWith = (action: string): string[] =>
+      text.split(/^ {6}- /m).filter((step) => step.includes(`uses: ${action}@`));
+    for (const step of stepsWith("actions/setup-node")) {
+      expect(step).toMatch(/node-version: \d+\.\d+\.\d+\n/);
+      expect(step).toContain("package-manager-cache: false");
+    }
+    expect(stepsWith("astral-sh/setup-uv")).toHaveLength(2);
+    for (const step of stepsWith("astral-sh/setup-uv")) {
+      expect(step).toMatch(/version: "\d+\.\d+\.\d+"\n/);
+      expect(step).toMatch(/checksum: "[0-9a-f]{64}"\n/);
+      expect(step).toContain("enable-cache: false");
+    }
+    expect(text).not.toMatch(/npm install|lts\/\*|@latest/);
+    expect(text).toContain("npm ci --ignore-scripts --prefix scripts/nightwatch/claude-code");
+  });
+
+  it.each([
+    ["propose", "costs", "night-watch-costs", "night-watch-costs"],
+    ["test", "result", "result-${{ matrix.part }}", "night-watch-result"],
+  ])("say in the log of %s what they left as the %s", (job, id, name, word) => {
+    const steps = jobs[job]!.split(/^ {6}- /m);
+    const at = steps.findIndex((step) => step.startsWith(`name: Hand over the ${id}\n`));
+    expect(steps[at]).toContain(`name: ${name}\n`);
+    expect(steps[at + 1]).toContain(`echo "${word} $DIGEST"`);
+    expect(steps[at + 1]).toContain(`DIGEST: \${{ steps.${id}.outputs.artifact-digest }}`);
+  });
+
+  it("read the results by way of GitHub, which knows the job that made each", () => {
+    expect(jobs.conclude).toContain("actions: read");
+    expect(jobs.conclude).not.toMatch(/name: result|path: .*results/);
+  });
+
+  it("put no value of GitHub into a command, where it would be run", () => {
+    const commands = text.match(/^ +(- )?run: (\|\n( {10}.*\n)+|.*\n)/gm)!;
+    expect(commands.length).toBeGreaterThan(10);
+    for (const command of commands) expect(command).not.toContain("${{");
+  });
+
+  const steps = jobs.propose!.split(/^ {6}- /m);
+  const stepWith = (part: string): string => steps.find((step) => step.includes(part)) ?? "";
+
+  it("end when they are stopped, also those that run after one that failed", () => {
+    for (const name of ["conclude", "publish"])
+      expect(jobs[name]).toMatch(/^ {4}if: \$\{\{ !cancelled\(\) && /m);
+  });
+
+  it("look for the key before anything else, and say what is missing", () => {
+    expect(steps[1]).toMatch(/^name: Look whether there is a key\n/);
+    expect(steps[1]).toMatch(/-z "\$ANTHROPIC_API_KEY"/);
+    expect(steps[1]).toContain("::error::");
+    expect(steps[1]).toContain("exit 1");
+  });
+
+  it("let Claude work as a user of its own, which has no rights beside that", () => {
+    const work = stepWith("stage.ts propose");
+    for (const part of [
+      "systemd-run --unit=night-watch-claude --uid=night-watch-claude",
+      ...["--pipe", "--wait", "--property=KillMode=control-group"],
+      "--property=NoNewPrivileges=yes",
+    ])
+      expect(work).toContain(part);
+    // Everybody may look up what a unit gets as an argument or a variable.
+    expect(work).not.toMatch(
+      /--setenv=NIGHT_WATCH_PROXY_WORD|systemd-run[^]*\$NIGHT_WATCH_PROXY_WORD/,
+    );
+    expect(text).not.toMatch(/sudoers|usermod|--groups|-aG/);
+    // A system user gets no numbers of other users, under which its programs could run as well.
+    const setup = stepWith("useradd --system --create-home");
+    expect(setup).toContain('chmod 700 "$HOME"');
+    expect(setup).toMatch(/find \/ -xdev .*-perm -0002 .*chmod o-w/);
+  });
+
+  it("run only programs of root once Claude has worked", () => {
+    const at = steps.findIndex((step) => step.includes("stage.ts propose"));
+    const own = steps.findIndex((step) => step.includes("git archive"));
+    expect(own).toBeGreaterThan(0);
+    expect(own).toBeLessThan(at);
+    expect(steps[own]).toContain("/usr/lib/night-watch");
+    const later = steps.slice(at + 1).filter((step) => /stage\.ts|node /.test(step));
+    expect(later).toHaveLength(2);
+    for (const step of later) {
+      expect(step).toContain(
+        "/usr/lib/night-watch/node /usr/lib/night-watch/scripts/nightwatch/stage.ts",
+      );
+      expect(step).not.toMatch(/(?<!night-watch\/)\bnode scripts/);
+    }
+    // Nothing that Claude started may still run then.
+    expect(later[0]).toMatch(
+      /chage --expiredate 0 [^]*systemctl kill .*--signal=KILL [^]*systemctl stop [^]*cgroup[^]*pgrep [^]*exit 1[^]*stage\.ts take/,
+    );
+    expect(later[1]).toContain("steps.take.outcome == 'success'");
+  });
+
+  it("show texts with the font of a phone, whatever the home folder is", () => {
+    for (const name of ["watch", "test"]) {
+      expect(jobs[name]).toContain("fonts-roboto");
+      expect(jobs[name]).toContain("sudo cp test/e2e/fonts.conf /etc/fonts/local.conf");
+    }
+  });
+
+  it("give the tests that decide about a merge nothing from a cache of packages", () => {
+    for (const name of ["ci", "browser-tests"]) {
+      const file = join(import.meta.dirname, `../../.github/workflows/${name}.yaml`);
+      expect(readFileSync(file, "utf8")).not.toMatch(/^ +cache: /m);
+    }
+  });
+
+  it("keep the key from the step in which Claude works", () => {
+    const withKey = steps.filter((step) => step.includes("secrets."));
+    expect(withKey.map((step) => step.split("\n")[0])).toEqual([
+      "name: Look whether there is a key",
+      "name: Start the proxy that has the key",
+      "name: Look for the key in what leaves",
+    ]);
+    const at = (part: string): number => steps.findIndex((step) => step.includes(part));
+    expect(at("stage.ts propose")).toBeLessThan(at("stage.ts scan"));
+    expect(at("stage.ts scan")).toBeLessThan(at("upload-artifact"));
+  });
+
+  it("hand over named files, each job from a folder of its own", () => {
+    expect(text).not.toContain("merge-multiple");
+    expect(text).not.toContain("pattern:");
+    const paths = [...text.matchAll(/^ +(?:path: )?(\$\{\{ env\.FOLDER \}\}.*)$/gm)];
+    expect(paths.length).toBeGreaterThan(8);
+    for (const [, path] of paths)
+      expect(path).toMatch(
+        /FOLDER \}\}\/(watch|proposal|assembled|results?|checked|costs)(\/.+\.(json|jsonl|patch|png))?$/,
+      );
+  });
+});
