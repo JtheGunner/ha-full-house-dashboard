@@ -48,8 +48,8 @@ describe("the switch of a device", () => {
     return calls.map(({ service }) => service);
   };
 
-  it("never opens a valve or starts an engine, also before Home Assistant says it is off", async () => {
-    for (const id of ["switch.water_valve", "switch.engine"])
+  it("never opens a valve, waters or starts an engine, also before Home Assistant says it is off", async () => {
+    for (const id of ["switch.water_valve", "switch.irrigation", "switch.engine"])
       expect(await tapTwice(id)).toEqual(["turn_off"]);
   });
 

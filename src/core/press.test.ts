@@ -253,3 +253,58 @@ describe("a valve that is a switch or a list", () => {
     expect(asksToChoose(hass, "select.valve", "closed")).toBe(false);
   });
 });
+
+describe("a switch that waters the garden", () => {
+  const asks = (id: string, more: Partial<FixtureEntity> = {}): boolean => {
+    const entity = { id: `switch.${id}`, state: "off", ...more };
+    const hass = fixtureHass({}, [entity]);
+    return asksToSwitchOn(hass, hass.states[entity.id]!);
+  };
+
+  it.each([
+    ...["irrigation", "irrigation_switch", "garden_watering", "watering_2", "lawn_sprinkler"],
+    ...["sprinklers", "rain_bird_sprinkler_3", "bewasserung", "bewaesserung_hochbeet"],
+    ...["gartenbewasserung", "bewasserungspumpe", "rasensprenger", "beregnung_rasen"],
+  ])("asks by its id: %s", (id) => expect(asks(id)).toBe(true));
+
+  it("asks by its key, whatever it is called", () => {
+    for (const key of ["watering", "manual_watering"]) expect(asks("lawn", { key })).toBe(true);
+  });
+
+  it.each(["hydrawise", "melnor", "rachio", "rainbird", "rainmachine", "yardian"])(
+    "asks for a zone of %s, which is called after the lawn",
+    (platform) => expect(asks("front_lawn", { platform })).toBe(true),
+  );
+
+  it("asks for a schedule that the switch starts", () =>
+    expect(asks("front_lawn_schedule", { platform: "rachio" })).toBe(true));
+
+  it("does not ask for a setting of such a controller", () => {
+    for (const key of ["standby", "rain_delay"])
+      expect(asks("garden", { platform: "rachio", key })).toBe(false);
+    expect(asks("lawn", { platform: "melnor", key: "frequency" })).toBe(false);
+    expect(asks("lawn", { platform: "hydrawise", key: "auto_watering" })).toBe(false);
+    expect(asks("lawn_enabled", { platform: "rainmachine", category: "config" })).toBe(false);
+  });
+
+  it.each([
+    ...["irrigation_rain_delay", "irrigation_schedule", "irrigation_pause", "irrigation_led"],
+    ...["bewasserung_automatik", "smart_irrigation", "irrigation_rain_sensor"],
+    ...["front_lawn", "pump", "water_heater", "fountain"],
+  ])("does not ask for a setting or anything else: %s", (id) => expect(asks(id)).toBe(false));
+
+  it("lets the key of a setting decide on a device that is called after the watering", () => {
+    for (const key of ["child_lock", "pause", "standby"])
+      expect(asks("irrigation", { key })).toBe(false);
+  });
+
+  it("is switched off without a question", () =>
+    expect(asks("irrigation", { state: "on" })).toBe(false));
+
+  it("asks for a group that waters with the others", () => {
+    const entity_id = ["switch.pump", "switch.irrigation"];
+    const all = [{ id: "switch.garden", attributes: { entity_id } }, { id: "switch.irrigation" }];
+    const hass = fixtureHass({}, [...all, { id: "switch.pump" }]);
+    expect(asksToSwitchOn(hass, { entity_id: "switch.garden", state: "off" })).toBe(true);
+  });
+});
