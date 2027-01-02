@@ -286,6 +286,7 @@ export class SettingsEditor extends LitElement {
         ${this.background(hass, config)}`;
     return html`${problem}
       ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
+      ${this.group("style_and_background", "mdi:palette-outline", this.look(hass, config))}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
       ${this.group("moment", "mdi:clock-star-four-points-outline", this.moment(hass, config))}
       ${this.group("light_pairs", "mdi:light-switch", this.lightPairs(hass, config))}
@@ -363,6 +364,23 @@ export class SettingsEditor extends LitElement {
   }
 
   private general(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    return form(
+      hass,
+      [
+        { name: "title", label: "title", selector: { text: {} } },
+        {
+          name: "weather",
+          label: "weather",
+          selector: { entity: { filter: { domain: "weather" } } },
+        },
+      ],
+      { title: config.title, weather: config.weather },
+      (changed) => this.changeFields(config, changed),
+    );
+  }
+
+  /** The style, its colour and its background. They stay together: the last two depend on the style. */
+  private look(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
     const styles = STYLE_NAMES.map((value) => ({ value, label: t(hass, `style_${value}`) }));
     const accent = {
       name: "accent_color",
@@ -379,12 +397,6 @@ export class SettingsEditor extends LitElement {
     return html`${form(
       hass,
       [
-        { name: "title", label: "title", selector: { text: {} } },
-        {
-          name: "weather",
-          label: "weather",
-          selector: { entity: { filter: { domain: "weather" } } },
-        },
         {
           name: "style",
           label: "style",
@@ -394,19 +406,11 @@ export class SettingsEditor extends LitElement {
         ...(isLamplight ? [themeColor] : []),
       ],
       {
-        title: config.title,
         style: styleOf(config),
         ...(isFocus && { accent_color: toRgb(config.accent_color ?? STANDARD_ACCENT) }),
         ...(isLamplight && { theme_color: config.theme_color === true }),
-        weather: config.weather,
       },
-      (changed) => {
-        const next = stored(changed);
-        // The default is not worth an entry, and neither is the former name for it.
-        if ((changed.style ?? styleOf(config)) === styleOf({})) next.style = undefined;
-        if (next.accent_color === STANDARD_ACCENT) next.accent_color = undefined;
-        this.change(changeSettings(config, next));
-      },
+      (changed) => this.changeFields(config, changed),
     )}
     ${
       isFocus && config.accent_color
@@ -419,6 +423,15 @@ export class SettingsEditor extends LitElement {
         : nothing
     }
     ${this.background(hass, config)}`;
+  }
+
+  /** Stores fields of the general settings or of the look. */
+  private changeFields(config: FullHouseConfig, changed: Values): void {
+    const next = stored(changed);
+    // The default is not worth an entry, and neither is the former name for it.
+    if ((changed.style ?? styleOf(config)) === styleOf({})) next.style = undefined;
+    if (next.accent_color === STANDARD_ACCENT) next.accent_color = undefined;
+    this.change(changeSettings(config, next));
   }
 
   private background(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {

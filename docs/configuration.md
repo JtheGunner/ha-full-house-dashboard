@@ -86,7 +86,7 @@ An area id is the last part of the address when you open the area in Home Assist
 
 A style can have a background of your own in place of the built-in one: a colour, a gradient or a picture, for the whole day or for single times of day.
 
-It needs no YAML. Open the gear beside the title of a page; below the style is the background of the style that is chosen there:
+It needs no YAML. Open the gear beside the title of a page and unfold **Style and background**; below the style is the background of the style that is chosen there:
 
 - **Through the day** shows morning, day, evening and night. Tap one to give only that time a background of its own.
 - **Colours** is a gradient for the whole day: tap the bar to add a colour, drag a point to move it, or start with a template.
@@ -666,7 +666,7 @@ icon: mdi:lightbulb-outline
 | Button on a room tile | A light is switched; a scene, script, button or input button runs; everything else opens its popup |
 | Device card           | Opens the popup                                                                                    |
 
-A right click on a button of a room tile opens its popup, and so does a long press where the browser reports one. This has not been checked on iOS.
+Hold a button of a room tile for half a second to open its popup, also where a tap switches or does nothing. A right click does the same.
 
 The automatic buttons are one per kind of thing, such as light, media or cover, and more of a kind if space is left.
 
