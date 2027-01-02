@@ -24,7 +24,7 @@ const SCREENS = {
 };
 type Screen = keyof typeof SCREENS;
 
-const LIMITS = { controls: 14, alike: 2, entities: 6, fields: 14, editors: 2 };
+const LIMITS = { controls: 14, alike: 2, entities: 6, fields: 14, editors: 2, opened: 6 };
 const SHOW_TIMEOUT_MS = 40_000;
 const LONG_PRESS_MS = 800;
 
@@ -92,7 +92,8 @@ async function remember(session: Session, moment: string): Promise<Look> {
   const second = await look(page);
   recording.looks[moment] = second;
   recording.unsteady[moment] = changesOf(first, second);
-  const picture = join(folder, `${moment.replace(/\W+/g, "-")}.png`);
+  const count = Object.keys(recording.looks).length;
+  const picture = join(folder, `${count}-${moment.replace(/\W+/g, "-").slice(0, 80)}.png`);
   await page.screenshot({ path: picture });
   recording.pictures[moment] = picture;
   return second;
@@ -122,6 +123,26 @@ async function effectsAfter(
     effects = effectsOf(before, after, calls, unsteady);
   }
   return { effects, after };
+}
+
+/** What the subject shows only after a press, in a dialog or on another page of its own. */
+async function rememberOpened(
+  session: Session,
+  name: string,
+  rest: Look,
+  now: Look,
+): Promise<void> {
+  const { looks } = session.recording;
+  const { screen } = session;
+  const opened = now.roots.filter((root) => !rest.roots.includes(root));
+  const isElsewhere = now.path !== rest.path && now.roots.length > 0;
+  const count = Object.keys(looks).filter((moment) => moment.startsWith(`${screen} after`)).length;
+  if ((!opened.length && !isElsewhere) || count >= LIMITS.opened) return;
+  const moment = `${screen} after ${name}`;
+  const { items, ...others } = await remember(session, moment);
+  const isOpened = ({ path }: Item): boolean =>
+    isElsewhere || opened.some((root) => path === root || /^[/>]/.test(path.replace(root, "")));
+  looks[moment] = { ...others, items: items.filter(isOpened) };
 }
 
 /** Closes what was opened and comes back to the subject. */
@@ -212,22 +233,39 @@ async function drag({ page }: Session, { x, y, width }: Point): Promise<void> {
 
 async function explore(session: Session, rest: Look, unsteady: ReadonlySet<string>): Promise<void> {
   const { page, recording, screen } = session;
-  const step = async (name: string, item: Item, act: (point: Point) => Promise<void>) => {
+  const step = async (
+    name: string,
+    item: Item,
+    act: (point: Point) => Promise<void>,
+    isPlain = false,
+  ): Promise<void> => {
     const point = await page.evaluate((path) => window.nightWatch.pointOf(path), item.path);
     if (!point) return;
     const before = await look(page);
-    const { effects } = await effectsAfter(session, before, () => act(point), unsteady);
+    const { effects, after } = await effectsAfter(session, before, () => act(point), unsteady);
     recording.reactions[`${screen}: ${name} on ${item.path}`] = effects;
+    if (isPlain) await rememberOpened(session, `${name} on ${item.path}`, rest, after);
     await restore(session, rest);
   };
   for (const { item, isFirst } of controlsOf(rest)) {
     const gestures = Object.entries(GESTURES[screen]);
-    for (const [name, gesture] of isFirst ? gestures : gestures.slice(0, 1))
-      await step(name, item, (point) => gesture(session, point));
+    for (const [index, [name, gesture]] of gestures.entries()) {
+      if (index > 0 && !isFirst) break;
+      await step(name, item, (point) => gesture(session, point), index === 0 && isFirst);
+    }
     if (screen === "phone" || !isFirst) continue;
     const isReachable = await page.evaluate((at) => window.nightWatch.focus(at), item.path);
     if (isReachable) await step("Enter", item, () => page.keyboard.press("Enter"));
     if (item.slides) await step("drag", item, (point) => drag(session, point));
+  }
+  for (const path of await page.evaluate(() => window.nightWatch.scrollable())) {
+    const point = await page.evaluate((at) => window.nightWatch.pointOf(at), path);
+    if (!point || screen === "phone") continue;
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.wheel(80, 80);
+    await settle(page);
+    const isMoved = await page.evaluate((at) => window.nightWatch.isScrolled(at), path);
+    recording.reactions[`${screen}: scroll ${path}`] = isMoved ? ["scrolls"] : [];
   }
 }
 

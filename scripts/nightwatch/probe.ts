@@ -78,6 +78,9 @@ export interface Probe {
   pointOf: (path: string) => { x: number; y: number; width: number; height: number } | undefined;
   /** False when the keyboard cannot reach it. */
   focus: (path: string) => boolean;
+  /** Parts of the subject with more in them than fits. */
+  scrollable: () => string[];
+  isScrolled: (path: string) => boolean;
   fields: () => Field[];
   /** Asks for the editor of the card at this place of the dashboard. */
   editCard: (path: number[]) => boolean;
@@ -537,6 +540,8 @@ export function installProbe(bundle: string): void {
         control: control && !(isInControl && !named && !listens),
         label: labelOf(element, text),
         slides:
+          // What follows a finger to the side says so to the browser.
+          /^(?:none|pan-y)$/.test(style.touchAction) ||
           (isCustom && SLIDER.test(tag)) ||
           role === "slider" ||
           (tag === "input" && (element as HTMLInputElement).type === "range"),
@@ -749,6 +754,22 @@ export function installProbe(bundle: string): void {
       for (let at = document.activeElement; at; at = at.shadowRoot?.activeElement ?? null)
         if (at === element) return true;
       return false;
+    },
+    scrollable: () =>
+      [...elements]
+        .filter(([, element]) => {
+          const { overflowX, overflowY } = getComputedStyle(element);
+          const scrolls = (value: string): boolean => value === "auto" || value === "scroll";
+          return (
+            (scrolls(overflowX) && element.scrollWidth > element.clientWidth + 40) ||
+            (scrolls(overflowY) && element.scrollHeight > element.clientHeight + 40)
+          );
+        })
+        .map(([path]) => path)
+        .slice(0, 3),
+    isScrolled: (path) => {
+      const { scrollLeft = 0, scrollTop = 0 } = elements.get(path) ?? {};
+      return Math.abs(scrollLeft) + scrollTop > 0;
     },
     fields: () => {
       const fields: Field[] = [];
