@@ -7,7 +7,7 @@ import { light } from "../../test/homes/parts";
 import { mount } from "../../test/mount";
 import { topicHass } from "../../test/topics";
 import { pagesInBar, pagesOf } from "../core/bar";
-import type { FullHouseConfig, MomentRule, TopicsConfig } from "../core/config";
+import type { BarConfig, FullHouseConfig, MomentRule, TopicsConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards, shownDashboard } from "../core/shown-dashboard";
@@ -54,6 +54,21 @@ describe.each(WHO)("for %s", (_, user, isAdmin, isSeen) => {
     const text = bar.shadowRoot!.textContent ?? "";
     expect(text.includes("Activity")).toBe(isSeen);
     expect(text).not.toMatch(/\d/);
+  });
+
+  it("the bar keeps to that with a name, an order and an eye, also on a saved dashboard", () => {
+    const named = { ...OF_ADA, names: { activity: "Fitness" } };
+    const inBar = (bar: BarConfig, title?: string): string[] => {
+      const { config, discovery } = discover(hass, named, { bar });
+      const pages = pagesOf(hass, config, discovery.layout).map((page) =>
+        title && page.path === "topic-activity" ? { ...page, title } : page,
+      );
+      return pagesInBar(hass, config, pages, () => true, discovery).map((page) => page.title);
+    };
+    const shown = isSeen ? ["Home", "Fitness"] : [];
+    expect(inBar({ order: ["topic-activity"] })).toEqual(shown);
+    expect(inBar({ order: ["topic-activity"] }, "Old name")).toEqual(shown);
+    expect(inBar({ hide: ["topic-activity"] })).toEqual([]);
   });
 
   it("the heading above is there only with the tile", async () => {

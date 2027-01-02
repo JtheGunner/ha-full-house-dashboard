@@ -5,6 +5,7 @@ import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { TOPIC_PATHS } from "../core/navigate";
+import { nameOfTopic } from "../core/page-names";
 import { watchEvents } from "../core/topics/event-store";
 import { eventWords, nextThree } from "../core/topics/events";
 import {
@@ -173,7 +174,7 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
     const rows = today.calendars.length > 0 ? this.eventRows(hass, now) : this.taskRows(hass, now);
     const isMessage = typeof rows === "string";
     const shown: Row[] = isMessage ? [{ title: t(hass, rows) }] : rows;
-    const title = t(hass, "today");
+    const title = nameOfTopic(hass, this.dashboard, "today");
     return html`<div class="head">
         <h2>${title}</h2>
         ${

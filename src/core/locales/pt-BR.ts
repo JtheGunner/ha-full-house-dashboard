@@ -220,7 +220,12 @@ export const ptBR: Locale = {
   pair_same: "Escolha duas luzes diferentes.",
   pair_taken: "Um dos dois já está conectado. Separe esse par primeiro.",
   pair_other_area: "Os dois precisam estar na mesma área, ou em nenhuma.",
-  pages_note: "Suas próprias páginas. A barra inferior também as mostra.",
+  pages_note:
+    "Todas as páginas desta dashboard. Algumas aparecem sozinhas quando há o suficiente para mostrar; sem um nome seu, elas mantêm o de sempre. O olho só oculta uma página na barra inferior.",
+  pages_note_by_hand:
+    "As páginas desta dashboard. Um novo nome vale para os blocos e a barra inferior; o título no topo de uma página é um cartão que você mesmo altera. O olho só oculta uma página na barra.",
+  pages_note_without_bar:
+    "As páginas desta dashboard. Um novo nome vale para os blocos delas; o título no topo de uma página é um cartão que você mesmo altera.",
   add_page: "Adicionar página",
   new_page: "Nova página",
   sections_note: "Esta página é formada por seções. Altere o conteúdo no código da dashboard.",
@@ -233,11 +238,7 @@ export const ptBR: Locale = {
   no_form: "O formulário não está disponível aqui. Altere as configurações no código da dashboard.",
   not_applied: "A última alteração ainda não está valendo: {details}",
   pages: "Páginas",
-  bar: "Barra",
   bar_home: "Início",
-  bar_note:
-    "A barra inferior alterna entre estas páginas. “Início” vem sempre primeiro. Uma página oculta só fica fora da barra.",
-  bar_empty: "A barra aparece assim que houver outra página além de “Início”.",
   default_order: "Ordem padrão",
   program: "Programa",
   phase: "Fase",
@@ -327,11 +328,9 @@ export const ptBR: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Esta página é para administradores. Eles podem mostrá-la a todos nas configurações da dashboard.",
-  field_pages_note:
-    "Estas páginas aparecem sozinhas quando há o suficiente para mostrar. Sem um nome seu, elas mantêm o de sempre.",
   show_to_everyone: "Mostrar a todos",
   show_to_everyone_note:
-    "Caso contrário, só administradores veem estas páginas. Isso mantém a dashboard organizada e não é uma proteção: qualquer usuário do Home Assistant ainda pode ler os valores.",
+    "Vale para Projetos e Tecnologia ao mesmo tempo. Caso contrário, só administradores veem estas páginas. Isso mantém a dashboard organizada e não é uma proteção: qualquer usuário do Home Assistant ainda pode ler os valores.",
   steps_today: "Passos hoje",
   steps_today_at: "Passos hoje, às {time}",
   steps: "Passos",
@@ -377,7 +376,7 @@ export const ptBR: Locale = {
   found_by_values: "Reconhecido pelos seus valores",
   found_too_little: "Reconhecido, mas ainda é pouco para uma página",
   config_names:
-    "precisa de entradas como development: Trabalho, com as chaves activity, development e technology",
+    "precisa de entradas como development: Trabalho, com as chaves today, household, security, development, technology e activity",
   no_danger: "Nenhum perigo",
   danger_smoke: "Fumaça",
   danger_carbon_monoxide: "Monóxido de carbono",
@@ -529,11 +528,11 @@ export const ptBR: Locale = {
   found_note_by_hand:
     "Isto é o que a seleção automática encontra. Você pode corrigir, e sua escolha já passa a valer para os cartões que estão na sua dashboard. Novos blocos, cartões e páginas não aparecem mais sozinhos, porque agora você a edita manualmente.",
   found_no_tile:
-    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele.",
+    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de {security} ou {household} que sempre os mostre. O que tem um cômodo continua nele.",
   found_no_tile_but_header:
-    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho avisa quando estes dispositivos precisam de você.",
+    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de {security} ou {household} que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho avisa quando estes dispositivos precisam de você.",
   found_no_tile_but_header_and_hints:
-    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho e o cartão de avisos informam quando estes dispositivos precisam de você.",
+    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de {security} ou {household} que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho e o cartão de avisos informam quando estes dispositivos precisam de você.",
   found_alone:
     "Um dispositivo sozinho não ganha uma categoria própria. Ele continua no próprio cômodo, e a página inicial avisa quando ele precisa de você.",
   found_nothing:
@@ -616,7 +615,7 @@ export const ptBR: Locale = {
     "Isto é uma máquina da sua casa, como uma máquina de lavar? Também pode ser uma impressora ou um computador.",
   found_by_user: "Deixado de fora por você",
   found_default_list:
-    "O Home Assistant cria esta lista sozinho. Ela aparece em Hoje assim que houver um calendário ou outra lista.",
+    "O Home Assistant cria esta lista sozinho. Ela aparece em {today} assim que houver um calendário ou outra lista.",
   found_today_gone: "Sua dashboard não tem mais um cartão para hoje",
   found_too_many:
     "Este serviço tem mais de {count} itens deste tipo, e só os primeiros {count} são exibidos",

@@ -265,7 +265,12 @@ export const cs: Locale = {
   pair_same: "Vyberte dvě různá světla.",
   pair_taken: "Jedno z nich už je propojené. Nejprve tuto dvojici rozpojte.",
   pair_other_area: "Obě musí být ve stejné oblasti, nebo obě bez oblasti.",
-  pages_note: "Vaše vlastní stránky. Zobrazuje je i lišta dole.",
+  pages_note:
+    "Všechny stránky tohoto ovládacího panelu. Některé se objeví samy, jakmile je co ukázat; bez vlastního názvu si ponechají obvyklý. Oko skryje stránku jen v liště dole.",
+  pages_note_by_hand:
+    "Stránky tohoto ovládacího panelu. Nový název platí pro dlaždice a lištu dole; titulek nahoře na stránce je karta, kterou změníte sami. Oko skryje stránku jen v liště.",
+  pages_note_without_bar:
+    "Stránky tohoto ovládacího panelu. Nový název platí pro jejich dlaždice; titulek nahoře na stránce je karta, kterou změníte sami.",
   add_page: "Přidat stránku",
   new_page: "Nová stránka",
   sections_note: "Tato stránka se skládá ze sekcí. Její obsah změníte v kódu ovládacího panelu.",
@@ -278,11 +283,7 @@ export const cs: Locale = {
   no_form: "Formulář tu není k dispozici. Změňte nastavení v kódu ovládacího panelu.",
   not_applied: "Poslední změna zatím neplatí: {details}",
   pages: "Stránky",
-  bar: "Lišta",
   bar_home: "Domů",
-  bar_note:
-    "Lišta dole přepíná mezi těmito stránkami. „Domů“ je vždy první. Skrytá stránka chybí jen v liště.",
-  bar_empty: "Lišta se objeví, jakmile bude kromě „Domů“ ještě nějaká stránka.",
   default_order: "Výchozí pořadí",
   program: "Program",
   phase: "Fáze",
@@ -456,11 +457,9 @@ export const cs: Locale = {
   },
   need_of: "{need}: {name}",
   admins_only: "Tato stránka je pro správce. V nastavení ovládacího panelu ji mohou zobrazit všem.",
-  field_pages_note:
-    "Tyto stránky se objeví samy, jakmile je co ukázat. Bez vlastního názvu si ponechají obvyklý.",
   show_to_everyone: "Zobrazit všem",
   show_to_everyone_note:
-    "Jinak tyto stránky vidí jen správci. Udržuje to ovládací panel přehledný a není to ochrana: hodnoty si může přečíst každý uživatel Home Assistant.",
+    "Platí společně pro stránky Projekty a Technika. Jinak tyto stránky vidí jen správci. Udržuje to ovládací panel přehledný a není to ochrana: hodnoty si může přečíst každý uživatel Home Assistant.",
   steps_today: "Kroky dnes",
   steps_today_at: "Kroky dnes, stav v {time}",
   steps: "Kroky",
@@ -506,7 +505,7 @@ export const cs: Locale = {
   found_by_values: "Rozpoznáno podle hodnot",
   found_too_little: "Rozpoznáno, ale na stránku je toho zatím málo",
   config_names:
-    "potřebuje položky jako development: Práce, s klíči activity, development a technology",
+    "potřebuje položky jako development: Práce, s klíči today, household, security, development, technology a activity",
   no_danger: "Žádné nebezpečí",
   danger_smoke: "Kouř",
   danger_carbon_monoxide: "Oxid uhelnatý",
@@ -715,11 +714,11 @@ export const cs: Locale = {
   found_note_by_hand:
     "Toto je výsledek automatického výběru. Můžete ho opravit a vaše volba bude hned platit pro karty, které na ovládacím panelu máte. Nové dlaždice, karty a stránky se už neobjevují samy, protože panel nyní upravujete ručně.",
   found_no_tile:
-    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní.",
+    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu {security} nebo {household}, který by je vždy zobrazoval. Co má místnost, zůstává v ní.",
   found_no_tile_but_header:
-    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví.",
+    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu {security} nebo {household}, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví.",
   found_no_tile_but_header_and_hints:
-    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví a karta upozornění.",
+    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu {security} nebo {household}, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví a karta upozornění.",
   found_alone:
     "Jediné zařízení nedostane vlastní téma. Zůstává ve své místnosti, a když vyžaduje pozornost, dozvíte se to na domovské stránce.",
   found_nothing:
@@ -816,7 +815,7 @@ export const cs: Locale = {
     "Je to domácí spotřebič, například pračka? Může to být i tiskárna nebo počítač.",
   found_by_user: "Vynecháno vámi",
   found_default_list:
-    "Tento seznam vytváří Home Assistant sám. V tématu Dnes se objeví, jakmile bude k dispozici kalendář nebo jiný seznam.",
+    "Tento seznam vytváří Home Assistant sám. V tématu {today} se objeví, jakmile bude k dispozici kalendář nebo jiný seznam.",
   found_today_gone: "Váš ovládací panel už nemá kartu pro dnešek",
   found_too_many: "Tato služba jich má více než {count} a zobrazuje se jen prvních {count}",
   found_counting: "Čísla týdnů a podobné položky se vynechávají",

@@ -236,7 +236,13 @@ export const en = {
   pair_same: "Choose two different lights.",
   pair_taken: "One of the two is connected already. Release that pair first.",
   pair_other_area: "Both must be in the same area, or both in none.",
-  pages_note: "Your own pages. The bar at the bottom shows them, too.",
+  // In the settings above the list of all pages; the other two after "Take control".
+  pages_note:
+    "All pages of this dashboard. Some appear by themselves as soon as there is enough for them; without a name of your own, they keep the usual one. The eye only hides a page in the bar at the bottom.",
+  pages_note_by_hand:
+    "The pages of this dashboard. A new name counts for tiles and the bar at the bottom; the title at the top of a page is a card that you change yourself. The eye only hides a page in the bar.",
+  pages_note_without_bar:
+    "The pages of this dashboard. A new name counts for their tiles; the title at the top of a page is a card that you change yourself.",
   add_page: "Add page",
   new_page: "New page",
   sections_note: "This page consists of sections. Change its content in the code of the dashboard.",
@@ -249,11 +255,7 @@ export const en = {
   no_form: "The form is not available here. Change the settings in the code of the dashboard.",
   not_applied: "The latest change does not count yet: {details}",
   pages: "Pages",
-  bar: "Bar",
   bar_home: "Home",
-  bar_note:
-    'The bar at the bottom changes between these pages. "Home" always comes first. A page that you hide is only missing in the bar.',
-  bar_empty: 'The bar appears as soon as there is a page besides "Home".',
   default_order: "Default order",
   program: "Program",
   phase: "Phase",
@@ -384,12 +386,10 @@ export const en = {
   // In place of the content of the page.
   admins_only:
     "This page is for administrators. In the settings of the dashboard they can show it to everybody.",
-  // In the settings, below the name of both pages.
-  field_pages_note:
-    "These pages appear by themselves as soon as there is enough for them. Without a name of your own, they keep the usual one.",
+  // In the settings, in the rows of both pages. The note begins with their usual names.
   show_to_everyone: "Show to everybody",
   show_to_everyone_note:
-    "Otherwise only administrators see these pages. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
+    "Counts for Projects and Technology together. Otherwise only administrators see these pages. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
   // The page Activity: what a watch, a phone or a scale says about one person, up to
   // `activity_note`. Steps are those that somebody walked.
   steps_today: "Steps today",
@@ -430,7 +430,7 @@ export const en = {
   title_silent: "Without values for a while",
   // In place of the content of the page.
   only_for_person: "Only the person whom the values of this page are about can see them.",
-  // In the settings, below the name of the page.
+  // In the settings, in the row of the page.
   activity_note:
     "This page appears by itself, and only for the person whose watch, phone or scale it is. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
   hide_weight: "Hide the weight",
@@ -454,7 +454,7 @@ export const en = {
   found_by_values: "Recognised by its values",
   found_too_little: "Recognised, but too little for a page so far",
   config_names:
-    "needs entries such as development: Work, with the keys activity, development and technology",
+    "needs entries such as development: Work, with the keys today, household, security, development, technology and activity",
   no_danger: "No danger",
   danger_smoke: "Smoke",
   danger_carbon_monoxide: "Carbon monoxide",
@@ -663,13 +663,14 @@ export const en = {
     "This dashboard has no settings of its own, so nothing can be chosen here. The page shows what the automatic selection finds.",
   found_note_by_hand:
     "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
+  // {security} and {household} are the names of these two pages, which the user can choose.
   found_no_tile:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it.",
   // The text above and one more sentence.
   found_no_tile_but_header:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card says when these devices need you.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it. The header card says when these devices need you.",
   found_no_tile_but_header_and_hints:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
   found_alone:
     "A single device gets no topic of its own. It stays in its room, and the home view says when it needs you.",
   found_nothing:
@@ -759,8 +760,9 @@ export const en = {
   found_ask_program:
     "Is this a machine of your household, such as a washing machine? It may also be a printer or a computer.",
   found_by_user: "Left out by you",
+  // {today} is the name of the page Today, which the user can choose.
   found_default_list:
-    "Home Assistant sets this list up by itself. It appears in Today as soon as there is a calendar or another list.",
+    "Home Assistant sets this list up by itself. It appears in {today} as soon as there is a calendar or another list.",
   found_today_gone: "Your dashboard has no card for today any more",
   // The count is always 20.
   found_too_many:
