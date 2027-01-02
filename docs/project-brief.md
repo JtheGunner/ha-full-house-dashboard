@@ -430,6 +430,7 @@ It builds the dashboard, installs Home Assistant into a temporary folder, starts
 - **On GitHub** `.github/workflows/browser-tests.yaml` runs them on every pull request with that version, desktop and phone in two halves each, at the same time. Every morning, and whenever it is started by hand, it takes the newest version instead, betas included, to warn before a release. Between two rounds of betas that is the latest stable one. A red run is the only message; its summary names the version. Where our font has no letters, such as Cyrillic, the workflow takes Roboto, the font of Android (`test/e2e/fonts.conf`): the one Linux would take is much wider than that of any phone. On your own Linux computer copy that file to `~/.config/fontconfig/` if the language tests fail.
 - **Address and port** are written to `.storage/http` before the start (`writeHttpSettings` in `test/e2e/support/server.ts`), where Home Assistant keeps them itself; from 2027.2 on it does not read `http:` from YAML. The file has the oldest format, version 1, which Home Assistant completes and brings up to date (checked with 2026.11.0, 2026.12.2 and a nightly build of 2027.2). Unlike settings from YAML they are no trial that has to be confirmed.
 - **A build that is not on PyPI**, such as one of last night: `HOME_ASSISTANT_ENVIRONMENT=<folder of a Python environment>` takes the Home Assistant in it instead of installing one.
+- **The night watch** looks for breaks in the coming version and repairs them, see `docs/night-watch.md`.
 
 ### A Home Assistant to try things out
 

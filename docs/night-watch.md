@@ -25,6 +25,32 @@ The steps hand each other the types in `types.ts`. A **subject** is this dashboa
 - The result is a pull request. Nothing is merged or released on its own.
 - No data of a real home: only the invented home of the browser tests is shown, and its pictures are the only ones kept.
 
+## Cause and repair
+
+`findCause` halves first between core and frontend, then the nights between the last good and the first bad build, and ranks the commits in between by what the finding names. A build that cannot be judged is passed over, never counted as good or bad.
+
+`repair` goes through three stages that hand each other only files (`stages.ts`), so that each can be a job of its own with its own rights:
+
+| Stage   | File         | May                                                                 | Leaves                                                            |
+| ------- | ------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| propose | `propose.ts` | Sign in to Claude, read the repository                              | `proposal.patch`, `proposal.json`                                 |
+| check   | `check.ts`   | Run what the patch changes, without secrets and in the sandbox      | `checked.patch` with the built file, `checked.json` with its hash |
+| publish | `publish.ts` | Write to the repository; runs nothing of the patch, not even a hook | A commit with exactly the files that were checked                 |
+
+`repair.ts` runs all three on one computer, and tries again with the reasons when a proposal is turned down. `alsoOn` checks the same repair on other bases, such as the tag of the last release, and makes a branch for each.
+
+What decides in `check`:
+
+1. `guard.ts` turns down changes to anything but sources, tests and their setup, and loosened, skipped or deleted tests. What may be right but needs a look becomes a flag.
+2. The bundle is built anew; a built file in the patch is not used.
+3. Format, lint, types and unit tests pass.
+4. **The original tests** pass over the repaired sources. A repair that passes only with changed tests needs a person.
+5. The comparison and the browser tests are fine with the new, the pinned and the lowest supported version.
+
+**Sandbox.** Everything that a repair contains runs through `confined-run.ts`: in a new folder with a copy of the source and a home folder of its own, which is the only place it can write to. It cannot read the home folder or any temporary folder, has no secrets and reaches no other computer. Whatever it starts ends with it, and only plain files are taken from it. A Mac uses `sandbox-exec` and `/usr/bin/python3`, Linux `bwrap` (package `bubblewrap`). Without one of them nothing is run. On a Mac it still reaches services of the same computer.
+
+**Costs.** Each attempt has a limit of 5 dollars and 40 minutes, a break three attempts, a calendar month (UTC) 30 dollars. `budget.ts` writes each run to a file before it starts, with the most it may cost, and replaces that by the real costs afterwards. A run that could exceed the month does not start.
+
 ## Builds
 
 ```sh
