@@ -10,10 +10,11 @@ import {
   storage,
   trackerProject,
 } from "../../test/homes/topic-pages";
-import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { find, findAll, mount, tapWhile, textOf, withState } from "../../test/mount";
 import { adminOf } from "../../test/found";
 import { limit } from "../../test/speed";
 import { topicHass } from "../../test/topics";
+import { guardTaps } from "../components/tap-guard";
 import type { Page } from "../core/bar";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import { discoveryOf } from "../core/discovery/discovery";
@@ -537,6 +538,27 @@ describe("fh-field-page-card", () => {
       expect((await popup()).stack).toEqual([
         { entityId: "sensor.pool_disk_used_perc", isReadOnly: true },
       ]);
+    });
+
+    it("never opens a line that was added while the finger was down", async () => {
+      guardTaps();
+      const before = at([...PROJECTS, ...repository("station", { pulls: 1 })]);
+      const element = await page({ hass: before });
+      const lines = (): HTMLElement[] => findAll(element, "button.line");
+      for (const [index, line] of lines().entries()) {
+        await update(element, before);
+        const name = textOf(line);
+        const change = (): Promise<void> =>
+          update(element, withState(before, "sensor.garden_ci_state", "failure"));
+        await tapWhile(line, change, () => lines()[index]!);
+        const opened = document.querySelector<FullHousePopup>("fh-popup");
+        // It opens what the finger came down on, or nothing where another line is there now.
+        const isSame = textOf(lines()[index]!) === name;
+        expect(opened?.stack.length ?? 0).toBe(isSame ? 1 : 0);
+        opened?.remove();
+      }
+      // Lines below the new one have moved.
+      expect(textOf(lines()[1]!)).toContain("garden");
     });
 
     it("does nothing on the line of a whole integration", async () => {

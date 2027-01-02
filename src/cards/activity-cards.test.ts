@@ -14,7 +14,8 @@ import {
   type Values,
 } from "../../test/activity";
 import type { FixtureEntity } from "../../test/fixture";
-import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { find, findAll, mount, tapWhile, textOf, withState } from "../../test/mount";
+import { guardTaps } from "../components/tap-guard";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
@@ -162,6 +163,26 @@ describe("the page Activity", () => {
     expect(findAll(element, ".bars li.now")).toHaveLength(2);
   });
 
+  it.each([
+    ["en", "<0.1"],
+    ["de", "<0,1"],
+  ])("does not say that a day with a few steps had none, in %s", async (language, few) => {
+    answer({
+      "sensor.watch_steps": [
+        ["2026-12-27T23:10:00Z", 0],
+        ["2026-12-28T20:00:00Z", 49],
+        ["2026-12-28T23:10:00Z", 0],
+        ["2026-12-29T20:00:00Z", 50],
+        ["2026-12-29T23:10:00Z", 0],
+      ],
+    });
+    const hass = withState(home(watch(), { language }), "sensor.watch_steps", "0");
+    const element = await card<ActivityPageCard>(PAGE, hass);
+    const [steps] = findAll(element, ".bars");
+    const values = [...steps!.querySelectorAll("li > span:first-child")].map(textOf);
+    expect(values.slice(-3, -1)).toEqual([few, few.slice(1)]);
+  });
+
   it("writes numbers and days for German", async () => {
     const element = await card<ActivityPageCard>(PAGE, home(watch(), { language: "de" }));
     const text = allText(element);
@@ -265,6 +286,26 @@ describe("the page Activity", () => {
       home(watch().filter(({ id }) => !id.includes("last_sync"))),
     );
     expect(unsure.shadowRoot!.textContent).not.toMatch(/6,240|No values/);
+  });
+
+  it("never opens the pulse that came above the weight while the finger was down", async () => {
+    guardTaps();
+    const pulse = "sensor.watch_resting_heart_rate";
+    answer({});
+    const hass = home([...watch(), ...scale()]);
+    const element = await card<ActivityPageCard>(PAGE, withState(hass, pulse, "unavailable"));
+    const lines = (): HTMLElement[] => findAll(element, "button.line");
+    expect(lines().map(textOf)).toEqual([expect.stringMatching(/^Weight/)]);
+    const change = async (): Promise<void> => {
+      element.hass = hass;
+      await settled(element);
+    };
+    await tapWhile(lines()[0]!, change, () => lines()[0]!);
+    expect(lines().map(textOf)[0]).toMatch(/^Resting pulse/);
+    expect(document.querySelector("fh-popup")).toBeNull();
+    lines()[0]!.click();
+    expect(document.querySelector("fh-popup")).not.toBeNull();
+    document.querySelector("fh-popup")!.remove();
   });
 
   it("reads the past once, however often a value changes", async () => {

@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { hasPageValues, type PersonalDevice } from "../core/discovery/personal";
 import { EveryMinute } from "../core/every-minute";
 import { asTitle, languageOf, t } from "../core/i18n";
@@ -269,7 +270,11 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
                 ),
               )}
               <ul class="surface" role="list">
-                ${measures.map((measure) => this.measure(hass, measure, now))}
+                ${repeat(
+                  measures,
+                  ({ id }) => id,
+                  (measure) => this.measure(hass, measure, now),
+                )}
               </ul>`,
           ]
         : []),

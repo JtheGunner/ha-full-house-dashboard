@@ -67,12 +67,34 @@ describe("the kind of a value", () => {
     ["floors down", fact("floors_descended", "floors")],
     ["variability", fact("heart_rate_variability", "ms")],
     ["an average", fact("average_heart_rate", "bpm")],
+    ["a score", fact("resting_heart_rate_score", "")],
+    ["a score with the unit of a pulse", fact("heart_rate_score", "bpm")],
+    ["the lowest pulse", fact("lowest_heart_rate", "bpm")],
+    ["the highest pulse", fact("heart_rate_highest", "bpm")],
+    ["the peak of a pulse", fact("heart_rate_peak", "bpm")],
+    ["how fast a pulse falls", fact("heart_rate_recovery", "bpm")],
+    ["a zone, which has no unit", fact("heart_rate_zone", "")],
     ["muscles", fact("muscle_mass", "kg", "weight")],
     ["food", fact("total_fat", "g", "weight")],
     ["time in bed", fact("sleep_in_bed", "min", "duration")],
     ["falling asleep", fact("sleep_to_fall_asleep", "min", "duration")],
     ["a setting", fact("steps", "steps", "", { category: "config" })],
   ])("is none for %s", (_, value) => expect(kindOf(value)).toBeUndefined());
+
+  it.each(["heart_rate", "current_heart_rate", "last_heart_rate"])(
+    "is the pulse without a unit only where the key %s says nothing else",
+    (key) => {
+      expect(kindOf(fact(key, ""))).toBe("pulse");
+      expect(kindOf(fact(`${key}_samples`, ""))).toBeUndefined();
+    },
+  );
+
+  it("keeps a score of the heart from others as well", () => {
+    const score = measured("watch", "resting_heart_rate_score", "80");
+    const hass = homeWith([...watch(), score, ADA, BEN], { user: "ben", isAdmin: true });
+    const { discovery } = discover(hass, { owners: { watch: "person.ada" } });
+    expect(isHiddenValue(hass, discovery, score.id)).toBe(true);
+  });
 
   it("knows a synchronisation by its key and not every time", () => {
     expect(isSyncTime(fact("last_sync_time", "", "timestamp"))).toBe(true);

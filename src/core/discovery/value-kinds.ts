@@ -62,7 +62,17 @@ const SYNC_KEY = /(^|_)last_sync|^last_update$/;
 export const isSyncTime = ({ domain, deviceClass, key }: Fact): boolean =>
   domain === "sensor" && SYNC_CLASSES.includes(deviceClass) && SYNC_KEY.test(key);
 
-const isPulse = (unit: string): boolean => unit === "" || /^(bpm|beats\/min|1\/min)$/i.test(unit);
+const PULSE_UNIT = /^(bpm|beats\/min|1\/min)$/i;
+/** What is told of a pulse and is none: how much it varies, how good it is, or how far it goes. */
+const NO_PULSE = [
+  ...["sleep", "variability", "hrv", "score", "recovery"],
+  ...["lowest", "highest", "low", "high", "peak"],
+];
+/** Without a unit, a key with any other word can be a number of whatever it says. */
+const PULSE_WORDS = [
+  ...["heart", "rate", "heartrate", "pulse", "bpm", "resting", "rest"],
+  ...["current", "last", "latest", "today"],
+];
 
 /** The kind of a value, told by class, unit and key. What no rule fits has none. */
 export function kindOf(fact: Fact): ValueKind | undefined {
@@ -96,8 +106,8 @@ export function kindOf(fact: Fact): ValueKind | undefined {
     case "weight":
       return isOnly(WEIGHT_WORDS) ? "weight" : undefined;
     case "pulse":
-      // How much it varies is measured in milliseconds.
-      if (has("sleep", "variability", "hrv") || !isPulse(unit)) return undefined;
+      if (has(...NO_PULSE)) return undefined;
+      if (!PULSE_UNIT.test(unit) && (unit !== "" || !isOnly(PULSE_WORDS))) return undefined;
       return has("resting", "rest") ? "resting_pulse" : "pulse";
     default:
       return undefined;
