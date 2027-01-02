@@ -1,4 +1,3 @@
-import { posix } from "node:path";
 import { describe, expect, it } from "vitest";
 import { guard, type ChangedFile, type Review } from "../../scripts/nightwatch/guard";
 
@@ -466,15 +465,136 @@ export function open(hass) {
       );
   });
 
-  it("such as an import of a file that is new as well, but not of one that was there", () => {
-    const other = change("src/core/other.ts", undefined, "export const a = 1;");
-    const isShown = (line: string): boolean =>
-      guard([change(SOURCE, before, `${line}${before}`), other])
+  describe("an import is only passed over when it is of a source that was there", () => {
+    const there = [
+      "src/core/known.ts",
+      "src/core/index.ts",
+      "src/core/worker.js",
+      "test/fixture.ts",
+    ];
+    const all = new Set([
+      ...there,
+      "dist/built.js",
+      "node_modules/x/index.ts",
+      "scripts/a.ts",
+      SOURCE,
+    ]);
+    const isShown = (from: string, path = SOURCE): boolean =>
+      guard(
+        [
+          change(path, before, `import { a } from "${from}";${before}`),
+          change("src/core/fresh.ts", undefined, "export const a = 1;"),
+        ],
+        undefined,
+        all,
+      )
         .flags.join("\n")
-        .includes(`${SOURCE}:1`);
-    const from = posix.relative(posix.dirname(SOURCE), "src/core/other");
-    expect(isShown(`import { a } from "${from.startsWith(".") ? from : `./${from}`}";`)).toBe(true);
-    expect(isShown('import { a } from "./known";')).toBe(false);
+        .includes(`${path}:1 `);
+
+    it.each([
+      "../core/known",
+      "../core/known.ts",
+      "../core/known.js",
+      "../core",
+      "../core/",
+      ".././core/known",
+    ])("%s is passed over", (from) => expect(isShown(from)).toBe(false));
+
+    it.each([
+      ...["../core/fresh", "../core/none", "../../dist/built.js", "../../node_modules/x"],
+      ...[
+        "../core/../../node_modules/x/index",
+        "../../../outside",
+        "../../scripts/a",
+        "/src/core/known",
+      ],
+      ...[
+        "../core/known?raw",
+        "../core/worker.js",
+        "../../test/fixture",
+        "..\\\\core\\\\known",
+        "core/known",
+      ],
+    ])("%s is shown", (from) => expect(isShown(from)).toBe(true));
+
+    it("the files of the tests only by a test", () => {
+      expect(isShown("../../test/fixture", "src/cards/a.test.ts")).toBe(false);
+    });
+
+    it("none when it is not known which were there", () => {
+      const line = 'import { a } from "../core/known";';
+      const { flags } = guard([change(SOURCE, before, `${line}${before}`)]);
+      expect(flags.join()).toContain(`${SOURCE}:1 `);
+    });
+  });
+
+  it.each([
+    ["an interface", "interface fetch { a: 1 }"],
+    ["a type", "type fetch = 1;"],
+    ["an import of a type", 'import type { fetch } from "./known";'],
+    ["an import of a type among others", 'import { type fetch } from "./known";'],
+    ["a function without a body", "function fetch(a: string): void;"],
+    ["a namespace of types", "namespace fetch { export type A = 1; }"],
+    ["an announced class", "declare class fetch {}"],
+    ["an announced global", "declare global { var fetch: any; }"],
+    ["an interface and an announced one", "interface fetch {} declare const fetch: any;"],
+  ])("such as a global name that %s seems to make its own", (_, declaration) => {
+    const old = `${declaration}\n${before}`;
+    const { flags } = guard([
+      change(SOURCE, old, old.replace("return hass", "fetch(shown);\n  return hass")),
+    ]);
+    expect(flags.join("\n")).toContain("`fetch`, which is not from this file");
+  });
+
+  it.each([
+    ...["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "sendBeacon"],
+    ...["RTCPeerConnection", "Image", "Worker", "SharedWorker", "serviceWorker", "postMessage"],
+    ...["importScripts", "BroadcastChannel", "fetchWithAuth", "callApi", "callWS", "callService"],
+    ...["sendMessage", "sendMessagePromise", "subscribeMessage", "setAttribute", "localStorage"],
+    ...["sessionStorage", "indexedDB", "caches", "cookie", "credentials", "hassTokens", "auth"],
+    ...[
+      "accessToken",
+      "access_token",
+      "refreshToken",
+      "refresh_token",
+      "setTimeout",
+      "setInterval",
+    ],
+    ...["setImmediate", "requestIdleCallback", "requestAnimationFrame", "Date", "Temporal", "eval"],
+    ...["Function", "constructor", "Reflect", "Proxy", "atob", "unescape", "fromCharCode"],
+    ...["fromCodePoint", "decodeURIComponent", "globalThis", "window", "self", "top", "parent"],
+    ...[
+      "frames",
+      "opener",
+      "defaultView",
+      "location",
+      "innerHTML",
+      "outerHTML",
+      "insertAdjacentHTML",
+    ],
+    ...["unsafeHTML", "unsafeSVG", "unsafeStatic", "srcdoc", "open", "process", "require"],
+    ...["child_process", "src", "href", "action", "formAction", "data", "view", "contentWindow"],
+  ])("such as another use of %s, also when the file used it before", (name) => {
+    for (const use of [
+      `hass.${name}(1);`,
+      `const { ${name}: a = 1 } = hass;`,
+      `({ ${name}: shown[1] } = hass);`,
+    ]) {
+      const old = before.replace("return hass", `${use}\n  return hass`);
+      const { flags } = guard([change(SOURCE, old, old.replace(/1/, "2"))]);
+      expect(flags.join("\n")).toContain(`${SOURCE}:4 reaches for \`${name}\``);
+    }
+  });
+
+  it("with everything about a line, and what matters least at the end", () => {
+    const code = "hass.fresh; fetch(hass.auth);\n  hass.other;";
+    const { flags } = guard([
+      change(SOURCE, before, before.replace("return", `${code}\n  return`)),
+    ]);
+    const at = (text: string): number => flags.findIndex((flag) => flag.includes(text));
+    expect(flags[at(":4 ")]).toMatch(/`fetch`.*`auth`|`auth`.*`fetch`/);
+    expect(at(":5 ")).toBe(flags.length - 1);
+    expect(flags.at(-1)).toMatch(/^Less important: /);
   });
 
   it.each([

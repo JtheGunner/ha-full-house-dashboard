@@ -26,6 +26,10 @@ export async function supportedVersions(git: Git, base: string): Promise<string[
   return [pinned.trim(), hacs.homeassistant];
 }
 
+/** Every file of a commit. */
+export const filesAt = async (git: Git, commit: string): Promise<Set<string>> =>
+  new Set((await git("ls-tree", "-r", "--name-only", "-z", commit)).split("\0").filter(Boolean));
+
 /** Every file that differs from `base`, those that were never added included. */
 export async function changesSince(git: Git, base: string): Promise<ChangedFile[]> {
   await git("add", "--all");
