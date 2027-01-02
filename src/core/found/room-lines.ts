@@ -6,7 +6,6 @@ import {
   assumedRooms,
   isRefused,
   refuseRoom,
-  storeRoom,
   type AskedRoom,
   type AssumedRoom,
 } from "../assumed-rooms";
@@ -18,7 +17,7 @@ import { relationsOf } from "../relations/store";
 import { roomName } from "../topics/security";
 import type { HomeAssistant } from "../types";
 import { askAgainChoices } from "./ask-again";
-import type { Choice, LineState, Leaving } from "./choices";
+import type { Choice, LineState } from "./choices";
 import type { Context, FoundGroup, FoundLine } from "./lines";
 import { isWithheld } from "./private";
 
@@ -144,27 +143,27 @@ export function roomStateOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
   { deviceId, areaId, choice }: RoomSubject,
-  /** The area that the last answer on this page takes the device out of. */
-  leaving?: string,
+  /** Whether Home Assistant still has to show what this page has changed there. */
+  isMoving = false,
 ): LineState {
   const device = hass.devices[deviceId];
   const answer = config.assumed_rooms?.[deviceId];
+  const shownId = device?.area_id ?? undefined;
+  // Another area than the one that was chosen here is none of this page's business.
+  const isOfOthers = shownId !== undefined && !isMoving;
   if (choice) {
-    // Another area than the one that was chosen here is none of this page's business.
-    const isAnswered = device?.area_id === answer;
-    const isLeaving = leaving !== undefined && device?.area_id === leaving;
-    if (!device || (device.area_id && !isAnswered && !isLeaving)) return { is: "settled" };
+    if (!device || (isOfOthers && shownId !== answer)) return { is: "settled" };
     if (answer === false) return { is: "left_out" };
     if (!answer) return { is: "shown" };
-    return isAnswered
+    return shownId === answer
       ? { is: "accepted", option: answer }
-      : { is: "shown", option: answer, isWritten: true };
+      : { is: "shown", option: answer };
   }
-  if (areaId && device?.area_id === areaId) return { is: "accepted" };
-  if (!device || (areaId && device.area_id)) return { is: "settled" };
+  if (isMoving && answer === false) return { is: "left_out" };
+  if (areaId && shownId === areaId) return { is: "accepted" };
+  if (!device || (areaId && isOfOthers)) return { is: "settled" };
   if (isRefused(config, deviceId)) return { is: "left_out" };
-  const isWritten = areaId !== undefined && answer === areaId;
-  return { is: "shown", ...(isWritten && { isWritten }) };
+  return { is: "shown" };
 }
 
 /**
@@ -175,63 +174,50 @@ export function roomChoicesOf(subject: RoomSubject, state: LineState): Choice[] 
   const { deviceId, areaId, choice } = subject;
   if (choice) return choicesAmong(deviceId, choice, state);
   if (!areaId) return askAgainChoices(state, (config) => allowRoom(config, deviceId));
-  const { is, isWritten } = state;
-  const isDisabled = is === "settled";
-  const isStored = is === "accepted";
+  const isStored = state.is === "accepted";
+  const fromId = isStored ? areaId : undefined;
   return [
     {
-      label: "store_room",
+      ...storeChoice(deviceId, areaId, fromId),
       isPressed: isStored,
-      isDisabled,
-      apply: (hass) => storeRoom(hass, deviceId, areaId),
-      undo: (config) =>
-        is === "left_out" ? refuseRoom(config, deviceId) : allowRoom(config, deviceId),
-      change: (config) => acceptRoom(config, deviceId, areaId),
+      isDisabled: state.is === "settled",
     },
-    {
-      label: "wrong_room",
-      isPressed: is === "left_out",
-      isDisabled,
-      ...((isStored || isWritten) && {
-        apply: (hass: HomeAssistant) => storeRoom(hass, deviceId, null),
-      }),
-      change: (config) => refuseRoom(config, deviceId),
-    },
+    noneChoice("wrong_room", deviceId, state, fromId),
   ];
 }
+
+const storeChoice = (deviceId: string, areaId: string, fromId: string | undefined): Choice => ({
+  label: "store_room",
+  move: { deviceId, areaId, fromId },
+  change: (config) => acceptRoom(config, deviceId, areaId),
+});
+
+const noneChoice = (
+  label: "wrong_room" | "no_room",
+  deviceId: string,
+  { is }: LineState,
+  fromId: string | undefined,
+): Choice => ({
+  label,
+  isPressed: is === "left_out",
+  isDisabled: is === "settled",
+  move: { deviceId, areaId: null, fromId },
+  change: (config) => refuseRoom(config, deviceId),
+});
 
 /** A button for each likely room, one that opens all others, and one for no room at all. */
 function choicesAmong(
   deviceId: string,
   { likely, others }: NonNullable<RoomSubject["choice"]>,
-  { is, option, isWritten }: LineState,
+  state: LineState,
 ): Choice[] {
-  const isDisabled = is === "settled";
-  const isStored = is === "accepted";
-  // What applied before, in case Home Assistant refuses the new answer.
-  const before = (config: FullHouseConfig): FullHouseConfig => {
-    if (is === "left_out") return refuseRoom(config, deviceId);
-    return option ? acceptRoom(config, deviceId, option) : allowRoom(config, deviceId);
-  };
-  const first: Leaving | undefined =
-    option === undefined
-      ? undefined
-      : {
-          areaId: option,
-          apply: (hass) => storeRoom(hass, deviceId, null),
-          ...(isStored && {
-            undo: (hass: HomeAssistant) => storeRoom(hass, deviceId, option),
-          }),
-        };
+  const isDisabled = state.is === "settled";
+  const storedId = state.is === "accepted" ? state.option : undefined;
   const store = ({ id, name }: NamedArea): Choice => ({
-    label: "store_room",
+    ...storeChoice(deviceId, id, storedId),
     text: name,
-    isPressed: isStored && option === id,
+    isPressed: storedId === id,
     isDisabled,
-    ...(first && option !== id && { first }),
-    apply: (hass) => storeRoom(hass, deviceId, id),
-    undo: before,
-    change: (config) => acceptRoom(config, deviceId, id),
   });
   return [
     ...likely.map(store),
@@ -239,7 +225,7 @@ function choicesAmong(
       ? [
           {
             label: "other_room",
-            isPressed: isStored && others.some(({ id }) => id === option),
+            isPressed: others.some(({ id }) => id === storedId),
             isDisabled,
             asks: others.map(store),
             asksFor: "rooms",
@@ -247,15 +233,7 @@ function choicesAmong(
           } satisfies Choice,
         ]
       : []),
-    {
-      label: "no_room",
-      isPressed: is === "left_out",
-      isDisabled,
-      ...((isStored || isWritten) && {
-        apply: (hass: HomeAssistant) => storeRoom(hass, deviceId, null),
-      }),
-      change: (config) => refuseRoom(config, deviceId),
-    },
+    noneChoice("no_room", deviceId, state, storedId),
   ];
 }
 

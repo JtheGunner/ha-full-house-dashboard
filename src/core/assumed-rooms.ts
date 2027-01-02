@@ -192,6 +192,14 @@ export const acceptRoom = (
 export const refuseRoom = (config: FullHouseConfig, deviceId: string): FullHouseConfig =>
   remember(config, deviceId, false);
 
+/** Says about the room again what was said before. */
+export const answerAgain = (
+  config: FullHouseConfig,
+  deviceId: string,
+  answer: string | false | undefined,
+): FullHouseConfig =>
+  answer === undefined ? allowRoom(config, deviceId) : remember(config, deviceId, answer);
+
 /** Forgets what was said about the room, so that it may be assumed again. */
 export function allowRoom(config: FullHouseConfig, deviceId: string): FullHouseConfig {
   const assumed_rooms = { ...config.assumed_rooms };

@@ -204,6 +204,19 @@ describe("a room that is assumed", () => {
     expect(text()).toBe("No room is assumed");
   });
 
+  it("is back in Home Assistant when it cannot be remembered that it is wrong", async () => {
+    const { server, press, text } = await open();
+    await press("Enter in Home Assistant");
+    server.failure["lovelace/config/save"] = { code: "unauthorized", message: "No" };
+    await press("Not there");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
+    expect(server.area).toBe("hall");
+    server.failure = {};
+    await press("Not there");
+    expect(text()).toBe("No room is assumed");
+    expect(server.area).toBeNull();
+  });
+
   it("can be accepted after it was refused", async () => {
     const { element, server, press, pressed } = await open({ assumed_rooms: { lost: false } });
     find<HTMLButtonElement>(element, "h2 button").click();
@@ -542,7 +555,7 @@ describe("a sensor whose past leaves several rooms open", () => {
     await press("Hall");
     expect(text()).toBe("Entered in Home Assistant: Hall");
     await press("No room");
-    // It leaves the one room before the other is remembered, see `first` of `Choice`.
+    // It leaves the one room before the other is remembered, see `move` of `FoundSession`.
     expect(areasSent(server.sent)).toEqual(["bath", null, "hall", null]);
     expect(server.saved.assumed_rooms).toEqual({ lost: false });
     expect(text()).toBe("No room is assumed");
@@ -619,6 +632,88 @@ describe("a sensor whose past leaves several rooms open", () => {
     // Somebody has moved it back since, which is not what this page did.
     setArea("bath");
     await update();
+    await press("No room");
+    expect(areasSent(server.sent)).toEqual(["bath", null, "hall"]);
+  });
+
+  const quick = async (element: FoundCard, ...labels: string[]): Promise<void> => {
+    for (const label of labels) {
+      find<HTMLButtonElement>(element, `button[aria-label="${label}: Lost"]`).click();
+      await element.updateComplete;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await element.updateComplete;
+  };
+  const refusing =
+    (...areas: string[]) =>
+    ({ area_id }: Call) =>
+      areas.includes(area_id ?? "")
+        ? { error: { code: "not_found", message: "No such area" }, isDone: false }
+        : undefined;
+
+  it.each([
+    ["the second of two quick answers", [], ["Bath", "Hall"], ["hall"]],
+    [
+      "two quick answers after one that was carried out",
+      ["Bath"],
+      ["Hall", "Study"],
+      ["hall", "study"],
+    ],
+    ["the first of two quick answers", [], ["Hall", "Bath"], ["hall"]],
+  ])("keeps what was really carried out when %s is refused", async (_, before, labels, refused) => {
+    for (const isLate of [false, true]) {
+      window.history.replaceState(null, "", `/home-${Math.random()}/topic-found`);
+      const { element, server, press, pressed, text, update } = await openHome({}, { isLate });
+      for (const label of before) await press(label);
+      server.onUpdate = refusing(...refused);
+      await quick(element, ...labels);
+      await update();
+      expect(server.saved.assumed_rooms).toEqual({ lost: "bath" });
+      expect(server.area).toBe("bath");
+      expect(pressed()[1]).toBe("true");
+      if (refused.length === 1 && labels[0] === "Hall") expect(text()).toContain("Bath");
+      element.remove();
+    }
+  });
+
+  it("is back in its room when no room cannot be remembered", async () => {
+    const { server, press, pressed } = await openHome();
+    await press("Bath");
+    server.failure["lovelace/config/save"] = { code: "unauthorized", message: "No" };
+    await press("No room");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "bath" });
+    expect(server.area).toBe("bath");
+    expect(pressed()[1]).toBe("true");
+  });
+
+  it("says no room while Home Assistant still shows the earlier one", async () => {
+    const { press, text, update, disabled } = await openHome({}, { isLate: true });
+    await press("Bath");
+    await update();
+    await press("No room");
+    expect(text()).toBe("No room is assumed");
+    expect(disabled()).not.toContain(true);
+    await update();
+    expect(text()).toBe("No room is assumed");
+  });
+
+  it("says the last of several quick answers while none of them is shown yet", async () => {
+    const { element, text, update, disabled } = await openHome({}, { isLate: true });
+    await quick(element, "Bath", "Hall");
+    expect(text()).toBe("Not in Home Assistant yet: Hall");
+    expect(disabled()).not.toContain(true);
+    await update();
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+  });
+
+  it("leaves an area alone that somebody sets while an answer waits for its turn", async () => {
+    const { element, server, press, setArea } = await openHome();
+    await press("Bath");
+    server.onUpdate = ({ area_id }) => {
+      if (area_id === "hall") setTimeout(() => setArea("kitchen"));
+      return undefined;
+    };
+    await quick(element, "Hall");
     await press("No room");
     expect(areasSent(server.sent)).toEqual(["bath", null, "hall"]);
   });

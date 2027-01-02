@@ -95,18 +95,16 @@ export interface LineState {
     | "recognised"
     | "accepted";
   isUsed?: boolean;
-  /** The page has written the room into Home Assistant, which does not show it yet. */
-  isWritten?: boolean;
   /** Which of the options applies; none where the dashboard decides. Of a source, its field. */
   option?: string;
 }
 
-/** How a device leaves the area that this page has given it. */
-export interface Leaving {
-  areaId: string;
-  apply: (hass: HomeAssistant) => Promise<void>;
-  /** Puts it back where Home Assistant refuses what comes next. */
-  undo?: (hass: HomeAssistant) => Promise<void>;
+/** An answer about the area of a device in Home Assistant; `null` is none. */
+export interface Move {
+  deviceId: string;
+  areaId: string | null;
+  /** The area that the device has by this line, which the answer may take it out of. */
+  fromId?: string | undefined;
 }
 
 export interface Choice {
@@ -126,19 +124,8 @@ export interface Choice {
   asks?: Choice[];
   /** The heading of these, if they are not fields of life. */
   asksFor?: LocaleKey;
-  /** What it changes in Home Assistant itself, before the settings. */
-  apply?: (hass: HomeAssistant) => Promise<void>;
-  /**
-   * Takes `change` back where `apply` fails. With it, the settings only remember what `apply` does.
-   * They are saved first, because without them it could not be taken back later.
-   */
-  undo?: (config: FullHouseConfig) => FullHouseConfig;
-  /**
-   * For an answer that replaces another one in Home Assistant: takes that one out before the new one
-   * is remembered. Wherever it breaks off, the settings then never name another area than Home
-   * Assistant has, which would look like one that somebody else has set.
-   */
-  first?: Leaving;
+  /** What it changes in Home Assistant itself. The settings only remember it. */
+  move?: Move;
   change: (config: FullHouseConfig) => FullHouseConfig;
 }
 
@@ -147,14 +134,15 @@ export function stateOf(
   config: FullHouseConfig,
   discovery: Discovery,
   subject: Subject,
-  leaving?: string,
+  /** Whether Home Assistant still has to show what this page has changed there. */
+  isMoving = false,
 ): LineState {
   const { type, question, thing, leads } = subject;
   if (type === "owner") return ownerStateOf(discovery, subject);
   if (type === "field" || type === "source") return fieldStateOf(hass, config, discovery, subject);
   if (subject.pair) return pairStateOf(hass, config, subject.pair);
   if (subject.machine) return machineStateOf(hass, config, discovery, subject.machine);
-  if (subject.room) return roomStateOf(hass, config, subject.room, leaving);
+  if (subject.room) return roomStateOf(hass, config, subject.room, isMoving);
   const id = leads[0]!;
   // Browsers are in no list of what was found.
   if (isBrowser(hass, id))

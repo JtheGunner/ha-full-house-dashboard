@@ -562,9 +562,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   private stateOf({ hass, config, discovery }: Context, line: Target): LineState | undefined {
     const { subject } = line;
     if (!subject) return undefined;
-    const areaId = subject.room && hass.devices[subject.room.deviceId]?.area_id;
-    const leaving = this.session?.leavingOf(choiceKey(line), areaId);
-    return stateOf(hass, config, discovery, subject, leaving);
+    const isMoving = subject.room && this.session?.isMoving(hass, subject.room.deviceId);
+    return stateOf(hass, config, discovery, subject, isMoving);
   }
 
   /** What applies to a line now, where that is no longer what its text says. */
@@ -695,9 +694,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         void session.choose(this.hass!, choiceKey(target), choice.change, {
           setting: choice.setting,
           sets: setKeys(target),
-          apply: choice.apply,
-          undo: choice.undo,
-          first: choice.first,
+          move: choice.move,
         });
       }}
     >
