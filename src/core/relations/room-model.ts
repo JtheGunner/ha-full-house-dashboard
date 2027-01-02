@@ -106,8 +106,7 @@ export type AreaEvidence = readonly number[];
  * From here on 96 of 100 were right, measured like `SURE`. Stricter than there, because a home whose
  * rooms are known has more to lose by a wrong one.
  */
-const SURE_OF_AREA = 0.9; a little more for safety. */
-const SURE_OF_AREA = 0.84;
+const SURE_OF_AREA = 0.9;
 
 /**
  * How likely a sensor is in an area, next to the area that comes second. To fit to all sensors of
