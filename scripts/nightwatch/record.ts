@@ -68,19 +68,37 @@ async function settle(page: Page, quiet = 200, limit = 1_500): Promise<void> {
   while (Date.now() < end && (await page.evaluate(() => window.nightWatch.quietFor())) < quiet);
 }
 
-async function open(session: Session, dashboard: string, query = ""): Promise<void> {
-  const { page, url } = session;
-  await page.goto(`${url}/${dashboard}/0${query}`, { waitUntil: "domcontentloaded" });
-  const end = Date.now() + SHOW_TIMEOUT_MS;
+/** Waits until something of the subject is there. */
+async function appears({ page }: Session, limit = SHOW_TIMEOUT_MS): Promise<boolean> {
+  const end = Date.now() + limit;
   while (Date.now() < end) {
-    const { roots, items, errorCards } = await look(page).catch(() => ({
-      roots: [],
-      items: [],
-      errorCards: [],
-    }));
-    if (roots.length || items.length || errorCards.length) break;
+    const now = await look(page).catch(() => undefined);
+    if (now && (now.roots.length || now.items.length || now.errorCards.length)) return true;
     await sleep(200);
   }
+  return false;
+}
+
+/** Loads a page of Home Assistant from the start. */
+async function open(session: Session, dashboard: string, query = ""): Promise<boolean> {
+  const { page, url } = session;
+  await page.goto(`${url}/${dashboard}/0${query}`, { waitUntil: "domcontentloaded" });
+  const isShown = await appears(session);
+  await settle(page, 500, 6_000);
+  return isShown;
+}
+
+/**
+ * Goes to the dashboard from another one, when the bundle runs already. While a page loads, the bundle
+ * and Home Assistant race: what changes the cards of others, such as card-mod, leaves those alone that
+ * were drawn before it. They stay like that, so a look at a page just loaded differs by luck.
+ */
+async function enter(session: Session): Promise<void> {
+  const { page, dashboard } = session;
+  await page.evaluate((path) => window.nightWatch.go(path), `/${CONTROL}/0`);
+  await settle(page, 500, 4_000);
+  await page.evaluate((path) => window.nightWatch.go(path), `/${dashboard}/0`);
+  await appears(session, 10_000);
   await settle(page, 500, 6_000);
 }
 
@@ -185,7 +203,9 @@ async function restore(session: Session, moment: Look): Promise<void> {
     await settle(page, 300, 3_000);
     now = await look(page);
   }
-  if (!isBack()) await open(session, session.dashboard);
+  if (isBack()) return;
+  await open(session, session.dashboard);
+  await enter(session);
 }
 
 /** Different controls first: of many that are alike, a few are enough. */
@@ -570,7 +590,9 @@ async function checkAvailable(
 
 async function watchDashboard(session: Session, dashboard: Subject["dashboard"]): Promise<void> {
   const { page, recording, screen, name } = session;
-  await open(session, session.dashboard);
+  const isShown = await open(session, session.dashboard);
+  recording.reactions[`${name}: open directly`] = isShown ? ["shows the subject"] : [];
+  await enter(session);
   // A press of the dashboard before may have made it dark.
   await page.evaluate(() => window.nightWatch.setTheme(false));
   await sleep(1_500);

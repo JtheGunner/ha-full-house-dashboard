@@ -71,6 +71,8 @@ A subject can bring a second dashboard, `handMade`. Ours has one (`hand-made.ts`
 
 What looks like a break is watched again from the start, with both builds. Only what happens twice counts. The browser tests of this dashboard run last; a failed one is repeated, and then tried with the build before.
 
+A page is looked at after coming from another dashboard. While a page loads, the bundle and Home Assistant race: card-mod, for example, never styles a card that was drawn before it ran, so a page just loaded differs by luck. Of the direct load, only errors count and whether the subject appears.
+
 ## Judging
 
 `judge(comparison)` applies one rule to each difference (`RULES` in `judge.ts`, each with its reason). The idea behind them:
@@ -86,4 +88,5 @@ What looks like a break is watched again from the start, with both builds. Only 
 
 - Only what the given dashboard shows is watched. A card that is configured in another way can break unseen.
 - At most fourteen controls (24 on the dashboard made by hand), six entities and two editors are tried per screen (`LIMITS` in `record.ts`).
+- What is wrong only on a page that was loaded directly, and is neither an error nor missing, goes unseen.
 - Closed shadow roots, sounds, and what needs a real device, such as a camera stream, are not seen.
