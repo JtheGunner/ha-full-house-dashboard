@@ -110,6 +110,7 @@ function isValve(hass: HomeAssistant, id: string): boolean {
 
 /** Controllers that do nothing but water. Their switches are called after the zone, such as `lawn`. */
 const WATERING_PLATFORMS: ReadonlySet<string> = new Set([
+  "gardena_bluetooth",
   "hydrawise",
   "melnor",
   "rachio",
@@ -117,12 +118,12 @@ const WATERING_PLATFORMS: ReadonlySet<string> = new Set([
   "rainmachine",
   "yardian",
 ]);
-/** Also at the end of a longer German word, and before one, as in `bewaesserungspumpe`. */
+/** The German words also inside a longer one, as in `rasensprinkler` or `bewaesserungspumpe`. */
 const WATERING =
-  /((^|_)(watering|irrigation|sprinklers?)|sprenger|beregnung\w*|bewae?sserung\w*)\d*(_|$)/;
+  /(^|_)(watering|irrigation)\d*(_|$)|sprinkler|sprenger|beregn(er|ung)|bewae?sserung/;
 /** What is set up at a watering and starts none, by what its key or id ends with. */
 const OF_WATERING_SETTING =
-  /(^|_)(standby|\w*delay|regenpause|pause|frequency|(auto|extra|smart)_(watering|irrigation)|auto|automatic|automatik|\w*sensor)(_\d+)?$/;
+  /(^|_)(standby|\w*delay|\w*pause|frequency|(auto|extra)_(watering|irrigation)|auto|automatic|\w*automatik|\w*zeitplan|\w*sensor)(_\d+)?$/;
 
 /** Whether a switch lets water flow in the garden. The key decides alone where it names a setting. */
 function isWatering(hass: HomeAssistant, id: string): boolean {

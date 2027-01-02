@@ -265,15 +265,24 @@ describe("a switch that waters the garden", () => {
     ...["irrigation", "irrigation_switch", "garden_watering", "watering_2", "lawn_sprinkler"],
     ...["sprinklers", "rain_bird_sprinkler_3", "bewasserung", "bewaesserung_hochbeet"],
     ...["gartenbewasserung", "bewasserungspumpe", "rasensprenger", "beregnung_rasen"],
+    ...["rasensprinkler", "sprinkleranlage", "rasenberegner", "rasensprengerpumpe"],
+    ...["smart_irrigation", "bewaesserungsanlage"],
   ])("asks by its id: %s", (id) => expect(asks(id)).toBe(true));
 
   it("asks by its key, whatever it is called", () => {
     for (const key of ["watering", "manual_watering"]) expect(asks("lawn", { key })).toBe(true);
   });
 
-  it.each(["hydrawise", "melnor", "rachio", "rainbird", "rainmachine", "yardian"])(
-    "asks for a zone of %s, which is called after the lawn",
-    (platform) => expect(asks("front_lawn", { platform })).toBe(true),
+  it.each([
+    "gardena_bluetooth",
+    "hydrawise",
+    "melnor",
+    "rachio",
+    "rainbird",
+    "rainmachine",
+    "yardian",
+  ])("asks for a zone of %s, which is called after the lawn", (platform) =>
+    expect(asks("front_lawn", { platform })).toBe(true),
   );
 
   it("asks for a schedule that the switch starts", () =>
@@ -289,7 +298,8 @@ describe("a switch that waters the garden", () => {
 
   it.each([
     ...["irrigation_rain_delay", "irrigation_schedule", "irrigation_pause", "irrigation_led"],
-    ...["bewasserung_automatik", "smart_irrigation", "irrigation_rain_sensor"],
+    ...["bewasserung_automatik", "bewasserungsautomatik", "bewasserungspause"],
+    ...["bewasserungszeitplan", "irrigation_rain_sensor"],
     ...["front_lawn", "pump", "water_heater", "fountain"],
   ])("does not ask for a setting or anything else: %s", (id) => expect(asks(id)).toBe(false));
 
