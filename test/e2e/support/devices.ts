@@ -1,4 +1,4 @@
-import type { HomeAssistantClient } from "./client";
+import type { HomeAssistantClient } from "./client.ts";
 
 /** The id that Home Assistant gave the device of an entity. */
 export async function deviceOf(client: HomeAssistantClient, entity_id: string): Promise<string> {
