@@ -193,13 +193,17 @@ describe("a valve that is a switch or a list", () => {
     ...["hauptventil", "ventil_garten", "garden_valves"],
     ...["valve1", "ventil_2", "watervalve", "valve_north_block", "valve_at_the_clock"],
     ...["absperrhahn", "haupthahn_keller", "water_shutoff"],
+    ...["wasserabsperrung", "ventilsteuerung", "gas_valve_unit_2"],
   ])("asks before it opens: %s", (id) => {
     expect(asks(id)).toEqual([true, true]);
     expect(asks("thing", { key: id })).toEqual([true, true]);
   });
 
   it("is told by its id where the key only says what flows", () =>
-    expect(asks("protection_valve_water_supply", { key: "water" })).toEqual([true, true]));
+    expect(asks("protection_valve_cold", { key: "supply" })).toEqual([true, true]));
+
+  it("is told by a key that only says water, which is its supply", () =>
+    expect(asks("hub_water_supply", { key: "water" })).toEqual([true, false]));
 
   it("is told by its key whatever its id says, which anybody can change", () => {
     for (const id of ["garden_schedule", "garden_lights", "rainmachine_1"])

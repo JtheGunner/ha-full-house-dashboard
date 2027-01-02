@@ -89,22 +89,23 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
 const HARMLESS = "(?!_(light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))";
 /** Also at the end of a longer word, and with a number, but not in `ventilation`. */
 const VALVE =
-  /((valves?|ventile?)|(absperr|haupt|wasser|gas|garten|kugel)hahn|(^|_)(water|gas)_shut_?off)\d*(_|$)/;
+  /((valves?|ventil(e|schalter|steuerung)?)|(absperr|haupt|wasser|gas|garten|kugel)hahn|absperrung|(^|_)(water|gas)_shut_?off)\d*(_|$)/;
 /** What is set up at a valve and lets nothing flow, by what its key or id ends with. */
 const OF_VALVE_SETTING =
-  /(^|_)(calibration|(child|auto|key)?lock|kindersicherung|\w*detection|\w*mode|modus|protection|schedule|zeitplan|type|duration|dauer|interval|unit|boost|eco|light|lights|lamp|led|sound|volume|enabled?)(_\d+)?$/;
+  /(^|_)(calibration|(child|auto|key)?lock|kindersicherung|\w*detection|\w*mode|modus|protection|schedule|zeitplan|type|duration|dauer|interval|boost|eco|light|lights|lamp|led|sound|volume|enabled?)(_\d+)?$/;
 
 /**
  * Whether a switch or a list is a valve, which some integrations have only as such. A key that names
- * the valve or its setting decides alone, because anybody can change an id. One that says just what
- * flows, such as `water`, leaves it to the id.
+ * the valve or its setting decides alone, because anybody can change an id. Any other
+ * leaves it to the id, except that a switch that is just called `water` is the supply of a home.
  */
 function isValve(hass: HomeAssistant, id: string): boolean {
   const entry = hass.entities[id];
   const key = entry?.translation_key ?? "";
   if (entry?.entity_category || OF_VALVE_SETTING.test(key)) return false;
   const name = id.slice(domainOf(id).length + 1);
-  return VALVE.test(key) || (VALVE.test(name) && !OF_VALVE_SETTING.test(name));
+  const isSupply = key === "water" && domainOf(id) === "switch";
+  return VALVE.test(key) || isSupply || (VALVE.test(name) && !OF_VALVE_SETTING.test(name));
 }
 
 /** Whether a switch is a valve, or a group that opens one with the others. */

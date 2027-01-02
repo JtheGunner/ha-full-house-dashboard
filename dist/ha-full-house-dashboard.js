@@ -25034,8 +25034,8 @@ function D8(e, t) {
 function O8(e, t) {
 	let n = e.entities[t], r = n?.translation_key ?? "";
 	if (n?.entity_category || sx.test(r)) return !1;
-	let i = t.slice(k(t).length + 1);
-	return ox.test(r) || ox.test(i) && !sx.test(i);
+	let i = t.slice(k(t).length + 1), a = r === "water" && k(t) === "switch";
+	return ox.test(r) || a || ox.test(i) && !sx.test(i);
 }
 function k8(e, t, n = /* @__PURE__ */ new Set()) {
 	if (k(t) === "valve") return n.size > 0;
@@ -25076,7 +25076,7 @@ var N8, P8, F8, I8, L8, R8, z8, ex, tx, nx, rx, ix, ax, ox, sx, cx, lx, ux, dx, 
 			let i = r === n ? e.states[t] : void 0;
 			return i !== void 0 && tx(i) && i.attributes.device_class !== "door";
 		});
-	}, rx = /(^|_)(close|closed|stop|identify|refresh|ping|light|lamp)(_|$)/, ix = ({ state: e }) => ["open", "opening"].includes(e), ax = "(?!_(light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))", ox = /((valves?|ventile?)|(absperr|haupt|wasser|gas|garten|kugel)hahn|(^|_)(water|gas)_shut_?off)\d*(_|$)/, sx = /(^|_)(calibration|(child|auto|key)?lock|kindersicherung|\w*detection|\w*mode|modus|protection|schedule|zeitplan|type|duration|dauer|interval|unit|boost|eco|light|lights|lamp|led|sound|volume|enabled?)(_\d+)?$/, cx = RegExp(`(^|_)(siren|panic|sos|emergency|honk|horn|engine|ignition|remote_start|unlock|opener|open_door|open_gate|homelink|garage|garage_door|gate|keyless|disarm)(?=_|$)${ax}|(^|_)(alarm|open)$`), lx = /(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door|garagentor|hoftor|einfahrtstor|tueroeffner)(_\d+)?$/, ux = /(^|_)(restart|reboot|reset|shut_?down)(_\d+)?$/, dx = /(^|_)(auto|automatic|scheduled|daily|nightly|weekly|allow|enable)(_|$)/, fx = /(generator|genset)_(\w+_)?start$/, px = (e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "_"), mx = /(^|_)(open|opened|partial|partially|pedestrian|unlock|unlocked)(_|$)/, hx = /(^|_)(stop|cancel|abort|power_off)(_|$)/, gx = /(^|_)(gate|garage|garage_door|door|lock|open_closed\w*)(_|$)/, _x = /^(on|auf|offen|oeffnen|_ffnen|geoeffnet|ge_ffnet|(voll|ganz)_\w+)$/, vx = /(^|_)(close|closed|closing|shut|stop|off|zu|geschlossen|schlie\w*|aus)(_|$)|^0_?$/, yx = /(^|_)(partial|partially|partly|half|halb|teilweise)(_|$)/, bx = /(^|_)(active_zones|arm_state|arm_mode|alarm_mode)$/, xx = (e, t) => Array.isArray(t.attributes.options) && t.attributes.options.some((n) => M8(e, t.entity_id, String(n)));
+	}, rx = /(^|_)(close|closed|stop|identify|refresh|ping|light|lamp)(_|$)/, ix = ({ state: e }) => ["open", "opening"].includes(e), ax = "(?!_(light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))", ox = /((valves?|ventil(e|schalter|steuerung)?)|(absperr|haupt|wasser|gas|garten|kugel)hahn|absperrung|(^|_)(water|gas)_shut_?off)\d*(_|$)/, sx = /(^|_)(calibration|(child|auto|key)?lock|kindersicherung|\w*detection|\w*mode|modus|protection|schedule|zeitplan|type|duration|dauer|interval|boost|eco|light|lights|lamp|led|sound|volume|enabled?)(_\d+)?$/, cx = RegExp(`(^|_)(siren|panic|sos|emergency|honk|horn|engine|ignition|remote_start|unlock|opener|open_door|open_gate|homelink|garage|garage_door|gate|keyless|disarm)(?=_|$)${ax}|(^|_)(alarm|open)$`), lx = /(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door|garagentor|hoftor|einfahrtstor|tueroeffner)(_\d+)?$/, ux = /(^|_)(restart|reboot|reset|shut_?down)(_\d+)?$/, dx = /(^|_)(auto|automatic|scheduled|daily|nightly|weekly|allow|enable)(_|$)/, fx = /(generator|genset)_(\w+_)?start$/, px = (e) => e.toLowerCase().replace(/[^a-z0-9]+/g, "_"), mx = /(^|_)(open|opened|partial|partially|pedestrian|unlock|unlocked)(_|$)/, hx = /(^|_)(stop|cancel|abort|power_off)(_|$)/, gx = /(^|_)(gate|garage|garage_door|door|lock|open_closed\w*)(_|$)/, _x = /^(on|auf|offen|oeffnen|_ffnen|geoeffnet|ge_ffnet|(voll|ganz)_\w+)$/, vx = /(^|_)(close|closed|closing|shut|stop|off|zu|geschlossen|schlie\w*|aus)(_|$)|^0_?$/, yx = /(^|_)(partial|partially|partly|half|halb|teilweise)(_|$)/, bx = /(^|_)(active_zones|arm_state|arm_mode|alarm_mode)$/, xx = (e, t) => Array.isArray(t.attributes.options) && t.attributes.options.some((n) => M8(e, t.entity_id, String(n)));
 }));
 // src/core/discovery/plug-machines.ts
 function Cx(e, t = []) {
@@ -26776,7 +26776,7 @@ function nT(e, t, n) {
 				let r = s.has(t);
 				return n.some(_T) ? !r && l.get(t)?.facts.some(gT) ? [] : n.filter(({ domain: e, category: t }) => e === "switch" && !t).filter((t) => r || ((e) => e === void 0 || c.has(void 0) || c.has(e))(ab(e, t.id))).map((e) => e.id) : r ? n.filter(mT).map((e) => e.id) : [];
 			});
-		}(e, a, f, r), m = [.../* @__PURE__ */ new Set([...p, ...Tx(t)])].filter((t) => !k8(e, t)), h = m.filter((e) => !d.has(e)), g = new Set(a.things.flatMap(({ facts: e }) => e.map(({ id: e }) => e))), _ = [...m, ...aT(e, a, h)].filter((e) => g.has(e)), v = lC(e, a, r), { household: ee, security: te } = eC(f), ne = /* @__PURE__ */ new Set([
+		}(e, a, f, r), m = [.../* @__PURE__ */ new Set([...p, ...Tx(t)])].filter((t) => Sd(e, t) !== void 0 || !k8(e, t)), h = m.filter((e) => !d.has(e)), g = new Set(a.things.flatMap(({ facts: e }) => e.map(({ id: e }) => e))), _ = [...m, ...aT(e, a, h)].filter((e) => g.has(e)), v = lC(e, a, r), { household: ee, security: te } = eC(f), ne = /* @__PURE__ */ new Set([
 			...rC(n),
 			...[...ee, ...te].flatMap(({ entities: e }) => e),
 			...n.weather ? [n.weather] : []
@@ -35541,7 +35541,8 @@ var SK = class extends x {
 			round: {
 				type: Boolean,
 				reflect: !0
-			}
+			},
+			ends: { type: Boolean }
 		};
 	}
 	static {
@@ -35636,7 +35637,7 @@ var SK = class extends x {
   `;
 	}
 	constructor() {
-		super(), this.pending = new xK(this), this.checked = !1, this.label = "", this.round = !1;
+		super(), this.pending = new xK(this), this.checked = !1, this.label = "", this.round = !1, this.ends = !1;
 	}
 	get isOn() {
 		return this.pending.value("on", Number(this.checked)) === 1;
@@ -35656,7 +35657,7 @@ var SK = class extends x {
 	}
 	toggle() {
 		let e = !this.isOn;
-		this.pending.choose("on", Number(e)), this.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on: e } }));
+		e && this.ends || (this.pending.choose("on", Number(e)), this.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on: e } })));
 	}
 };
 function CK(e, t, n, r = !1) {
@@ -35665,8 +35666,13 @@ function CK(e, t, n, r = !1) {
 		if (!(t in Cw) || e.state === "unavailable" || t === "siren" && !ww(e) || t === "climate" && !aw(e)) return !1;
 		let n = Cw[t];
 		return !n || K(e, ww(e) ? n.TURN_OFF : n.TURN_ON);
-	}(t) || !t.lamp && j8(e, t)) return b;
-	let { entity_id: i } = t, a = (n) => {
+	}(t)) return b;
+	let { entity_id: i } = t, a = !t.lamp && j8(e, {
+		entity_id: i,
+		state: "off"
+	});
+	if (a && !ww(t)) return b;
+	let o = (n) => {
 		t.lamp ? i8(e, t, n) : e.callService(k(i), n ? "turn_on" : "turn_off", { entity_id: i });
 	};
 	return y`<fh-switch
@@ -35674,7 +35680,8 @@ function CK(e, t, n, r = !1) {
     .label=${n}
     .device=${i}
     .round=${r}
-    @fh-toggle=${(e) => a(e.detail.on)}
+    .ends=${a}
+    @fh-toggle=${(e) => o(e.detail.on)}
   ></fh-switch>`;
 }
 // src/core/number-scale.ts
