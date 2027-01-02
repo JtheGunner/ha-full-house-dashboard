@@ -12,13 +12,12 @@ export interface RepairTarget
   /** Branches, tags or commits on which the same repair is checked as well, such as the last release. */
   alsoOn?: string[];
   attempts?: number;
-  /** For all attempts together, without the checks. */
+  /** For each attempt, without the checks. */
   limits?: { seconds: number; dollars: number };
 }
 
 const ATTEMPTS = 3;
-const LIMITS = { seconds: 60 * 60, dollars: 10 };
-const LEAST_DOLLARS = 0.25;
+const LIMITS = { seconds: 40 * 60, dollars: 5 };
 
 const needsPerson = ({ objections }: Checked): boolean =>
   objections.length > 0 && objections.every(({ isForPerson }) => isForPerson);
@@ -50,17 +49,9 @@ export async function repair(
   let proposal: Proposal | undefined;
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    const left = {
-      seconds: limits.seconds - result.seconds,
-      dollars: limits.dollars - result.dollars,
-    };
-    if (left.seconds <= 0 || left.dollars < LEAST_DOLLARS) {
-      result.rejected = `The limit was reached. Before that: ${result.rejected}`;
-      break;
-    }
     const place = join(folder, `attempt-${attempt}`);
     try {
-      proposal = await propose(finding, { ...target, base, folder: place, limits: left, earlier });
+      proposal = await propose(finding, { ...target, base, folder: place, limits, earlier });
     } catch (error) {
       if (!(error instanceof BudgetReached)) throw error;
       result.rejected = `${error.message} Before that: ${result.rejected}`;

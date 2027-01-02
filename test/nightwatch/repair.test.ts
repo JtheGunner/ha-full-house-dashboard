@@ -239,10 +239,13 @@ describe("a repair", () => {
     expect(git("branch", "--list", "fix/picker")).toBe("");
   });
 
-  it("stops at the limit of the costs", async () => {
-    const { result } = await repairWith([], { target: { limits: { seconds: 100, dollars: 0.6 } } });
-    expect(result.attempts).toBe(1);
-    expect(result.rejected).toContain("The limit was reached");
+  it("has the same limit for each attempt, and stops when the month has no more", async () => {
+    const budget = { file: join(root, "runs.jsonl"), dollarsPerMonth: 5.6 };
+    const { result, requests } = await repairWith([], { target: { budget } });
+    expect(requests.map(({ limits }) => limits.dollars)).toEqual([5, 5]);
+    expect(result.attempts).toBe(2);
+    expect(result.rejected).toContain("could exceed the limit of 5.60");
+    expect(result.rejected).toContain("Nothing was changed");
   });
 
   it("is turned down when the dashboard is still broken, or a check fails", async () => {

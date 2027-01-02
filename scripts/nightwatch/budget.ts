@@ -5,8 +5,8 @@ import { dirname } from "node:path";
 export interface Budget {
   /** Every run of Claude, one line each. Kept from run to run. */
   file: string;
-  /** What all runs of a calendar month (UTC) may cost together. */
-  dollarsPerMonth: number;
+  /** What all runs of a calendar month (UTC) may cost together, 30 dollars when left out. */
+  dollarsPerMonth?: number;
 }
 
 interface Entry {
@@ -15,6 +15,8 @@ interface Entry {
   dollars: number;
   what: string;
 }
+
+const DOLLARS_PER_MONTH = 30;
 
 const monthOf = (at: string): string => at.slice(0, 7);
 
@@ -48,11 +50,12 @@ export async function withinBudget<T extends { dollars: number }>(
   work: () => Promise<T>,
 ): Promise<T> {
   if (!budget) return work();
+  const { dollarsPerMonth = DOLLARS_PER_MONTH } = budget;
   const at = now.toISOString();
   const spent = spentIn(budget, monthOf(at));
-  if (spent + most > budget.dollarsPerMonth)
+  if (spent + most > dollarsPerMonth)
     throw new BudgetReached(
-      `The repairs of ${monthOf(at)} have cost ${spent.toFixed(2)} dollars. Another one of up to ${most.toFixed(2)} could exceed the limit of ${budget.dollarsPerMonth.toFixed(2)}.`,
+      `The repairs of ${monthOf(at)} have cost ${spent.toFixed(2)} dollars. Another one of up to ${most.toFixed(2)} could exceed the limit of ${dollarsPerMonth.toFixed(2)}.`,
     );
   const id = randomUUID();
   const write = (dollars: number): void => {
