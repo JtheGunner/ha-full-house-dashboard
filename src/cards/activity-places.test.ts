@@ -8,6 +8,7 @@ import { mount, textOf } from "../../test/mount";
 import { topicHass } from "../../test/topics";
 import { pagesInBar, pagesOf } from "../core/bar";
 import type { BarConfig, FullHouseConfig, MomentRule, TopicsConfig } from "../core/config";
+import { isHiddenValue } from "../core/discovery/personal";
 import { buildHome } from "../core/home-model";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards, shownDashboard } from "../core/shown-dashboard";
@@ -109,7 +110,7 @@ describe.each(WHO)("for %s", (_, user, isAdmin, isSeen) => {
 
 describe.each(WHO)(
   "the energy of a body that calls itself a battery, for %s",
-  (_, user, isAdmin) => {
+  (_, user, isAdmin, isSeen) => {
     const body = measured("watch", "body_battery", "5", { unit: "%", kind: "battery" });
     const battery = measured("watch", "battery", "4", { unit: "%", kind: "battery" });
     const seenWith = (...entities: FixtureEntity[]) => {
@@ -134,6 +135,45 @@ describe.each(WHO)(
       ])
         for (const { batteries, values } of seenWith(...entities))
           expect([batteries, values]).toEqual([[battery.id], ["4 %"]]);
+    });
+
+    it.each([
+      "body_battery_level",
+      "body_battery_charged",
+      "body_battery_highest",
+      "scale_body_battery_low",
+    ])("is none as %s either, and only the person sees it", (key) => {
+      const other = measured("watch", key, "5", { unit: "%", kind: "battery" });
+      for (const { batteries, values } of seenWith(other))
+        expect([batteries, values]).toEqual([[], []]);
+      const hass = homeWith([...watch(), other, ADA, BEN], { user, isAdmin });
+      const { discovery } = discover(hass, OF_ADA);
+      expect(isHiddenValue(hass, discovery, other.id)).toBe(!isSeen);
+    });
+  },
+);
+
+describe.each(WHO)(
+  "a real battery with a word of the body in its key, for %s",
+  (_, user, isAdmin) => {
+    it.each([
+      "heart_rate_monitor_battery",
+      "sleep_tracker_battery_level",
+      "body_scale_battery",
+      "antibody_battery",
+    ])("is seen and is low as %s", (key) => {
+      for (const category of [undefined, "diagnostic"] as const) {
+        const battery = measured("watch", key, "4", { unit: "%", kind: "battery", category });
+        const hass = homeWith([...watch(), battery, ADA, BEN], { user, isAdmin });
+        for (const topics of [undefined, OF_ADA]) {
+          const { config, discovery } = discover(hass, topics);
+          const home = buildHome(hass, config);
+          expect(isHiddenValue(hass, discovery, battery.id)).toBe(false);
+          expect(home.batteries).toEqual([battery.id]);
+          const hints = hintsOf({ hass, home, config, discovery, now: NOW });
+          expect(hints.map(({ value }) => value)).toEqual(["4 %"]);
+        }
+      }
     });
   },
 );
