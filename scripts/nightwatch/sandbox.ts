@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync } from "node:fs";
 import { homedir, tmpdir, userInfo } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 /** What a program may reach besides the system itself. Everything else of the home folder is hidden. */
 export interface Limits {
@@ -33,6 +33,34 @@ function checkedFolder(path: string): string {
   const isReal = realpathSync(path) === resolve(path);
   if (!isReal || lstatSync(path).isSymbolicLink()) throw new Error(`${path} is behind a link`);
   return path;
+}
+
+const isWithin = (path: string, folder: string): boolean =>
+  path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+
+const MOST_LINKS = 40;
+
+/** Every link on the way to a file, by its real place, with what it names. */
+function linksTo(path: string): { place: string; target: string }[] {
+  const links: { place: string; target: string }[] = [];
+  let place = "/";
+  let left = resolve(path).split(sep).filter(Boolean);
+  while (left.length) {
+    const [name, ...rest] = left;
+    const next = join(place, name!);
+    left = rest;
+    if (!lstatSync(next).isSymbolicLink()) {
+      place = next;
+      continue;
+    }
+    if (links.length === MOST_LINKS) throw new Error(`${path} leads in circles`);
+    const target = readlinkSync(next);
+    links.push({ place: next, target });
+    const names = relative("/", resolve(place, target)).split(sep).filter(Boolean);
+    place = "/";
+    left = [...names, ...rest];
+  }
+  return links;
 }
 
 /** Programs that may be installed in the home folder. Never a folder that also holds a sign-in. */
@@ -84,6 +112,21 @@ function confineOnMac(command: string[], writable: string, readable: string[]): 
   ];
 }
 
+/**
+ * The links that lead to the Python of an environment and lie in a hidden folder, such as the one that uv
+ * keeps for each minor version. They are made anew, so nothing else of their folder is seen.
+ */
+function hiddenLinks(readable: string[]): { place: string; target: string }[] {
+  const hidden = hiddenFolders();
+  const links = readable
+    .map((folder) => join(folder, "bin/python"))
+    .filter((python) => existsSync(python))
+    .flatMap(linksTo)
+    .filter(({ place }) => hidden.some((folder) => isWithin(place, folder)))
+    .filter(({ place }) => !readable.some((folder) => isWithin(place, folder)));
+  return [...new Map(links.map((link) => [link.place, link])).values()];
+}
+
 function confineOnLinux(command: string[], writable: string, readable: string[]): string[] {
   return [
     "bwrap",
@@ -91,6 +134,7 @@ function confineOnLinux(command: string[], writable: string, readable: string[])
     // Sockets of other programs, such as the one of Docker, are in /run.
     ...hiddenFolders().flatMap((folder) => ["--tmpfs", folder]),
     ...readable.flatMap((folder) => ["--ro-bind", folder, folder]),
+    ...hiddenLinks(readable).flatMap(({ place, target }) => ["--symlink", target, place]),
     ...["--bind", writable, writable],
     // Nobody but itself in its network and among its processes, which all end with it.
     ...["--unshare-all", "--die-with-parent", "--new-session", "--"],

@@ -176,6 +176,24 @@ describe.skipIf(!canConfine())("in the sandbox", () => {
     }
   });
 
+  it("a Python starts that is found through several links, and shows nothing beside it", async () => {
+    // As uv leaves it: the environment names a folder that is itself a link to the one of the version.
+    const pythons = join(canary, "pythons");
+    mkdirSync(join(pythons, "python-3.14.2/bin"), { recursive: true });
+    writeFileSync(join(pythons, "token"), SECRET);
+    const program = join(pythons, "python-3.14.2/bin/python3.14");
+    writeFileSync(program, `#!/bin/sh\necho started; cat "${pythons}/token"\n`, { mode: 0o755 });
+    symlinkSync("python-3.14.2", join(pythons, "python-3.14"));
+    const environment = join(root, "environment");
+    mkdirSync(join(environment, "bin"), { recursive: true });
+    symlinkSync(join(pythons, "python-3.14/bin/python3.14"), join(environment, "bin/python"));
+    const command = (): string[] => [join(environment, "bin/python")];
+    const job = { readable: [environment], command, seconds: 30 };
+    const output = await runJob(job, ({ stdout, stderr }) => stdout + stderr);
+    expect(output).toContain("started");
+    expect(output).not.toContain(SECRET);
+  });
+
   it("a folder behind a link is turned down", async () => {
     const link = join(root, "link");
     symlinkSync(canary, link);
