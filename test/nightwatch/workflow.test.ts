@@ -4,7 +4,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
 
-const text = readFileSync(join(import.meta.dirname, "../../docs/night-watch-workflow.yaml"), "utf8")
+const text = readFileSync(
+  join(import.meta.dirname, "../../.github/workflows/night-watch.yaml"),
+  "utf8",
+)
   // What it says about itself does not count.
   .replace(/^ *#.*\n/gm, "");
 const JOBS = ["watch", "propose", "assemble", "test", "conclude", "publish"];

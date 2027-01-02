@@ -24,7 +24,7 @@ import type { Build, Repair } from "./types.ts";
 import { gitIn, supportedVersions } from "./worktrees.ts";
 
 /**
- * Each stage as a job of its own, as in docs/night-watch-workflow.yaml. What a stage needs is loaded only
+ * Each stage as a job of its own, as in .github/workflows/night-watch.yaml. What a stage needs is loaded only
  * there.
  */
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));

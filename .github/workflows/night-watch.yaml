@@ -1,5 +1,5 @@
-# DRAFT, not switched on: GitHub runs only what is in .github/workflows/. What has to be set up before is in
-# docs/night-watch.md. It is started by hand alone; a schedule is added once it has proven itself.
+# What has to be set up before the first run is in docs/night-watch.md. It is started by hand alone; a schedule
+# is added once it has proven itself.
 name: Night watch
 
 on:

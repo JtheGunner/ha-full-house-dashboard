@@ -68,13 +68,15 @@ A run of tests whose end does not fit its report, such as a signal or a code wit
 
 ## On GitHub
 
-[`night-watch-workflow.yaml`](night-watch-workflow.yaml) is a draft with a job for each stage (`stage.ts`), and is **not switched on**. To use it, the owner
+[`night-watch.yaml`](../.github/workflows/night-watch.yaml) has a job for each stage (`stage.ts`). It has no schedule yet and starts **only by hand**. Before the first start, the owner
 
 1. creates an API key of Anthropic in a **workspace of its own with a limit of 30 dollars a month**. This is the limit that always holds, whatever goes wrong here;
 2. creates the environment `night-watch` (Settings → Environments), allows it **only for the branch `main`**, and puts the key there as the secret `ANTHROPIC_API_KEY`, not as a secret of the repository;
 3. allows GitHub Actions to create pull requests (Settings → Actions → General);
 4. keeps `main` protected: the ruleset that requires the checks stays on, and no app or workflow is on its list of those who may bypass it. `publish` may write to the repository, so this is what keeps a mistake there from `main`;
-5. moves the file to `.github/workflows/night-watch.yaml` and starts it by hand, with `first-run` ticked the first time only.
+5. starts it by hand, with `first-run` ticked the first time only.
+
+The environment has to exist **before** the first start, limited to `main`: GitHub makes a missing one by itself when a job names it, and that one is open to every branch. Until the key is there, the workflow can be tried without: `propose` then ends with an error and nothing is spent.
 
 **The key.** Claude reads what others wrote, such as release notes and changes, so it never gets the key. `key-proxy.ts` runs as another user of the computer, adds the key and lets through nothing but requests for messages to `api.anthropic.com`. `key-proxy-request.ts` names every field and kind of content that such a request may have, and builds the request that is sent on from those alone; anything else is refused and its name is in the log, above all what would make the API fetch an address or run a tool. Whoever asks has to know a word that is made for each run: Claude Code has it, the commands it runs do not. Claude has no web and may not read `/proc`, and its commands reach no other computer. They cannot write to the repository either, not even to the part that belongs to its worktree: git takes settings from there that can name programs. Before anything leaves the job, `key-scan.ts` looks for the key in every file and in the log: as it is, in base64, as hex, encoded for an address, and backwards. That is a second line of defence only: a key that is hidden in another way is not found.
 
