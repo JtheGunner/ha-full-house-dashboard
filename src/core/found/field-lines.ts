@@ -204,7 +204,7 @@ function amountText(hass: HomeAssistant, sources: Source[]): string {
 
 /** Each source of what is clear or accepted. What tells about a person has lines of its own. */
 function sourceLines(context: Context): FoundLine[] {
-  const { hass, config, discovery } = context;
+  const { hass, config, discovery, closed } = context;
   const isHidden = ({ name }: Field): boolean =>
     config.topics?.hide?.some((topic) => topic === name) === true;
   // Nobody is told of a page that they cannot open.
@@ -213,7 +213,10 @@ function sourceLines(context: Context): FoundLine[] {
   return discovery.fields.fields
     .filter(
       (field) =>
-        ["clear", "accepted"].includes(field.status) && !field.isPrivate && !isHidden(field),
+        ["clear", "accepted"].includes(field.status) &&
+        !field.isPrivate &&
+        !isHidden(field) &&
+        !closed.isField(field.name),
     )
     .filter(maySee)
     .flatMap((field) =>
@@ -239,14 +242,14 @@ function sourceLines(context: Context): FoundLine[] {
     );
 }
 
-function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
+function leftOutLines({ hass, config, discovery, closed }: Context): FoundLine[] {
   const { fields, leftOut } = discovery.fields;
   const text = t(hass, "found_by_user");
   const isAdmin = hass.user?.is_admin === true;
   const shared = { group: "left_out", text, things: "found_field_sources", shared: text } as const;
   return [
     ...fields
-      .filter(({ name }) => config.topics?.fields?.[name] === "leave_out")
+      .filter(({ name }) => config.topics?.fields?.[name] === "leave_out" && !closed.isField(name))
       .map(({ name, status, sources, isPrivate }): FoundLine => {
         // With a source by hand, only that one is known here, and it is not left out.
         const known = status === "left_out" ? sources : [];
@@ -266,7 +269,9 @@ function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
       }),
     // Together, because one that is still left out would answer for one that was taken back.
     ...[...alikeAmong(leftOut).values()].flatMap((alike): FoundLine[] => {
-      const sources = isAdmin ? alike : alike.filter((it) => !isPrivateSource(discovery, it));
+      const sources = isAdmin
+        ? alike
+        : alike.filter((it) => !isPrivateSource(discovery, it) && !closed.isSource(it));
       if (sources.length === 0) return [];
       return [
         {

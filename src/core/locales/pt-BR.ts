@@ -322,6 +322,7 @@ export const ptBR: Locale = {
   figure_open: "Tickets abertos",
   figure_solved: "Tickets resolvidos",
   figure_solved_week: "Tickets resolvidos em 7 dias",
+  figure_of_projects: { one: "{known} de {count} projeto", other: "{known} de {count} projetos" },
   commits_month: { one: "{count} commit este mês", other: "{count} commits este mês" },
   commits_week: { one: "{count} commit em 7 dias", other: "{count} commits em 7 dias" },
   tickets_open: { one: "{count} ticket aberto", other: "{count} tickets abertos" },

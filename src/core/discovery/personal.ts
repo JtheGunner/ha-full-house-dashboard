@@ -16,6 +16,7 @@ import {
   isDailyKind,
   isHiddenAlone,
   isOfFieldOnly,
+  isOfPersonDespiteClass,
   isSyncTime,
   kindOf,
   type ValueKind,
@@ -243,12 +244,7 @@ function isForEverybody(hass: HomeAssistant, id: string): boolean {
   // A goal is set as well, but tells about the person.
   if (fact.domain === "number")
     return !isAboutPerson({ ...fact, domain: "sensor", category: undefined });
-  // A warning about the heart has the class of a fault, but is none of the device.
-  if (
-    fact.deviceClass === "problem" &&
-    isAboutPerson({ ...fact, domain: "sensor", deviceClass: "", category: undefined })
-  )
-    return false;
+  if (isOfPersonDespiteClass(fact)) return false;
   return (
     FOR_EVERYBODY.includes(fact.domain) ||
     (["sensor", "binary_sensor"].includes(fact.domain) &&

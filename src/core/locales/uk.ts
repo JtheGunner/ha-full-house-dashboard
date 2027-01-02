@@ -402,6 +402,12 @@ export const uk: Locale = {
   figure_open: "Відкриті задачі",
   figure_solved: "Вирішені задачі",
   figure_solved_week: "Задачі, вирішені за 7 днів",
+  figure_of_projects: {
+    one: "{known} з {count} проєкту",
+    few: "{known} з {count} проєктів",
+    many: "{known} з {count} проєктів",
+    other: "{known} з {count} проєкту",
+  },
   commits_month: {
     one: "{count} коміт цього місяця",
     few: "{count} коміти цього місяця",

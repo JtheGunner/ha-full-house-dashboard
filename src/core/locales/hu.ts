@@ -325,6 +325,7 @@ export const hu: Locale = {
   figure_open: "Nyitott hibajegyek",
   figure_solved: "Megoldott hibajegyek",
   figure_solved_week: "Megoldott hibajegyek 7 nap alatt",
+  figure_of_projects: { one: "{count} projektből {known}", other: "{count} projektből {known}" },
   commits_month: {
     one: "{count} commit ebben a hónapban",
     other: "{count} commit ebben a hónapban",

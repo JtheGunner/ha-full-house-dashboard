@@ -1,6 +1,6 @@
 /** What the pages of fields of life have in common: Projects, Technology, what is good to know. */
 import { relative } from "../ago";
-import type { FullHouseConfig, PageField } from "../config";
+import { PAGE_FIELDS, type FullHouseConfig, type PageField } from "../config";
 import { NOTE_FIELDS } from "../discovery/notes";
 import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
@@ -30,6 +30,11 @@ const FIELDS_OF: Record<FieldTopic, PageField[]> = {
 };
 export const fieldsOf = (topic: FieldTopic): PageField[] => FIELDS_OF[topic];
 
+/** The fields whose pages only administrators see, unless the user shows them to everybody. */
+export const CLOSED_FIELDS: readonly PageField[] = PAGE_FIELDS.filter(
+  (name) => !NOTE_FIELDS.some((field) => field === name),
+);
+
 /**
  * Prices and the air outside concern everybody, servers only those who look after them. This keeps
  * the dashboard of others tidy. It protects nothing.
@@ -39,7 +44,7 @@ export const maySeeField = (
   { topics }: FullHouseConfig,
   name: PageField,
 ): boolean =>
-  NOTE_FIELDS.some((field) => field === name) ||
+  !CLOSED_FIELDS.includes(name) ||
   topics?.show_to_everyone === true ||
   hass.user?.is_admin === true;
 
@@ -59,9 +64,10 @@ export interface FieldLine extends Line {
   key?: string;
   /**
    * What is so once the line no longer needs the user: `done`, `silent` where nobody knows, or
-   * `running`. Without it, the line is done when what a tap opens has a state.
+   * `running`; `told` where another line says the same, so that this one goes. Without it, the line
+   * is done when what a tap opens has a state.
    */
-  after?: (hass: HomeAssistant) => "done" | "silent" | "running";
+  after?: (hass: HomeAssistant) => "done" | "silent" | "running" | "told";
   /**
    * What a tap opens, if not `entity`: one value, or the values of a device, the most important
    * first. Those of several devices stand for one device each. Nothing for a whole integration.
@@ -127,10 +133,14 @@ export const isSilent = (hass: HomeAssistant, { probes }: Origin): boolean =>
 export const silentIds = (hass: HomeAssistant, origins: Origin[]): ReadonlySet<string> =>
   new Set(origins.filter((origin) => isSilent(hass, origin)).flatMap(({ probes }) => probes));
 
+/** While Home Assistant starts, its integrations are still to come, so that nothing is out. */
+export const isStarting = ({ config }: HomeAssistant): boolean =>
+  ["NOT_RUNNING", "STARTING"].includes(config?.state ?? "");
+
 /** One line for everything that an integration no longer tells. */
 export const silentLines = (hass: HomeAssistant, origins: Origin[]): FieldLine[] =>
   origins
-    .filter((origin) => isSilent(hass, origin))
+    .filter((origin) => !isStarting(hass) && isSilent(hass, origin))
     .map(({ platform, thing, probes: [entity] }) => ({
       entity: entity!,
       name: thing ? nameOfDevice(hass, entity!) : integrationName(hass, platform),

@@ -63,7 +63,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
     const { figure, line, isQuiet } = fieldSummary(named, tile, new Date());
     const content = html`<span class="name">${nameOfPage(hass, this.dashboard, config.topic)}</span>
       <span class="figure">${figure}</span>
-      <span class="label">${line}</span>`;
+      ${line ? html`<span class="label">${line}</span>` : nothing}`;
     const path = TOPIC_PATHS[config.topic];
     const { notes } = tile;
     return html`<div class="surface ${isQuiet ? "quiet" : ""}">

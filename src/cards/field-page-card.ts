@@ -68,11 +68,12 @@ interface Part {
 }
 
 /** What is known of a line that is no longer among those that need the user. */
-function settled(hass: HomeAssistant, line: FieldLine): FieldLine {
+function settled(hass: HomeAssistant, line: FieldLine): FieldLine | undefined {
   const isKnown = [line.opens || line.entity]
     .flat()
     .every((id) => reportedState(hass, id) !== undefined);
   const after = line.after?.(hass) ?? (isKnown ? "done" : "silent");
+  if (after === "told") return undefined;
   return { ...line, ...SETTLED[after](hass), level: undefined, isWarning: false };
 }
 /** Silence does not say that something is done, nor does a build that only started again. */

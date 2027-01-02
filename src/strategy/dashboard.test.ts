@@ -371,9 +371,9 @@ describe("topics", () => {
     it("tell a heading that only they stand below it", () => {
       const flag = (entities: FixtureEntity[]): unknown =>
         viewsOf(entities)[0]!.sections[0]!.cards.find(({ heading }) => heading === "Topics")!
-          .for_field_topics;
+          .for_topics;
       expect(flag(CODE)).toEqual(["projects"]);
-      expect(flag([...DOORS, ...CODE])).toBeUndefined();
+      expect(flag([...DOORS, ...CODE])).toEqual(["security", "projects"]);
     });
   });
 
@@ -419,8 +419,7 @@ describe("topics", () => {
 
     it("tell a heading that only they stand below it", () => {
       const heading = viewsOf(WATCH)[0]!.sections[0]!.cards.find((c) => c.heading === "Topics")!;
-      expect(heading).toMatchObject({ for_activity: true });
-      expect(heading).not.toHaveProperty("for_field_topics");
+      expect(heading.for_topics).toEqual(["activity"]);
     });
   });
 

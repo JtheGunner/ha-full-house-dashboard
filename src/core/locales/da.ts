@@ -320,6 +320,7 @@ export const da: Locale = {
   figure_open: "Åbne sager",
   figure_solved: "Løste sager",
   figure_solved_week: "Løste sager på 7 dage",
+  figure_of_projects: { one: "{known} af {count} projekt", other: "{known} af {count} projekter" },
   commits_month: { one: "{count} commit denne måned", other: "{count} commits denne måned" },
   commits_week: { one: "{count} commit på 7 dage", other: "{count} commits på 7 dage" },
   tickets_open: { one: "{count} åben sag", other: "{count} åbne sager" },

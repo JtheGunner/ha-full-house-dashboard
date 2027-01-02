@@ -139,7 +139,7 @@ export function pagesInBar(
   config: FullHouseConfig,
   pages: Page[],
   isThere: (path: string) => boolean,
-  discovery: Pick<Discovery, "personal">,
+  discovery: Pick<Discovery, "personal" | "layout">,
 ): Page[] {
   const isLeftOut = (path: string): boolean =>
     path !== HOME_PATH && config.bar?.hide?.includes(path) === true;

@@ -502,6 +502,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.user?.id !== now.user?.id ||
       old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
+      // While Home Assistant starts, what does not answer yet is not out.
+      old.config?.state !== now.config?.state ||
       this.drawn !== home ||
       this.watched(now).some((id) =>
         partsOfLight(home, id).some((part) => old.states[part!] !== now.states[part!]),

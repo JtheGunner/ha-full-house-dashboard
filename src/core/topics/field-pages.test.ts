@@ -3,8 +3,10 @@ import type { FixtureEntity } from "../../../test/fixture";
 import { many } from "../../../test/homes/parts";
 import {
   account,
+  device,
   guest,
   host,
+  PERCENT,
   repository,
   speedTest,
   storage,
@@ -163,6 +165,163 @@ describe("the figures of the projects", () => {
       repository(`repo_${index}`, { commits: "unknown", issues: "unavailable" }),
     );
     expect(figuresOf(silent)).toEqual(["title_glance"]);
+  });
+
+  it("say of how many projects they are where not all of them tell", () => {
+    const [notes, garden, shop] = ["notes", "garden", "shop"].map((name) =>
+      repository(name, { commits: 5, issues: 2 }),
+    );
+    const silent = shop!.map((entity) => ({ ...entity, state: "unavailable" }));
+    expect(figuresOf([...notes!, ...garden!, ...silent])).toEqual([
+      "title_month",
+      "10 Commits · 2 of 3 projects",
+      "4 Tickets open · 2 of 3 projects",
+    ]);
+  });
+
+  describe("over different times", () => {
+    const over = (name: string, period: "month" | "week"): FixtureEntity[] =>
+      repository(name, { commits: 5 }).map((entity) =>
+        period === "week" && entity.key === "commits_this_month"
+          ? { ...entity, key: "commits_7d" }
+          : entity,
+      );
+
+    it("are those over the time that most projects tell, and are never added", () => {
+      const all = [...over("a", "month"), ...over("b", "week"), ...over("c", "week")];
+      expect(figuresOf(all).slice(0, 2)).toEqual([
+        "title_glance",
+        "10 Commits in 7 days · 2 of 3 projects",
+      ]);
+      expect(figuresOf([...all, ...over("d", "month"), ...over("e", "month")]).slice(0, 2)).toEqual(
+        ["title_month", "15 Commits · 3 of 5 projects"],
+      );
+    });
+
+    it("are those of the month where as many tell either", () => {
+      const all = ["a", "b"].map((name) => over(name, "week"));
+      const both = ["c", "d"].map((name) => over(name, "month"));
+      expect(figuresOf([...all, ...both].flat())[1]).toBe("10 Commits · 2 of 4 projects");
+    });
+  });
+
+  describe("of an integration with more than one host", () => {
+    const on = (host: string, entities: FixtureEntity[]): FixtureEntity[] =>
+      entities.map((entity) => ({ ...entity, url: `https://${host}/octo/${entity.device}` }));
+    const own = on("git.example.org", [
+      ...repository("notes", { commits: 14 }),
+      ...repository("garden", { commits: 9 }),
+      ...repository("station"),
+      ...account(900),
+    ]);
+    const second = (values: FixtureEntity[]): FixtureEntity[] =>
+      on(
+        "code.example.com",
+        values.map((entity) => ({ ...entity, id: entity.id.replace("octo", "second") })),
+      ).map((entity) => ({ ...entity, device: "second" }));
+
+    it("count the account of a host that has no projects, and no other", () => {
+      expect(figuresOf([...own, ...second(account(100))])[1]).toBe("123 Commits");
+      expect(figuresOf(own)[1]).toBe("23 Commits");
+    });
+
+    it("name the host that they are of where the other does not tell", () => {
+      const silent = second(account("unavailable"));
+      expect(figuresOf([...own, ...silent])[1]).toBe("23 Commits · git.example.org");
+      const without = second(repository("shop").filter(({ key }) => !key!.includes("commits_")));
+      expect(figuresOf([...own, ...without])[1]).toBe("23 Commits · git.example.org");
+    });
+
+    it("do not add an account whose host nobody knows, which may be the same", () => {
+      expect(figuresOf([...repository("notes", { commits: 14 }), ...own])[1]).toBe("23 Commits");
+      const unknown = second(account(100)).map((entity) => ({ ...entity, url: undefined }));
+      expect(figuresOf([...own, ...unknown])[1]).toBe("23 Commits");
+    });
+  });
+});
+
+describe("the tile of the technology", () => {
+  const box = (isRunning: boolean): FixtureEntity[] =>
+    device("box", "mystery_box", [
+      ["cpu_used", isRunning ? 4 : 0, PERCENT],
+      ["memory_used_perc", isRunning ? 40 : 0, PERCENT],
+      ["status", isRunning ? "on" : "off", { device_class: "running" }, "binary_sensor"],
+    ]);
+  const saidBy = (
+    entities: FixtureEntity[],
+    sources: Record<string, "technology" | "development">,
+  ) => {
+    const hass = topicHass(entities);
+    const config = { ...CONFIG, topics: { sources } };
+    const { fieldItems } = discoveryOf(hass, config, buildHome(hass, config));
+    const isOwn = (field: "technology" | "development"): boolean =>
+      Object.values(sources).includes(field);
+    const tile: FieldTile = {
+      topic: isOwn("technology") ? "technology" : "projects",
+      ...(isOwn("technology") && { technology: fieldItems.technology }),
+      ...(isOwn("development") && { development: fieldItems.development }),
+    };
+    const { figure, line } = fieldSummary(hass, tile, NOW);
+    return { said: `${figure} | ${line}`, lines: serverLines(hass, fieldItems.technology) };
+  };
+
+  it("does not say that the only server runs where somebody stopped it, as the page does", () => {
+    const sources = { mystery_box: "technology" as const };
+    expect(saidBy(box(true), sources).said).toBe("Running | 1 server");
+    const { said, lines } = saidBy(box(false), sources);
+    expect(said).toBe("Closed | box");
+    expect(lines.map(({ name, text }) => `${name}: ${text}`)).toEqual(["box: Closed"]);
+  });
+
+  it("does not count the one that was stopped beside others", () => {
+    const sources = { mystery_box: "technology" as const };
+    expect(saidBy([...box(false), ...host("main")], sources).said).toBe(
+      "Running | 1 server · 1 storage",
+    );
+  });
+
+  it("says that something runs where a storage of its own does beside the stopped server", () => {
+    const sources = { mystery_box: "technology" as const, mystery_disks: "technology" as const };
+    const disks = device("disks", "mystery_disks", [["disk_used_percent", 40, PERCENT]]);
+    expect(saidBy([...box(false), ...disks], sources).said).toBe("Running | 1 storage");
+  });
+
+  it("names a router beside the connection, and says what it tells where it is alone", () => {
+    const router = device("gate", "mystery_gate", [
+      ["wan_status", "on", { device_class: "connectivity" }, "binary_sensor"],
+    ]);
+    const sources = { mystery_gate: "technology" as const, speedtestdotnet: "technology" as const };
+    expect(saidBy([...speedTest(), ...router], sources).said).toBe("Running | Speed test, gate");
+    expect(saidBy(router, sources).said).toMatch(/^Running \| gate: ./);
+  });
+
+  it("does not say that anything runs while Home Assistant starts and nothing answers", () => {
+    const silent = quietMachines.map((entity) => ({ ...entity, state: "unavailable" }));
+    const at = (entities: FixtureEntity[]): string => {
+      const hass = topicHass(entities);
+      const starting = { ...hass, config: { ...hass.config, state: "STARTING" } };
+      const { figure, line } = fieldSummary(starting, tileOf(hass), NOW);
+      return `${figure} | ${line}`;
+    };
+    expect(at(silent)).toBe("Quiet | Nothing needs you");
+    expect(at([...host("main"), ...silent.slice(5)])).toMatch(/^Running/);
+  });
+
+  it("has no empty line for what no rule fits", () => {
+    const odd = device("gadget", "mystery_gadget", [["mood", "fine"]]);
+    for (const field of ["technology", "development"] as const)
+      expect(saidBy(odd, { mystery_gadget: field }).said).toMatch(/\| gadget mood$/);
+  });
+
+  it("names the connection, or counts what runs, where there is nothing else", () => {
+    expect(saidBy(speedTest(), { speedtestdotnet: "technology" }).said).toBe(
+      "Running | Speed test",
+    );
+    const apps = device("apps", "mystery_apps", [
+      ["web_running", "on", { device_class: "running" }, "binary_sensor"],
+      ["mail_running", "off", { device_class: "running" }, "binary_sensor"],
+    ]);
+    expect(saidBy(apps, { mystery_apps: "technology" }).said).toBe("Running | 1 service running");
   });
 });
 

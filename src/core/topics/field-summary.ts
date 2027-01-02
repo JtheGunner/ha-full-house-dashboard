@@ -1,20 +1,21 @@
 /** What the tile of a field of life says, and the number in the bar. */
-import type { FieldTile } from "../discovery/field-topics";
+import { tellersOf, type FieldTile } from "../discovery/field-topics";
 import type { Note } from "../discovery/notes";
 import { t } from "../i18n";
-import { nameOfDevice } from "../names";
+import { friendlyName, nameOfDevice } from "../names";
 import { stateText } from "../state";
 import type { HomeAssistant } from "../types";
-import { dayText, type FieldLine } from "./field-pages";
+import { dayText, isSilent, type FieldLine } from "./field-pages";
 import { noteLines, noteNeeds } from "./notes";
-import { activeAt, plainLine, projectNeeds, sortedProjects } from "./projects";
+import { activeAt, projectNeeds, sortedProjects } from "./projects";
 import type { Summary } from "./summary";
 import {
   connectionLine,
-  isStopped,
+  countOfRunning,
   keeperLines,
   serverLines,
   serviceLines,
+  stoppedText,
   storageLines,
   technologyNeeds,
 } from "./technology";
@@ -47,13 +48,18 @@ export function fieldSummary(
     };
   const { development, technology, notes } = tile;
   if (notes) return { ...notesText(hass, notes), isQuiet: true };
-  const pieces = [
+  // While Home Assistant starts, nobody knows yet whether anything runs.
+  const isAnswering = technology?.origins.some((origin) => !isSilent(hass, origin)) ?? true;
+  const line = [
     ...(technology ? machinesText(hass, technology) : []),
     ...(development ? projectsText(hass, development, now) : []),
   ];
   return {
-    figure: technology ? machinesFigure(hass, technology) : t(hass, "quiet"),
-    line: (pieces.length === 0 && technology ? firstThing(hass, technology) : pieces).join(" · "),
+    figure:
+      technology && isAnswering
+        ? (stoppedText(hass, technology) ?? t(hass, "all_running"))
+        : t(hass, "quiet"),
+    line: line.join(" · ") || (isAnswering ? othersText(hass, tile) : t(hass, "nothing_needs_you")),
     isQuiet: true,
   };
 }
@@ -69,38 +75,38 @@ function notesText(hass: HomeAssistant, notes: Note[]): { figure: string; line: 
   };
 }
 
-type Machines = NonNullable<FieldTile["technology"]>;
-
-/** Nothing runs where every server was stopped and nothing else is there to say more. */
-function machinesFigure(hass: HomeAssistant, technology: Machines): string {
-  const { servers, storages, lines } = technology;
-  const isResting =
-    servers.length > 0 &&
-    servers.every((server) => isStopped(hass, server)) &&
-    storages.every(({ thing }) => servers.some((server) => server.thing === thing)) &&
-    lines.length === 0 &&
-    serviceLines(hass, technology).count === 0;
-  return isResting ? stateText(hass, hass.states[servers[0]!.running!]) : t(hass, "all_running");
+/** What there is where nothing can be counted: by the names that it has on the page. */
+function othersText(hass: HomeAssistant, { development, technology }: FieldTile): string {
+  const running = technology ? serviceLines(hass, technology).count : 0;
+  if (running > 0) return t(hass, "services_running", { count: running });
+  const lines = technology
+    ? [
+        ...technology.lines.map((line) => connectionLine(hass, line)),
+        ...serverLines(hass, technology),
+        ...serviceLines(hass, technology).lines,
+      ]
+    : [];
+  const keepers = technology ? keeperLines(hass, technology) : [];
+  const others = [...(technology?.others ?? []), ...(development?.others ?? [])];
+  const [keeper] = keepers;
+  // A router alone is known by its name already; what it says is the news.
+  if (keeper && lines.length + others.length === 0) return `${keeper.name}: ${keeper.text}`;
+  return [
+    ...[...lines, ...keepers].map(({ name }) => name),
+    ...others.map((id) => friendlyName(hass.states[id], id)),
+  ].join(", ");
 }
 
-function machinesText(hass: HomeAssistant, technology: Machines): string[] {
-  const [servers, storages] = [serverLines(hass, technology), storageLines(hass, technology)];
+function machinesText(
+  hass: HomeAssistant,
+  technology: NonNullable<FieldTile["technology"]>,
+): string[] {
+  const servers = countOfRunning(hass, technology);
+  const storages = storageLines(hass, technology);
   return [
-    ...(servers.length > 0 ? [t(hass, "count_servers", { count: servers.length })] : []),
+    ...(servers > 0 ? [t(hass, "count_servers", { count: servers })] : []),
     ...(storages.length > 0 ? [t(hass, "count_storages", { count: storages.length })] : []),
   ];
-}
-
-/** Where there is neither a server nor a storage nor a project, what the first thing says. */
-function firstThing(hass: HomeAssistant, technology: Machines): string[] {
-  const { count } = serviceLines(hass, technology);
-  if (count > 0) return [t(hass, "services_running", { count })];
-  const [first] = [
-    ...technology.lines.map((line) => connectionLine(hass, line)),
-    ...keeperLines(hass, technology),
-    ...technology.others.map((id) => plainLine(hass, id)),
-  ];
-  return first ? [`${first.name}: ${first.text}`] : [];
 }
 
 /** The project that somebody worked on last, else how many there are. */
@@ -164,16 +170,16 @@ export function watchedOfField(tile: FieldTile): Watched {
       .flatMap((items) => items?.origins ?? [])
       .flatMap((it) => it.probes),
     ...(technology?.faults.flatMap(({ id, running }) => [id, running]) ?? []),
-    ...(technology?.servers.flatMap(({ cpu, memory, status, running }) => [
-      cpu,
-      memory,
-      status,
-      running,
-    ]) ?? []),
-    ...(technology?.storages.flatMap(({ id, used, free, total, sizes, running }) => [
-      ...[id, used, free, total, running],
-      ...(sizes ? [...sizes.used, ...sizes.total] : []),
-    ]) ?? []),
+    ...[
+      ...(technology?.servers ?? []),
+      // A storage is not out alone while the one that it is on is.
+      ...(technology?.storages.flatMap(({ hosts }) => hosts) ?? []),
+    ].flatMap(({ cpu, memory, status, running }) => [cpu, memory, status, running]),
+    ...(technology?.storages.flatMap((storage) => [...tellersOf(storage), storage.total]) ?? []),
+    // Where one key has several, these tell which of them are the same disk.
+    ...(technology?.storages.flatMap(({ sizes }) =>
+      sizes ? [...sizes.used, ...sizes.free, ...sizes.total] : [],
+    ) ?? []),
     // The tile names them where there is no server and no storage.
     ...(technology?.keepers.flatMap(({ entities }) => entities) ?? []),
     ...(technology?.others ?? []),

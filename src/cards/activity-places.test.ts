@@ -4,10 +4,11 @@ import { FakeConnection } from "../../test/connection";
 import { ADA, BEN, discover, homeWith, measured, NOW, scale, watch } from "../../test/activity";
 import type { FixtureEntity } from "../../test/fixture";
 import { light } from "../../test/homes/parts";
-import { mount } from "../../test/mount";
+import { mount, textOf } from "../../test/mount";
 import { topicHass } from "../../test/topics";
 import { pagesInBar, pagesOf } from "../core/bar";
 import type { BarConfig, FullHouseConfig, MomentRule, TopicsConfig } from "../core/config";
+import { isHiddenValue } from "../core/discovery/personal";
 import { buildHome } from "../core/home-model";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards, shownDashboard } from "../core/shown-dashboard";
@@ -74,9 +75,23 @@ describe.each(WHO)("for %s", (_, user, isAdmin, isSeen) => {
   it("the heading above is there only with the tile", async () => {
     const element = await mount<HeadingCard>("fh-heading-card", {
       hass,
-      config: { type: "", heading: "Topics", for_activity: true, dashboard: generated(OF_ADA) },
+      config: {
+        type: "",
+        heading: "Topics",
+        for_topics: ["activity"],
+        dashboard: generated(OF_ADA),
+      },
     });
     expect(element.hidden).toBe(!isSeen);
+  });
+
+  it("nothing is left of it on a saved dashboard once the user hides the topic", async () => {
+    const config = { type: "", dashboard: generated({ ...OF_ADA, hide: ["activity"] }) };
+    const heading = { ...config, heading: "Topics", for_topics: ["activity"] };
+    expect((await mount("fh-heading-card", { hass, config: heading })).hidden).toBe(true);
+    expect((await mount("fh-activity-card", { hass, config })).hidden).toBe(true);
+    const page = await mount("fh-activity-page-card", { hass, config });
+    expect(textOf(page.shadowRoot!.querySelector(".page, .note, .empty")!)).toBe("Nothing so far");
   });
 
   it("a low battery of a watch opens nothing that somebody else may not see", () => {
@@ -92,6 +107,76 @@ describe.each(WHO)("for %s", (_, user, isAdmin, isSeen) => {
     if (!isSeen) expect(hints[0]!.entity).toBe("sensor.watch_battery");
   });
 });
+
+describe.each(WHO)(
+  "the energy of a body that calls itself a battery, for %s",
+  (_, user, isAdmin, isSeen) => {
+    const body = measured("watch", "body_battery", "5", { unit: "%", kind: "battery" });
+    const battery = measured("watch", "battery", "4", { unit: "%", kind: "battery" });
+    const seenWith = (...entities: FixtureEntity[]) => {
+      const hass = homeWith([...watch(), ...entities, ADA, BEN], { user, isAdmin });
+      return [undefined, OF_ADA].map((topics) => {
+        const { config, discovery } = discover(hass, topics);
+        const home = buildHome(hass, config);
+        const hints = hintsOf({ hass, home, config, discovery, now: NOW });
+        return { batteries: home.batteries, values: hints.map(({ value }) => value) };
+      });
+    };
+
+    it("is no low battery", () => {
+      for (const { batteries, values } of seenWith(body))
+        expect([batteries, values]).toEqual([[], []]);
+    });
+
+    it("does not hide the real battery of the watch", () => {
+      for (const entities of [
+        [body, battery],
+        [battery, body],
+      ])
+        for (const { batteries, values } of seenWith(...entities))
+          expect([batteries, values]).toEqual([[battery.id], ["4 %"]]);
+    });
+
+    it.each([
+      "body_battery_level",
+      "body_battery_charged",
+      "body_battery_highest",
+      "scale_body_battery_low",
+    ])("is none as %s either, and only the person sees it", (key) => {
+      const other = measured("watch", key, "5", { unit: "%", kind: "battery" });
+      for (const { batteries, values } of seenWith(other))
+        expect([batteries, values]).toEqual([[], []]);
+      const hass = homeWith([...watch(), other, ADA, BEN], { user, isAdmin });
+      const { discovery } = discover(hass, OF_ADA);
+      expect(isHiddenValue(hass, discovery, other.id)).toBe(!isSeen);
+    });
+  },
+);
+
+describe.each(WHO)(
+  "a real battery with a word of the body in its key, for %s",
+  (_, user, isAdmin) => {
+    it.each([
+      "heart_rate_monitor_battery",
+      "sleep_tracker_battery_level",
+      "body_scale_battery",
+      "antibody_battery",
+    ])("is seen and is low as %s", (key) => {
+      for (const category of [undefined, "diagnostic"] as const) {
+        const battery = measured("watch", key, "4", { unit: "%", kind: "battery", category });
+        const hass = homeWith([...watch(), battery, ADA, BEN], { user, isAdmin });
+        for (const topics of [undefined, OF_ADA]) {
+          const { config, discovery } = discover(hass, topics);
+          const home = buildHome(hass, config);
+          expect(isHiddenValue(hass, discovery, battery.id)).toBe(false);
+          expect(home.batteries).toEqual([battery.id]);
+          const hints = hintsOf({ hass, home, config, discovery, now: NOW });
+          expect(hints.map(({ value }) => value)).toEqual(["4 %"]);
+        }
+      }
+    });
+  },
+);
 
 it("the charging state of a watch stays what a low battery opens", () => {
   const battery = measured("watch", "battery", "4", { unit: "%", kind: "battery" });

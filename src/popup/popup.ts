@@ -700,7 +700,9 @@ export class FullHousePopup extends LitElement {
     { title, icon, readings }: Extract<PopupTarget, { readings: string[] }>,
   ): TemplateResult {
     const [first] = readings;
-    const isOneDevice = new Set(readings.map((id) => hass.entities[id]?.device_id)).size === 1;
+    // Without a device, each stands for itself.
+    const isOneDevice =
+      new Set(readings.map((id) => hass.entities[id]?.device_id ?? id)).size === 1;
     const more = isOneDevice && first ? deviceEntities(hass, first, this.dashboard.hide) : [];
     const discovery = discoveryFor(hass, this.dashboard);
     const ids = new Set([...readings, ...more.filter(onlyTells)]);

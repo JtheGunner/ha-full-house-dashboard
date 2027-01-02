@@ -311,6 +311,7 @@ export const zhHans: Locale = {
   figure_open: "未解决工单",
   figure_solved: "已解决工单",
   figure_solved_week: "7 天内解决的工单",
+  figure_of_projects: { other: "{count} 个项目中的 {known} 个" },
   commits_month: { other: "本月 {count} 次提交" },
   commits_week: { other: "7 天内 {count} 次提交" },
   tickets_open: { other: "{count} 个未解决工单" },

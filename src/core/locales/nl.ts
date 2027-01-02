@@ -327,6 +327,10 @@ export const nl: Locale = {
   figure_open: "Tickets open",
   figure_solved: "Tickets opgelost",
   figure_solved_week: "Tickets opgelost in 7 dagen",
+  figure_of_projects: {
+    one: "{known} van {count} project",
+    other: "{known} van {count} projecten",
+  },
   commits_month: { one: "{count} commit deze maand", other: "{count} commits deze maand" },
   commits_week: { one: "{count} commit in 7 dagen", other: "{count} commits in 7 dagen" },
   tickets_open: { one: "{count} ticket open", other: "{count} tickets open" },
