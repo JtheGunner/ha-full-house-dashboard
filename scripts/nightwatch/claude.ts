@@ -141,8 +141,9 @@ function readDescription(value: unknown): Answer["description"] {
 }
 
 /** What all requests through the proxy have cost. When it does not say so, the run is not trusted. */
-async function spentAt(proxy: string): Promise<number> {
-  const { dollars } = (await (await fetch(`${proxy}/spent`)).json()) as { dollars?: unknown };
+async function spentAt(proxy: string, word: string): Promise<number> {
+  const answer = await fetch(`${proxy}/spent`, { headers: { "x-api-key": word } });
+  const { dollars } = (await answer.json()) as { dollars?: unknown };
   if (typeof dollars !== "number") throw new Error("The proxy does not say what was spent");
   return dollars;
 }
@@ -150,11 +151,11 @@ async function spentAt(proxy: string): Promise<number> {
 /** Lets Claude Code work on its own. Its answer says what it cost; what it did is checked elsewhere. */
 export async function askClaude(request: Request, run: Run = runCommand): Promise<Answer> {
   const start = Date.now();
-  const { NIGHT_WATCH_PROXY: proxy } = process.env;
+  const { NIGHT_WATCH_PROXY: proxy, NIGHT_WATCH_PROXY_WORD: word = "" } = process.env;
   // Claude reads what others wrote. A key that it cannot reach is one that nobody can talk it out of.
   if (SECRETS.some((name) => process.env[name]))
     throw new Error("The key must not be here: run key-proxy.ts and set NIGHT_WATCH_PROXY");
-  const spentBefore = proxy ? await spentAt(proxy) : 0;
+  const spentBefore = proxy ? await spentAt(proxy, word) : 0;
   // Otherwise its commands share one with every other Claude of this computer. The name is short, for
   // sockets in it may not have a long one.
   const temporary = mkdtempSync(join(realpathSync("/tmp"), "night-watch-"));
@@ -166,7 +167,9 @@ export async function askClaude(request: Request, run: Run = runCommand): Promis
         ...request.environment,
         ...(proxy && {
           ANTHROPIC_BASE_URL: proxy,
-          ANTHROPIC_API_KEY: "none",
+          // Claude Code alone gets it: see `credentials` in its settings.
+          ANTHROPIC_API_KEY: word,
+          CLAUDE_CODE_MAX_OUTPUT_TOKENS: "32000",
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
         }),
         CLAUDE_CODE_TMPDIR: temporary,
@@ -179,7 +182,7 @@ export async function askClaude(request: Request, run: Run = runCommand): Promis
   }
   const { code, stdout, stderr, isTimedOut } = ended;
   const result = readResult(stdout);
-  const counted = proxy ? (await spentAt(proxy)) - spentBefore : 0;
+  const counted = proxy ? (await spentAt(proxy, word)) - spentBefore : 0;
   const answer = {
     seconds: Math.round((Date.now() - start) / 1000),
     // Without an answer the costs are not known. The most it can have been counts, never too little.

@@ -93,12 +93,13 @@ describe("the answer of Claude", () => {
     let dollars = 1;
     vi.stubGlobal("fetch", async () => Response.json({ dollars: (dollars += 2) }));
     vi.stubEnv("NIGHT_WATCH_PROXY", "http://127.0.0.1:1");
+    vi.stubEnv("NIGHT_WATCH_PROXY_WORD", "for this run");
     const { run, answer } = answerTo({ stdout: '{"total_cost_usd":0.5}' });
     expect((await answer).dollars).toBe(2);
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     expect(run.mock.calls[0]![1]!.environment).toMatchObject({
-      ANTHROPIC_API_KEY: "none",
+      ANTHROPIC_API_KEY: "for this run",
       ANTHROPIC_BASE_URL: "http://127.0.0.1:1",
     });
   });

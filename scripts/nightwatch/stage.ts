@@ -50,7 +50,7 @@ const foldersIn = (root: string) => ({
   proposal: join(root, "proposal"),
   checked: join(root, "checked"),
   costs: join(root, "costs"),
-  log: join(root, "propose.log"),
+  logs: [join(root, "propose.log"), join(root, "proxy.log")],
   /** Stays in the job. */
   work: join(root, "work"),
 });
@@ -133,7 +133,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     const { propose } = await import("./propose.ts");
     const { COSTS } = await import("./costs.ts");
     const { proposal: folder, costs, work } = foldersIn(root);
-    needed("NIGHT_WATCH_PROXY");
+    for (const name of ["NIGHT_WATCH_PROXY", "NIGHT_WATCH_PROXY_WORD"]) needed(name);
     const file = join(costs, COSTS.file);
     if (!existsSync(file)) throw new Error("What was spent is not known");
     const proposal = await propose(await installed(findingIn(root)), {
@@ -147,10 +147,14 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
   async scan(root) {
     const { hasKey } = await import("./key-scan.ts");
     const key = needed("ANTHROPIC_API_KEY");
-    const { proposal, costs, log } = foldersIn(root);
+    const { proposal, costs, logs } = foldersIn(root);
     const filesIn = (folder: string): string[] =>
       existsSync(folder) ? readdirSync(folder).map((name) => join(folder, name)) : [];
-    const files = [...filesIn(proposal), ...filesIn(costs), ...(existsSync(log) ? [log] : [])];
+    const files = [
+      ...filesIn(proposal),
+      ...filesIn(costs),
+      ...logs.filter((log) => existsSync(log)),
+    ];
     for (const file of files) {
       const content = readFileSync(file);
       if (hasKey(content, key)) throw new Error("The key is in what would be handed on");
@@ -158,7 +162,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
       if (file.endsWith(".patch") && /^GIT binary patch$/m.test(content.toString("utf8")))
         throw new Error("The proposal holds a file that cannot be looked through");
     }
-    if (existsSync(log)) say(readFileSync(log, "utf8"));
+    for (const log of logs) if (existsSync(log)) say(readFileSync(log, "utf8"));
     console.log(`${files.length} files looked through`);
   },
 

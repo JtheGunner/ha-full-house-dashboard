@@ -102,26 +102,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FIRST_RUN: ${{ inputs.first-run }}
+      - name: Make up the word that the proxy asks for
+        id: word
+        run: |
+          word=$(openssl rand -hex 32)
+          echo "::add-mask::$word"
+          echo "word=$word" >> "$GITHUB_OUTPUT"
       - name: Start the proxy that has the key
         run: |
           sudo useradd --system --shell /usr/sbin/nologin night-watch-proxy
-          sudo install -D -m 644 scripts/nightwatch/key-proxy.ts /opt/night-watch/key-proxy.ts
+          sudo mkdir /opt/night-watch
+          sudo install -m 644 scripts/nightwatch/key-proxy.ts scripts/nightwatch/key-proxy-request.ts /opt/night-watch
           echo '{"type":"module"}' | sudo tee /opt/night-watch/package.json > /dev/null
           # Through a pipe: arguments and variables of a program can be looked up. The number is the limit in
           # dollars. The log belongs to the user of the job.
           # shellcheck disable=SC2024
-          printf '%s' "$ANTHROPIC_API_KEY" |
+          printf '%s\n%s\n' "$ANTHROPIC_API_KEY" "$WORD" |
             sudo --user=night-watch-proxy "$(command -v node)" /opt/night-watch/key-proxy.ts 5 \
-              > "$RUNNER_TEMP/proxy.log" 2>&1 &
+              > "$FOLDER/proxy.log" 2>&1 &
           curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 \
-            http://127.0.0.1:8787/spent
+            --header "x-api-key: $WORD" http://127.0.0.1:8787/spent
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WORD: ${{ steps.word.outputs.word }}
       - name: Let Claude repair it
         run: node scripts/nightwatch/stage.ts propose "$FOLDER" > "$FOLDER/propose.log" 2>&1
         env:
           NIGHT_WATCH_PROXY: http://127.0.0.1:8787
-      # Also shows the log. Without it nothing leaves this job, not even the costs: the next run then spends
+          NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
+      # Also shows the logs of Claude and of the proxy. Without it nothing leaves this job, not even the costs: the next run then spends
       # nothing until a person has looked.
       - name: Look for the key in what leaves
         id: scan

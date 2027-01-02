@@ -1,18 +1,26 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { pathToFileURL } from "node:url";
+import { unknownIn } from "./key-proxy-request.ts";
 
 /**
  * Stands between Claude and its API and adds the key there, so that Claude works without it. It runs as
- * another user of the computer, whose memory and environment Claude cannot read. For that it is one file
- * that needs nothing else.
+ * another user of the computer, whose memory and environment Claude cannot read. For that it needs
+ * nothing but this file and `key-proxy-request.ts`, which says what a request may hold.
  *
- * It lets through requests for messages alone, with models whose price it knows, and counts what they
- * cost. A request that is on its way when the limit is reached still ends: the limit that always holds
- * is the one of the workspace in the Console of Anthropic.
+ * Before a request goes on, the most that it can cost is set aside, so that requests at the same time
+ * cannot exceed the limit together. Whoever asks has to know a word that is made for each run.
  */
 const API = "https://api.anthropic.com";
 const PORT = 8787;
 const LARGEST_REQUEST = 32 * 1024 * 1024;
+const MOST_AT_ONCE = 3;
+/** Of an answer, in tokens. Claude Code is told the same, see `claude.ts`. */
+const LONGEST_ANSWER = 32_000;
+/** Text has three or four bytes for a token, and seldom fewer than two. */
+const BYTES_FOR_TOKEN = 2;
+/** More than the largest picture takes. */
+const TOKENS_FOR_IMAGE = 8_000;
 
 interface Price {
   input: number;
@@ -54,16 +62,25 @@ export function dollarsFor(price: Price, usage: Usage): number {
   return (input * price.input + read + (usage.output_tokens ?? 0) * price.output) / MILLION;
 }
 
-/** What makes a request cost more than its tokens, or lets the API itself reach other computers. */
-function objectionTo(body: Record<string, unknown>): string | undefined {
-  if (!priceOf(body.model)) return "The price of this model is not known";
-  if (!(Number.isSafeInteger(body.max_tokens) && Number(body.max_tokens) >= 0))
-    return "It has to say how long the answer may get";
-  for (const name of ["mcp_servers", "fallbacks", "speed", "inference_geo", "container"])
-    if (body[name] !== undefined) return `${name} is not let through`;
-  const tools = Array.isArray(body.tools) ? (body.tools as { type?: unknown }[]) : [];
-  const isOwn = tools.every(({ type }) => type === undefined || type === "custom");
-  return isOwn ? undefined : "Tools that run at the API are not let through";
+/** The most that a request can cost, or why it is not let through. */
+function mostFor(body: Record<string, unknown>): number | string {
+  const price = priceOf(body.model);
+  if (!price) return "The price of this model is not known";
+  const { max_tokens: longest } = body;
+  if (!Number.isSafeInteger(longest) || Number(longest) < 0 || Number(longest) > LONGEST_ANSWER)
+    return `An answer may have ${LONGEST_ANSWER} tokens`;
+  let images = 0;
+  let isForAnHour = false;
+  const withoutImages = JSON.stringify(body, (name, value: unknown) => {
+    if (name === "ttl" && value === "1h") isForAnHour = true;
+    const { type, data } = (value ?? {}) as { type?: unknown; data?: unknown };
+    if (type !== "base64" || typeof data !== "string") return value;
+    images += 1;
+    return type;
+  });
+  const tokens = Buffer.byteLength(withoutImages) / BYTES_FOR_TOKEN + images * TOKENS_FOR_IMAGE;
+  const input = tokens * (isForAnHour ? WRITE_FOR_AN_HOUR : WRITE_FOR_MINUTES);
+  return dollarsFor(price, { input_tokens: input, output_tokens: Number(longest) });
 }
 
 /** Reads the usage out of an answer, whether it comes at once or in events. */
@@ -109,8 +126,7 @@ async function bodyOf(request: IncomingMessage): Promise<Buffer | undefined> {
 
 function parsed(body: Buffer): Record<string, unknown> | undefined {
   try {
-    const value: unknown = JSON.parse(body.toString("utf8"));
-    return value && typeof value === "object" ? (value as Record<string, unknown>) : undefined;
+    return JSON.parse(body.toString("utf8")) as Record<string, unknown>;
   } catch {
     // Answered as a request that is not understood.
     return undefined;
@@ -122,21 +138,33 @@ const PASSED_BACK = /^(content-type|retry-after|request-id|x-should-retry|anthro
 
 export interface ProxyOptions {
   key: string;
+  /** What Claude shows instead of the key. Its commands do not know it. */
+  word: string;
   /** What all requests together may cost. */
   dollars: number;
   /** Another one only for tests. */
   api?: string;
 }
 
-export function keyProxy({ key, dollars, api = API }: ProxyOptions): Server {
-  if (!/^[\x21-\x7e]{20,}$/.test(key)) throw new Error("There is no key");
+const hashOf = (text: string): Buffer => createHash("sha256").update(text).digest();
+
+export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Server {
+  if (![key, word].every((one) => /^[\x21-\x7e]{20,}$/.test(one)))
+    throw new Error("There is no key");
   if (!(dollars > 0 && Number.isFinite(dollars))) throw new Error("There is no limit");
   let settled = 0;
   /** The most that each request on its way can cost. */
   const underway = new Map<symbol, number>();
+  const setAside = (): number => [...underway.values()].reduce((sum, one) => sum + one, 0);
 
   const refuse = (response: ServerResponse, status: number, message: string): void => {
-    response.writeHead(status, { "content-type": "application/json", "x-should-retry": "false" });
+    console.log(`${status}: ${message}`);
+    const isForLater = status === 429;
+    response.writeHead(status, {
+      "content-type": "application/json",
+      "x-should-retry": String(isForLater),
+      ...(isForLater && { "retry-after": "2" }),
+    });
     const error = { type: "invalid_request_error", message: `Night watch: ${message}` };
     response.end(JSON.stringify({ type: "error", error }));
   };
@@ -145,16 +173,19 @@ export function keyProxy({ key, dollars, api = API }: ProxyOptions): Server {
     const body = await bodyOf(request);
     const content = body && parsed(body);
     if (!body || !content) return refuse(response, 400, "This request is not understood");
-    const objection = objectionTo(content);
-    if (objection) return refuse(response, 403, objection);
-    if (settled >= dollars) return refuse(response, 403, "The limit of this run is reached");
+    const unknown = unknownIn(content, String(request.headers["anthropic-beta"] ?? ""));
+    if (unknown) return refuse(response, 403, `Not let through: ${unknown}`);
+    const highest = mostFor(content);
+    if (typeof highest === "string") return refuse(response, 403, highest);
+    // From here to where it is set aside nothing may wait, or two requests could take the same rest.
+    if (underway.size >= MOST_AT_ONCE) return refuse(response, 429, "Too many at once");
+    if (settled + setAside() + highest > dollars)
+      return refuse(response, 403, "The limit of this run is reached");
+    const id = Symbol("request");
+    underway.set(id, highest);
 
     const price = priceOf(content.model)!;
-    const id = Symbol("request");
-    // No token is shorter than a byte; text has about three or four.
-    const most = { input_tokens: body.length / 3, output_tokens: Number(content.max_tokens) };
-    const highest = dollarsFor(price, most);
-    underway.set(id, highest);
+    // Kept when it breaks off or does not say what it cost.
     let cost = highest;
     try {
       const headers = new Headers({ "x-api-key": key });
@@ -180,6 +211,7 @@ export function keyProxy({ key, dollars, api = API }: ProxyOptions): Server {
       }
       const usage = reader.usage();
       if (usage) cost = dollarsFor(price, usage);
+      // An answer that came to its end and says that there was an error costs nothing.
       else if (!answer.ok) cost = 0;
       response.end();
     } catch (error) {
@@ -194,11 +226,14 @@ export function keyProxy({ key, dollars, api = API }: ProxyOptions): Server {
   }
 
   return createServer((request, response) => {
-    const { method, url } = request;
+    const { method, url, headers } = request;
+    if (!timingSafeEqual(hashOf(String(headers["x-api-key"])), hashOf(word))) {
+      refuse(response, 401, "Who are you?");
+      return;
+    }
     if (method === "GET" && url === "/spent") {
-      const open = [...underway.values()].reduce((sum, one) => sum + one, 0);
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ dollars: settled + open }));
+      response.end(JSON.stringify({ dollars: settled + setAside() }));
       return;
     }
     const isForMessages = url === "/v1/messages" || url === "/v1/messages?beta=true";
@@ -212,8 +247,9 @@ export function keyProxy({ key, dollars, api = API }: ProxyOptions): Server {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const dollars = Number(process.argv[2]);
-  let key = "";
-  // Neither an argument nor a variable: both could be looked up.
-  for await (const part of process.stdin.setEncoding("utf8")) key += part as string;
-  keyProxy({ key: key.trim(), dollars }).listen(PORT, "127.0.0.1", () => console.log("Ready"));
+  let input = "";
+  // Neither arguments nor variables: both could be looked up.
+  for await (const part of process.stdin.setEncoding("utf8")) input += part as string;
+  const [key = "", word = ""] = input.split("\n");
+  keyProxy({ key, word, dollars }).listen(PORT, "127.0.0.1", () => console.log("Ready"));
 }
