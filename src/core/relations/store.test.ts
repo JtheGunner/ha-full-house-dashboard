@@ -247,8 +247,8 @@ describe("what the browser keeps", () => {
     ["[]"],
     ["{}"],
     [JSON.stringify({ algorithm: 0, relations: [], entities: [], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 2, relations: [{}], entities: [], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 2, relations: [], entities: [1], calculatedAt: END })],
+    [JSON.stringify({ algorithm: 3, relations: [{}], entities: [], calculatedAt: END })],
+    [JSON.stringify({ algorithm: 3, relations: [], entities: [1], calculatedAt: END })],
     [JSON.stringify({ algorithm: 1, relations: [], entities: [], calculatedAt: END + 1 })],
   ])("counts for nothing when it is %s", async (kept) => {
     localStorage.setItem(KEY, kept);

@@ -1,18 +1,29 @@
 /** Which motion sensors are in the same room, from how people walk and from the light. */
 import { type Brightness, brightnessOf, isUnusualWith, jumpsWith } from "./brightness";
 import { MAX_ON_MS } from "./moments";
-import { type Clues, isSureOfRoom, likelihoodOfRoom } from "./room-model";
+import {
+  type Clues,
+  evidenceOfRoom,
+  isSureOfArea,
+  isSureOfRoom,
+  likelihoodOfArea,
+  likelihoodOfEvidence,
+} from "./room-model";
+import { type Matrix, square } from "./matrix";
 import type { Change, Recording, Relation, Steps } from "./types";
 import { walkingOf } from "./walking";
 
 /** With fewer, chance decides. */
 const MIN_TIMES_ON = 20;
 
+/** With fewer sensors in known areas, the right area may be one that no sensor tells of. */
+const MOST_PLACED = 0.75;
+
 const SENSES: readonly string[] = ["motion", "occupancy"];
 
 interface Sensor {
   id: string;
-  device: string | null;
+  area: string | null;
   /** When it went on, from the start of the recording. */
   times: number[];
   onFor: number;
@@ -40,7 +51,7 @@ function sightingsOf(
 function* sensorsOf(recording: Recording): Steps<Sensor[]> {
   const { start, end, entities, history } = recording;
   const sensors = new Map<string, Sensor>();
-  for (const { id, kind, device } of entities) {
+  for (const { id, kind, device, area } of entities) {
     if (!SENSES.includes(kind)) continue;
     const sightings = sightingsOf(history[id] ?? [], recording);
     yield;
@@ -57,7 +68,7 @@ function* sensorsOf(recording: Recording): Steps<Sensor[]> {
         levels.map(([at, value]): Change => [at - start, value]),
         end - start,
       );
-    sensors.set(device ?? id, { id, device, ...sightings, light });
+    sensors.set(device ?? id, { id, area, ...sightings, light });
     yield;
   }
   return [...sensors.values()];
@@ -77,7 +88,7 @@ export function* findRooms(recording: Recording): Steps<Relation[]> {
   const times = sensors.map((sensor) => sensor.times);
   const walking = yield* walkingOf(times, doors, end - start);
 
-  const best = sensors.map(() => ({ other: -1, likelihood: 0 }));
+  const evidence = square(sensors.length, () => -Infinity);
   for (const [a, one] of sensors.entries()) {
     for (const [b, other] of sensors.slice(0, a).entries()) {
       const clues: Clues = {
@@ -88,17 +99,46 @@ export function* findRooms(recording: Recording): Steps<Relation[]> {
         unusualLight: one.light && other.light ? isUnusualWith(one.light, other.light) : NaN,
         lightJumps: one.light && other.light ? jumpsWith(one.light, other.light) : NaN,
       };
-      const likelihood = likelihoodOfRoom(clues);
-      if (likelihood > best[a]!.likelihood) best[a] = { other: b, likelihood };
-      if (likelihood > best[b]!.likelihood) best[b] = { other: a, likelihood };
+      evidence[a]![b] = evidenceOfRoom(clues);
+      evidence[b]![a] = evidence[a]![b]!;
       yield;
     }
   }
-  return sensors.flatMap(({ id }, index): Relation[] => {
-    const { other, likelihood } = best[index]!;
-    const partner = sensors[other];
-    if (!partner) return [];
-    const shown = isSureOfRoom(likelihood);
-    return [{ relation: "same_room", a: id, b: partner.id, confidence: likelihood, shown }];
+  return sensors.flatMap((_, index) => roomOf(index, sensors, evidence) ?? []);
+}
+
+/** Where a sensor belongs: to an area if most of the others have one, else beside another sensor. */
+function roomOf(index: number, sensors: readonly Sensor[], evidence: Matrix): Relation | undefined {
+  const { id, area } = sensors[index]!;
+  const row = evidence[index]!;
+  const nearestOf = (candidates: readonly number[]): number | undefined =>
+    candidates.reduce<number | undefined>(
+      (best, other) => (best === undefined || row[other]! > row[best]! ? other : best),
+      undefined,
+    );
+  const relationWith = (other: number, confidence: number, shown: boolean): Relation => ({
+    relation: "same_room",
+    a: id,
+    b: sensors[other]!.id,
+    confidence,
+    shown,
   });
+  const others = sensors.flatMap((_, other) => (other === index ? [] : [other]));
+
+  const placed = others.filter((other) => sensors[other]!.area !== null);
+  const areas = [...new Set(placed.map((other) => sensors[other]!.area))]
+    .map((name) => placed.filter((other) => sensors[other]!.area === name))
+    .map((members) => ({ nearest: nearestOf(members)!, members }))
+    .sort((a, b) => row[b.nearest]! - row[a.nearest]!);
+  const [first, second] = areas;
+  if (area === null && first && second && placed.length >= MOST_PLACED * others.length) {
+    const evidenceWith = (members: readonly number[]) => members.map((other) => row[other]!);
+    const likelihood = likelihoodOfArea(evidenceWith(first.members), evidenceWith(second.members));
+    return relationWith(first.nearest, likelihood, isSureOfArea(likelihood));
+  }
+
+  const nearest = nearestOf(others);
+  if (nearest === undefined) return undefined;
+  const likelihood = likelihoodOfEvidence(row[nearest]!);
+  return relationWith(nearest, likelihood, isSureOfRoom(likelihood));
 }

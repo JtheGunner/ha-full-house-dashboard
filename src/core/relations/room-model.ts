@@ -80,7 +80,10 @@ function rankOf(value: number, tenths: readonly number[]): number {
   return (above - 1 + (value - low) / (high - low)) / (tenths.length - 1);
 }
 
-export function likelihoodOfRoom(clues: Clues): number {
+export const likelihoodOfEvidence = (evidence: number): number => 1 / (1 + Math.exp(-evidence));
+
+/** What speaks for a shared room less what speaks against it; 0 is even (log odds). */
+export function evidenceOfRoom(clues: Clues): number {
   let evidence = BASE;
   for (const name of NAMES) {
     const { weight, tenths } = WEIGHINGS[name];
@@ -88,7 +91,32 @@ export function likelihoodOfRoom(clues: Clues): number {
   }
   if (Number.isNaN(clues.noDoor)) evidence += WITHOUT_DOORS;
   if (Number.isNaN(clues.unusualLight)) evidence += WITHOUT_LIGHT;
-  return 1 / (1 + Math.exp(-evidence));
+  return evidence;
 }
 
+export const likelihoodOfRoom = (clues: Clues): number =>
+  likelihoodOfEvidence(evidenceOfRoom(clues));
+
 export const isSureOfRoom = (likelihood: number): boolean => likelihood >= SURE;
+
+/** What speaks for it that a sensor is in an area: the evidence with each sensor known to be there. */
+export type AreaEvidence = readonly number[];
+
+/**
+ * From here on 96 of 100 were right, measured like `SURE`. Stricter than there, because a home whose
+ * rooms are known has more to lose by a wrong one.
+ */
+const SURE_OF_AREA = 0.9; a little more for safety. */
+const SURE_OF_AREA = 0.84;
+
+/**
+ * How likely a sensor is in an area, next to the area that comes second. To fit to all sensors of
+ * an area says more than to fit to one of them, and the more there are, the more it says.
+ */
+export function likelihoodOfArea(area: AreaEvidence, second: AreaEvidence): number {
+  const mean = area.reduce((total, value) => total + value, 0) / area.length;
+  const lead = Math.max(...area) - Math.max(...second);
+  return likelihoodOfEvidence(-1.32 + 1.264 * mean + 0.485 * lead + 1.266 * Math.log(area.length));
+}
+
+export const isSureOfArea = (likelihood: number): boolean => likelihood >= SURE_OF_AREA;

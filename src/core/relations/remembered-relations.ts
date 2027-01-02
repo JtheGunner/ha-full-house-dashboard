@@ -4,7 +4,7 @@ import type { Recorded, Relation, RelationName } from "./types";
 
 const KEY = "full-house-relations";
 /** To be raised when the rules find something else, so that nobody keeps what the old ones found. */
-const ALGORITHM = 2;
+const ALGORITHM = 3;
 const NAMES: Record<RelationName, true> = {
   same_room: true,
   feeds: true,

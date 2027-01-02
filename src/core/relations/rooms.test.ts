@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findRelations } from "./find";
-import { isSureOfRoom, likelihoodOfRoom } from "./room-model";
+import { isSureOfRoom, likelihoodOfArea, likelihoodOfRoom } from "./room-model";
 import type { Change, Recorded, Recording } from "./types";
 
 const MINUTE = 60_000;
@@ -123,6 +123,46 @@ describe("motion sensors of one room", () => {
     });
     expect(found.some(({ a, b }) => a === "raw" || b === "raw")).toBe(false);
     expect(found).toEqual(roomsIn(recording));
+  });
+});
+
+describe("a motion sensor without a room in a home whose rooms are known", () => {
+  /** All sensors have their area but those, each of which says so. */
+  const placedBut = (...missing: string[]): Recording => {
+    const recording = homeWith({});
+    const entities = recording.entities.map((entity) => ({
+      ...entity,
+      area: missing.includes(entity.id) ? null : entity.id.slice(1, 2),
+    }));
+    return { ...recording, entities };
+  };
+
+  it("is placed in the room that it fits to as a whole", () => {
+    const found = roomsIn(placedBut("m2a")).find(({ a }) => a === "m2a");
+    expect(found).toMatchObject({ b: "m2b", shown: true });
+  });
+
+  it("stays open when no sensor is in its room", () => {
+    const recording = placedBut("m2a");
+    const alone = recording.entities.filter(({ id }) => id !== "m2b");
+    const found = roomsIn({ ...recording, entities: alone }).find(({ a }) => a === "m2a");
+    expect(found?.shown).toBe(false);
+  });
+
+  it("is compared with single sensors while few rooms are known", () => {
+    const most = ["m0a", "m0b", "m1a", "m1b", "m2a", "m2b"];
+    const found = roomsIn(placedBut(...most)).find(({ a }) => a === "m2a");
+    const unplaced = roomsIn(homeWith({})).find(({ a }) => a === "m2a");
+    expect(found).toEqual(unplaced);
+  });
+});
+
+describe("the likelihood of an area", () => {
+  it("grows with each sensor that fits and with the lead over the next area", () => {
+    const likelihood = likelihoodOfArea([1, 1], [-2]);
+    expect(likelihoodOfArea([1, 1, 1], [-2])).toBeGreaterThan(likelihood);
+    expect(likelihoodOfArea([1, 1], [0.5])).toBeLessThan(likelihood);
+    expect(likelihoodOfArea([1, -3], [-2])).toBeLessThan(likelihood);
   });
 });
 
