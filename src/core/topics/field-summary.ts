@@ -3,7 +3,7 @@ import { tellersOf, type FieldTile } from "../discovery/field-topics";
 import { t } from "../i18n";
 import { friendlyName, nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
-import { dayText, type FieldLine } from "./field-pages";
+import { dayText, isSilent, type FieldLine } from "./field-pages";
 import { activeAt, projectNeeds, sortedProjects } from "./projects";
 import type { Summary } from "./summary";
 import {
@@ -42,15 +42,18 @@ export function fieldSummary(
       isQuiet: false,
     };
   const { development, technology } = tile;
+  // While Home Assistant starts, nobody knows yet whether anything runs.
+  const isAnswering = technology?.origins.some((origin) => !isSilent(hass, origin)) ?? true;
   const line = [
     ...(technology ? machinesText(hass, technology) : []),
     ...(development ? projectsText(hass, development, now) : []),
   ];
   return {
-    figure: technology
-      ? (stoppedText(hass, technology) ?? t(hass, "all_running"))
-      : t(hass, "quiet"),
-    line: line.length > 0 ? line.join(" · ") : othersText(hass, tile),
+    figure:
+      technology && isAnswering
+        ? (stoppedText(hass, technology) ?? t(hass, "all_running"))
+        : t(hass, "quiet"),
+    line: line.join(" · ") || (isAnswering ? othersText(hass, tile) : t(hass, "nothing_needs_you")),
     isQuiet: true,
   };
 }

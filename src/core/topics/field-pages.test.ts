@@ -280,6 +280,18 @@ describe("the tile of the technology", () => {
     );
   });
 
+  it("does not say that anything runs while Home Assistant starts and nothing answers", () => {
+    const silent = quietMachines.map((entity) => ({ ...entity, state: "unavailable" }));
+    const at = (entities: FixtureEntity[]): string => {
+      const hass = topicHass(entities);
+      const starting = { ...hass, config: { ...hass.config, state: "STARTING" } };
+      const { figure, line } = fieldSummary(starting, tileOf(hass), NOW);
+      return `${figure} | ${line}`;
+    };
+    expect(at(silent)).toBe("Quiet | Nothing needs you");
+    expect(at([...host("main"), ...silent.slice(5)])).toMatch(/^Running/);
+  });
+
   it("has no empty line for what no rule fits", () => {
     const odd = device("gadget", "mystery_gadget", [["mood", "fine"]]);
     for (const field of ["technology", "development"] as const)

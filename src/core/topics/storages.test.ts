@@ -100,6 +100,21 @@ describe("a storage that stops answering", () => {
     expect(needsOf(without(["archive", "media"], offline))).toEqual(["main: Not reachable"]);
   });
 
+  it("is not listed beside a node that only tells whether it is there, which is one line", () => {
+    const node = (status: string): FixtureEntity[] => [
+      ...host("second"),
+      ...device("main", "mystery_virtual", [["node_status", status]]),
+      ...storage("archive", "main", 54),
+      ...storage("media", "main", 40),
+    ];
+    const silent = (status: string): string[] =>
+      needsOf(without(["archive", "media"], node(status)));
+    expect(needsOf(node("online"))).toEqual([]);
+    expect(silent("online")).toEqual(["archive: Not reachable", "media: Not reachable"]);
+    expect(silent("offline")).toEqual(["main: Not reachable"]);
+    expect(silent("unavailable")).toEqual(["main: Not reachable"]);
+  });
+
   it("is not listed where its server was stopped on purpose", () => {
     const own = (isRunning: boolean): FixtureEntity[] => [
       ...host("second"),

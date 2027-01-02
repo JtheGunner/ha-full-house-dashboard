@@ -51,6 +51,7 @@ export function technologyNeeds(hass: HomeAssistant, technology: Technology): Fi
       };
     }),
     ...silentLines(hass, origins),
+    ...silentNodes(hass, technology),
     ...silentStorages(hass, technology).map((storage) =>
       silentStorageLine(hass, technology, storage),
     ),
@@ -113,6 +114,10 @@ function silentServers(
   );
 }
 
+/** Whether all that is known of a node is whether it is there, so that it is no server of its own. */
+const isNode = ({ cpu, memory, running }: Server): boolean =>
+  (cpu ?? memory ?? running) === undefined;
+
 /**
  * Whether a server or a guest was stopped or tells its load no longer, at least in part. What is on
  * it is then not silent alone.
@@ -121,8 +126,33 @@ function isHostOut(hass: HomeAssistant, host: Server): boolean {
   return (
     isStopped(hass, host) ||
     isOff(hass, host) ||
-    [host.cpu, host.memory].some((id) => id && isUnavailable(hass.states[id]))
+    [host.cpu, host.memory, isNode(host) && host.status].some(
+      (id) => id && isUnavailable(hass.states[id]),
+    )
   );
+}
+
+/** One line for each node that is out with its storages, because no list has it. */
+function silentNodes(hass: HomeAssistant, technology: Technology): FieldLine[] {
+  const nodes = new Map<string, Server>();
+  for (const storage of technology.storages)
+    for (const host of storage.hosts)
+      if (
+        isNode(host) &&
+        isHostOut(hass, host) &&
+        isSilentAlone(hass, technology, { ...storage, hosts: [] })
+      )
+        nodes.set(host.status!, host);
+  const text = t(hass, "device_not_reachable");
+  return [...nodes].map(([entity, node]) => ({
+    entity,
+    name: nameOfDevice(hass, entity),
+    text,
+    need: text,
+    icon: "mdi:server-off",
+    after: (now) => (isHostOut(now, node) ? "silent" : "done"),
+    isWarning: true,
+  }));
 }
 
 /**
@@ -161,7 +191,7 @@ function silentStorageLine(
   const { id, isOneOfMany, hosts, thing } = storage;
   const text = t(hass, "device_not_reachable");
   // The name of a server would say that the whole of it is out.
-  const isInside = hosts.some((host) => host.thing === thing);
+  const isInside = hosts.some((host) => host.thing === thing && !isNode(host));
   return {
     entity: id,
     name: isOneOfMany || isInside ? nameOnDevice(hass, id) : nameOfDevice(hass, id),

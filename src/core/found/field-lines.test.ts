@@ -116,6 +116,62 @@ describe("the lines of fields", () => {
       }
     });
 
+    describe("for somebody who cannot open these pages", () => {
+      const ALL = [...CODE, ...SPEED, ...SERVER, ...POOL];
+      const SOURCES: TopicsConfig = {
+        sources: {
+          mystery_server: "leave_out",
+          mystery_code: "leave_out",
+          mystery_pool: "leave_out",
+        },
+      };
+      const seen = (topics: TopicsConfig, hass = homeOf(ALL)): string[] =>
+        pageOf(hass, configOf(topics)).lines.map(({ name }) => name);
+      const counted = (topics?: TopicsConfig): string[] => {
+        const { hass, discovery, config } = pageOf(homeOf(ALL), configOf(topics));
+        return (
+          restOf(hass, discovery, undefined, undefined, config)?.sources.map(({ id }) => id) ?? []
+        );
+      };
+
+      it("are missing where a single source of them was left out, and others are not", () => {
+        expect(seen(SOURCES)).toEqual(["mystery_pool"]);
+        expect(seen({ ...SOURCES, show_to_everyone: true })).toHaveLength(4);
+        expect(seen(SOURCES, adminOf(homeOf(ALL)))).toHaveLength(4);
+      });
+
+      it("are missing where a single device of them was left out", () => {
+        const topics: TopicsConfig = { sources: { server: "leave_out", repo_1: "leave_out" } };
+        expect(seen(topics)).toEqual([]);
+        const open = seen({ ...topics, show_to_everyone: true });
+        expect(
+          open.filter((name) => ["sensor.server_disk_free", "repo_1"].includes(name)),
+        ).toHaveLength(2);
+      });
+
+      it("are missing where there is too little for a page", () => {
+        const hass = homeOf(SPEED);
+        expect(seen({}, hass)).toEqual([]);
+        expect(seen({ show_to_everyone: true }, hass)).toEqual(["speedtestdotnet"]);
+      });
+
+      it("are missing where the user wanted to see one of their values", () => {
+        const topics: TopicsConfig = { show: ["sensor.server_cpu_load"] };
+        expect(seen(topics)).toEqual([]);
+        expect(seen({ ...topics, show_to_everyone: true })).toContain("sensor.server_cpu_load");
+      });
+
+      it("are missing in what is only counted", () => {
+        const left: TopicsConfig = { fields: { technology: "leave_out" } };
+        for (const topics of [undefined, SOURCES, left])
+          expect(counted(topics).filter((id) => /server|code/.test(id))).toEqual([]);
+        expect(counted({ ...SOURCES, show_to_everyone: true })).toEqual(
+          expect.arrayContaining(["mystery_server", "mystery_code"]),
+        );
+        expect(counted(SOURCES)).toContain("mystery_pool");
+      });
+    });
+
     it("are on their page, and say how they came there", () => {
       expect(placed([...CODE, ...SERVER])).toEqual([
         "projects: Projects · Recognised by its values",

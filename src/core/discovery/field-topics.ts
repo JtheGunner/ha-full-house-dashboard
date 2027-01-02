@@ -648,7 +648,7 @@ function addTechnology(result: Technology, group: Group): void {
   const hostsOf = (machine: Machine | undefined, seen: Machine[] = []): Server[] =>
     machine && !seen.includes(machine)
       ? [
-          ...(isHost(machine) ? [serverOf(machine)] : []),
+          ...(isHost(machine) || machine.status ? [serverOf(machine)] : []),
           ...hostsOf(byId.get(machine.thing.via ?? ""), [...seen, machine]),
         ]
       : [];
