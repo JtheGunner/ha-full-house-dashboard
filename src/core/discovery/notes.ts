@@ -1,7 +1,7 @@
 /**
  * What is good to know about the home and what is around it: prices, meters, the air outside,
- * warnings, wishes for films. Each device or service is one line with what counts first. Until these
- * fields have pages of their own, they share one list.
+ * warnings, wishes for films. Each device or service is one line with what counts first. The fields
+ * without a page of their own share one list.
  */
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
 import { LEADING_DOMAINS } from "../home-model";
@@ -9,7 +9,7 @@ import type { Entity } from "../everyday-values";
 import { leadingValues } from "../room-readings";
 import type { Field, Source } from "./fields";
 import type { Fact, Thing } from "./inventory";
-import { isOfSolar } from "./meanings";
+import { isOfSolar, OTHER_PRICE } from "./meanings";
 
 /** The fields of the list, in its order. */
 export const NOTE_FIELDS = ["energy", "environment", "media"] as const satisfies PageField[];
@@ -30,9 +30,6 @@ export interface Note {
 const MAX_HEADLINE = 3;
 const MAX_ENTITIES = 8;
 
-/** One reads the price of now before that of another hour or of what one sells. */
-const OTHER_PRICE =
-  /(^|_)(next|previous|tomorrow|yesterday|average|avg|mean|median|min|max|minimum|maximum|lowest|highest|low|high|off|peak|feed|export|production|returned|sold|selling)(_|$)/;
 /** A library says first what somebody waits for. */
 const WAITING =
   /(^|_)(pending|open|wanted|missing|requested|queue|queued|upcoming|processing)(_|$)/;

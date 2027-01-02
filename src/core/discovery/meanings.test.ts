@@ -44,7 +44,7 @@ describe("meaningOf", () => {
     [{ deviceClass: "aqi" }, "environment air"],
     [{ key: "pollen_birch" }, "environment pollen"],
     [{ key: "uv_index" }, "environment uv"],
-    [{ unit: "gCO2eq/kWh" }, "environment carbon"],
+    [{ unit: "gCO2eq/kWh" }, "energy carbon"],
     [{ key: "repositories" }, "development repositories"],
     [{ key: "latest_commit" }, "development changes"],
     [{ key: "open_pull_requests" }, "development reviews"],

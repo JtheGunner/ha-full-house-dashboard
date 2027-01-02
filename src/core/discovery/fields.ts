@@ -826,6 +826,8 @@ function measuresEnergy(readings: Reading[], switching: ReadonlySet<Thing>): boo
 
 const tellsOfHome = ({ meaning, thing, fact }: Reading, switching: ReadonlySet<Thing>): boolean =>
   isOfSolar(fact) ||
+  // No device has it of its own, and this is the only field that lists it.
+  meaning === "carbon" ||
   (!switching.has(thing) && (["grid", "price"].includes(meaning) || thing.isService));
 
 const ofField = (name: FieldName, readings: Reading[]): Reading[] =>

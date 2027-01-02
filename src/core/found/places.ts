@@ -1,6 +1,6 @@
 import type { FullHouseConfig, TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import type { FieldTopic } from "../discovery/field-topics";
+import { hasOwnPage, type FieldTopic } from "../discovery/field-topics";
 import { topicOf, type Tile } from "../discovery/layout";
 import { BROWSERS } from "../discovery/integrations";
 import type { Thing } from "../discovery/inventory";
@@ -70,9 +70,13 @@ export const isMissingInToday = ({ layout, rated }: Discovery, item: Rated): boo
   topicOf(item.ability) === "today" && !layout.today && rated.includes(item);
 
 /** The page of a field, where it has one. */
-export const placeOfField = ({ layout }: Discovery, name: FieldName): Place =>
-  layout.fieldTiles.find(({ topic }) => fieldsOf(topic).some((field) => field === name))?.topic ??
-  "fields";
+export const placeOfField = ({ layout, fieldItems }: Discovery, name: FieldName): Place =>
+  layout.fieldTiles.find(
+    ({ topic }) =>
+      fieldsOf(topic).some((field) => field === name) &&
+      // The list no longer has it, also where a dashboard that is edited by hand lacks the page.
+      !(topic === "good_to_know" && hasOwnPage(fieldItems, name)),
+  )?.topic ?? "fields";
 
 export function placeName(hass: HomeAssistant, config: FullHouseConfig, place: Place): string {
   if (place === "fields") return t(hass, "found_no_page");

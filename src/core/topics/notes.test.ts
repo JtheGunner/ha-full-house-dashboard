@@ -80,14 +80,14 @@ describe("what is good to know", () => {
     ];
 
     it("has the meters that stand in a room, which keeps them, but no sockets", () => {
-      const all = [...meter("house", "grid_import"), ...socket("kettle")].map((entity) => ({
+      const all = [...meter("roof", "solar_energy"), ...socket("kettle")].map((entity) => ({
         ...entity,
         area: "kitchen",
       }));
       const hass = fixtureHass({ kitchen: "Kitchen" }, [light("lamp", "kitchen"), ...all]);
       const home = buildHome(hass, configOf());
-      expect(home.rooms[0]!.readings).toContain("sensor.house_grid_import");
-      expect(lines([light("lamp", "kitchen"), ...all])).toEqual(["house: 5 kWh"]);
+      expect(home.rooms[0]!.readings).toContain("sensor.roof_solar_energy");
+      expect(lines([light("lamp", "kitchen"), ...all])).toEqual(["roof: 5 kWh"]);
     });
 
     it("has what the sun gives, also where something of it can be switched", () => {
@@ -98,12 +98,14 @@ describe("what is good to know", () => {
       expect(lines(roof)).toEqual([expect.stringContaining("900 W")]);
     });
 
-    it("stays a question where there are only sockets, until the user wants them", () => {
+    it("stays a question where there are only sockets, which then have a page", () => {
       const sockets = many(3, (index) => socket(`plug_${index}`)).flat();
       const hass = topicHass(sockets);
       expect(discover(hass).fields.fields).toMatchObject([{ name: "energy", status: "open" }]);
       expect(lines(sockets)).toEqual([]);
-      expect(lines(sockets, { fields: { energy: "show" } })).toHaveLength(3);
+      const shown = discover(hass, { fields: { energy: "show" } }).fieldItems;
+      expect(shown.energy!.consumers).toHaveLength(3);
+      expect(shown.notes).toEqual([]);
     });
   });
 

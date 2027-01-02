@@ -448,7 +448,7 @@ describe("the tiles of Projects and Technology on a dashboard edited by hand", (
   });
 
   it("are none for a topic that does not exist", () => {
-    expect(placed("energy", "projects")).toEqual(["projects"]);
+    expect(placed("garden", "projects")).toEqual(["projects"]);
   });
 });
 

@@ -4,16 +4,18 @@
  * fits is left out instead of guessed.
  */
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
+import { energyItemsOf, hasAnyEnergy, hasEnergyPage, type EnergyItems } from "./energy-items";
 import type { Fields, Source } from "./fields";
 import type { Fact, Inventory, Thing } from "./inventory";
-import { isAboutMedia, isDataRate } from "./meanings";
+import { isAboutMedia, isDataRate, type FieldName } from "./meanings";
 import { technicalOf, type TechnicalKind } from "./technical";
 import { isHiddenAlone, isOfFieldOnly } from "./value-kinds";
 
 import { notesOf, type Note } from "./notes";
 
-/** `good_to_know`: what energy, environment and media tell, until they have pages of their own. */
-export type FieldTopic = "projects" | "technology" | "projects_technology" | "good_to_know";
+/** `good_to_know`: what energy, environment and media tell where they have no page of their own. */
+export type FieldTopic =
+  "energy" | "good_to_know" | "projects" | "technology" | "projects_technology";
 
 /** What a counter counts over. */
 export type Period = "month" | "week";
@@ -150,10 +152,14 @@ export interface FieldTile {
   development?: Development;
   technology?: Technology;
   notes?: Note[];
+  energy?: EnergyItems;
 }
 
 export interface FieldItems {
+  /** Only of fields without a page of their own. */
   notes: Note[];
+  /** Missing while the field is hidden, left out or a question. */
+  energy?: EnergyItems;
   development: Development;
   technology: Technology;
 }
@@ -184,19 +190,34 @@ export function fieldItemsOf(
     (name: PageField) =>
     (fact: Fact, thing: Thing): boolean =>
       personalThings.has(thing.id) ? isOfFieldOnly(fact, name) : !isHiddenAlone(fact, thing.facts);
-  const groupsOf = (name: PageField): Group[] => {
+  const sourcesOf = (name: PageField): Source[] | undefined => {
     const field = fields.find((item) => item.name === name);
     const isShown = field && ["clear", "accepted"].includes(field.status);
-    return isShown && !topics.hide?.includes(name)
-      ? field.sources.map((source) => groupOf(source, inventory, topics, isForAll(name)))
-      : [];
+    return isShown && !topics.hide?.includes(name) ? field.sources : undefined;
   };
+  const groupsOf = (name: PageField): Group[] =>
+    (sourcesOf(name) ?? []).map((source) => groupOf(source, inventory, topics, isForAll(name)));
+  const leftOut = entityIdSet(topics.leave_out);
+  const isEnergyForAll = isForAll("energy");
+  const energySources = sourcesOf("energy");
+  const energy =
+    energySources &&
+    energyItemsOf(
+      energySources,
+      (fact, thing) => !leftOut.has(fact.id) && isEnergyForAll(fact, thing),
+    );
+  const listed = fields.filter(({ name }) => !hasOwnPage({ energy }, name));
   return {
-    notes: notesOf(fields, topics, isForAll),
+    notes: notesOf(listed, topics, isForAll),
+    ...(energy && { energy }),
     development: developmentOf(groupsOf("development")),
     technology: technologyOf(groupsOf("technology")),
   };
 }
+
+/** Whether a field of the list has a page instead, so that the list no longer has it. */
+export const hasOwnPage = ({ energy }: Pick<FieldItems, "energy">, name: FieldName): boolean =>
+  name === "energy" && energy !== undefined && hasEnergyPage(energy);
 
 /** Whether a tile has enough for a page; a few notes fit into the tile and its popup. */
 export const hasPage = ({ topic, notes = [] }: FieldTile): boolean =>
@@ -204,6 +225,7 @@ export const hasPage = ({ topic, notes = [] }: FieldTile): boolean =>
 
 /** What concerns everybody comes first; a single note is enough, because it is nowhere else. */
 export const fieldTilesOf = (items: FieldItems): FieldTile[] => [
+  ...(hasOwnPage(items, "energy") ? [{ topic: "energy" as const, energy: items.energy }] : []),
   ...(items.notes.length > 0 ? [{ topic: "good_to_know" as const, notes: items.notes }] : []),
   ...machineTilesOf(items),
 ];
@@ -243,9 +265,10 @@ export function fieldTileFor(
 }
 
 function tileOf(
-  { development, technology, notes }: FieldItems,
+  { development, technology, notes, energy }: FieldItems,
   topic: FieldTopic,
 ): FieldTile | undefined {
+  if (topic === "energy") return energy && hasAnyEnergy(energy) ? { topic, energy } : undefined;
   if (topic === "good_to_know") return notes.length > 0 ? { topic, notes } : undefined;
   const hasProjects = topic !== "technology" && countOf(development) > 0;
   const hasTechnology = topic !== "projects" && weightOf(technology) > 0;

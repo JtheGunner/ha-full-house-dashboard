@@ -16,6 +16,7 @@ describe("the topics of a page", () => {
     ["projects", ["development"]],
     ["technology", ["technology"]],
     ["projects_technology", ["development", "technology"]],
+    ["energy", ["energy"]],
     ["good_to_know", ["energy", "environment", "media"]],
     ["activity", ["activity"]],
   ] as const)("of %s are %j", (topic, topics) => {

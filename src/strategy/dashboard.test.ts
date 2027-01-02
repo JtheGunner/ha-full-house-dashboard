@@ -339,6 +339,17 @@ describe("topics", () => {
       expect(sections(page)).toEqual(["fh-field-page-card"]);
     });
 
+    it("come after energy, which has a page where the home has a meter", () => {
+      const meter = single("sensor", "meter", undefined, {
+        key: "grid_power",
+        attributes: { device_class: "power", unit_of_measurement: "W" },
+      });
+      const views = viewsOf([...CODE, meter]);
+      expect(tiles(views)).toEqual(["energy", "projects"]);
+      const page = views.find(({ path }) => path === "topic-energy")!;
+      expect(page).toMatchObject({ title: "Energy", icon: "mdi:lightning-bolt-outline" });
+    });
+
     it("stay where they are when the moment area is switched on", () => {
       const entities = [...MACHINES, ...DOORS, ...CODE, ...SERVER];
       const [without, withArea] = [

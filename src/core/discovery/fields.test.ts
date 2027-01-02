@@ -474,7 +474,7 @@ describe("findFields", () => {
 
     it("leaves a temperature alone, and carbon is no price", () => {
       expect(names(told({ key: "flow", deviceClass: "temperature", unit: "°C" }))).toEqual([]);
-      expect(names(told({ key: "intensity", unit: "gCO2eq/kWh" }))).toEqual(["environment clear"]);
+      expect(names(told({ key: "intensity", unit: "gCO2eq/kWh" }))).toEqual(["energy clear"]);
     });
 
     it("knows software that is built by its last build", () => {

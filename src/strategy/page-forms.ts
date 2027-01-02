@@ -4,7 +4,7 @@ import type { FullHouseConfig } from "../core/config";
 import { t } from "../core/i18n";
 import { TOPIC_KEYS, topicsOfPage, type PageTopic } from "../core/page-names";
 import { hideWeight, nameStart, nameTopic, showToEveryone } from "../core/topics-edit";
-import { isFieldTopic } from "../core/topics/field-pages";
+import { CLOSED_FIELDS, fieldsOf, isFieldTopic } from "../core/topics/field-pages";
 import type { HomeAssistant } from "../core/types";
 import { form, text, type Field } from "./settings-parts";
 
@@ -52,8 +52,9 @@ export function topicForm(
     label: topics.length > 1 ? TOPIC_KEYS[name] : "name",
     selector: { text: {} },
   }));
-  // Everybody sees what is good to know anyway.
-  const isForField = isFieldTopic(topic) && topic !== "good_to_know";
+  // Everybody sees energy and what is good to know anyway.
+  const isForField =
+    isFieldTopic(topic) && fieldsOf(topic).some((name) => CLOSED_FIELDS.includes(name));
   const isActivity = topic === "activity";
   const fields = form(
     hass,

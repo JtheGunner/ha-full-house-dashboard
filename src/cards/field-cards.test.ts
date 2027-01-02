@@ -742,6 +742,24 @@ describe("the other cards", () => {
     );
   });
 
+  it("have a place for energy, for everybody and under the name of the user", async () => {
+    const meter = device("meter", "mystery_meter", [
+      ["grid_power", 400, { device_class: "power", unit_of_measurement: "W" }],
+    ]);
+    const hass = at([...meter, ...PRICES], false);
+    const topics = { names: { energy: "Power" } };
+    const element = await tile({ hass, topic: "energy", topics });
+    expect([element.hidden, textOf(find(element, ".name"))]).toEqual([false, "Power"]);
+    expect(find(await page({ hass, topic: "energy" }), ".page")).toBeTruthy();
+    expect((await tile({ hass, ...GOOD_TO_KNOW })).hidden).toBe(true);
+    const dashboard = dashboardOf();
+    markGenerated(dashboard);
+    const heading = { type: "", heading: "Topics", for_topics: ["energy"], dashboard };
+    expect((await mount("fh-heading-card", { hass, config: heading })).hidden).toBe(false);
+    const header = await mount("fh-header-card", { hass, config: { type: "", dashboard } });
+    expect(find(header, "ha-icon")).toBeTruthy();
+  });
+
   it("do not build what they watch anew with every state, also without a tile of their own", () => {
     const hass = at([...PROJECTS, ...MACHINES]);
     const config = dashboardOf();

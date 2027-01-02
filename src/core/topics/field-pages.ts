@@ -11,6 +11,7 @@ import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
 
 export const FIELD_TOPIC_ICONS: Record<FieldTopic, string> = {
+  energy: "mdi:lightning-bolt-outline",
   projects: "mdi:source-branch",
   technology: "mdi:server-network",
   projects_technology: "mdi:server-network",
@@ -23,6 +24,7 @@ export const isFieldTopic = (topic: unknown): topic is FieldTopic =>
 
 /** The fields that a page is about. */
 const FIELDS_OF: Record<FieldTopic, PageField[]> = {
+  energy: ["energy"],
   projects: ["development"],
   technology: ["technology"],
   projects_technology: ["development", "technology"],

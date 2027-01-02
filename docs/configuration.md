@@ -271,6 +271,8 @@ At first, only administrators see tile, page and entry in the bar. Show them to 
 
 What your home uses and what is around it has one list: prices, meters and solar systems under **Energy**, air, pollen, water levels and warnings under **Environment**, and wishes for films and series under **Media**. It appears by itself for everybody, with one line for each device or service and what counts first. A warning that is active stands above the others under "Needs you".
 
+Energy leaves the list for a page of its own where a meter of the grid is recognised, or where there are three of these: the price, that of the next hour, the carbon intensity, a solar system, a device that measures its own use.
+
 From three lines on, the list has a page and an entry in the bar. With fewer, a tap on the tile opens them. Meters also stay in their rooms. Sockets that measure what they use are not listed; add them with `fields: { energy: show }` or `sources`. To take something away, use `hide`, `fields`, `sources` or `leave_out`, or the buttons on "What was found".
 
 ### Activity
@@ -314,15 +316,15 @@ What the page says about time:
 
 Many sensors belong to no topic, but still say something useful. The dashboard sorts them into seven **fields** of life. It goes by class, unit and the key of the integration, never by names or present values, and one sensor alone is mostly not enough:
 
-| Field         | Recognised by                                                                                                                                                          | Without your choice                                                           |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `activity`    | Steps. Distance, floors, calories and active minutes only count on the same device                                                                                     | Recognised at once                                                            |
-| `health`      | Two different values such as weight, pulse, sleep or body fat on one device, two about a night, or one beside steps                                                    | Recognised at once                                                            |
-| `technology`  | Two different values such as storage, traffic, load, response time or a fault; one of the first three is needed; or the diagnostics of a server or a storage           | Recognised at once                                                            |
-| `development` | Three different values about repositories, changes, tickets, builds or releases. It is called "Projects" in the dashboard                                              | Recognised at once                                                            |
-| `energy`      | Three devices that measure power or energy, or one meter for the grid, a solar system or a price                                                                       | Shown if it is the grid, a solar system, a price or a service, else suggested |
-| `media`       | A player of an online service, or wishes for films and series. Speakers and televisions belong to their rooms                                                          | Shown                                                                         |
-| `environment` | Air quality, pollen, UV, the level of a river, warnings or the carbon intensity of electricity, from outside. What measures a room, or also tells the weather, is none | Shown if a service tells it, else suggested                                   |
+| Field         | Recognised by                                                                                                                                                | Without your choice                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `activity`    | Steps. Distance, floors, calories and active minutes only count on the same device                                                                           | Recognised at once                                                                                  |
+| `health`      | Two different values such as weight, pulse, sleep or body fat on one device, two about a night, or one beside steps                                          | Recognised at once                                                                                  |
+| `technology`  | Two different values such as storage, traffic, load, response time or a fault; one of the first three is needed; or the diagnostics of a server or a storage | Recognised at once                                                                                  |
+| `development` | Three different values about repositories, changes, tickets, builds or releases. It is called "Projects" in the dashboard                                    | Recognised at once                                                                                  |
+| `energy`      | Three devices that measure power or energy, or one meter for the grid, a solar system, a price or the carbon intensity of electricity                        | Shown if it is the grid, a solar system, a price, the carbon intensity or a service, else suggested |
+| `media`       | A player of an online service, or wishes for films and series. Speakers and televisions belong to their rooms                                                | Shown                                                                                               |
+| `environment` | Air quality, pollen, UV, the level of a river or warnings, from outside. What measures a room, or also tells the weather, is none                            | Shown if a service tells it, else suggested                                                         |
 
 > [!NOTE]
 > `development` and `technology` have [pages](#projects-and-technology), and `activity` and `health` share [Activity](#activity). `energy`, `environment` and `media` share [Good to know](#good-to-know).

@@ -70,6 +70,10 @@ const isFault = (fact: Fact): boolean =>
 /** A price for energy: the currency is any, but the carbon of a unit is no price. */
 const isPriceOfEnergy = ({ unit }: Fact): boolean => /^(?!g|kg)[^\s/]+\/[kM]?Wh$/.test(unit);
 
+/** One reads the price of now before that of another hour or of what one sells. */
+export const OTHER_PRICE =
+  /(^|_)(next|previous|tomorrow|yesterday|average|avg|mean|median|min|max|minimum|maximum|lowest|highest|low|high|off|peak|feed|export|production|returned|sold|selling)(_|$)/;
+
 const SOLAR = ["solar", "production", "pv", "photovoltaic", "photovoltaics"];
 /** Whether it tells what the sun gives, which no socket or lamp does of itself. */
 export const isOfSolar = ({ deviceClass, key, category }: Fact): boolean =>
@@ -180,7 +184,7 @@ const RULES: Rule[] = [
   { field: "environment", name: "pollen", fits: (_, words) => words.has("pollen") },
   { field: "environment", name: "uv", fits: (_, words) => words.has("uv") },
   {
-    field: "environment",
+    field: "energy",
     name: "carbon",
     fits: (fact, words) =>
       fact.unit === "gCO2eq/kWh" || (words.has("carbon") && words.has("intensity")),

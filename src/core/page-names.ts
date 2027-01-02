@@ -27,6 +27,7 @@ const PAGE_KEYS: Record<PageTopic, LocaleKey> = {
   household: TOPIC_KEYS.household,
   security: TOPIC_KEYS.security,
   home: "topic_home",
+  energy: TOPIC_KEYS.energy,
   projects: TOPIC_KEYS.development,
   technology: TOPIC_KEYS.technology,
   projects_technology: "topic_projects_technology",
