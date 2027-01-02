@@ -209,6 +209,15 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
           radial-gradient(190px 160px at calc(100% - 30px) 30px, var(--fh-glow)),
           var(--fh-surface-on);
       }
+      /* Somebody is there without a light: weaker than a lit room. The ring takes no space. */
+      .surface.occupied {
+        background: var(--fh-surface-occupied);
+        box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--fh-icon-rest) 50%, transparent);
+      }
+      :host(:is([look="focus"], [look="theme"])) .surface.occupied {
+        --fh-icon-rest: var(--fh-icon-occupied);
+        --fh-text-soft: var(--fh-text-soft-occupied);
+      }
       /* The icon of the room once more, large and cut off by the tile. */
       .mark {
         position: absolute;
@@ -220,6 +229,9 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         color: var(--fh-icon-rest);
         opacity: 0.13;
         pointer-events: none;
+      }
+      .surface.occupied .mark {
+        opacity: 0.18;
       }
       .surface.on .mark {
         color: var(--fh-icon-on);
@@ -437,6 +449,8 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     // Asked now, so that a tap already knows whether the room has a page.
     if (!config.tap_action) void this.answer;
     const isLit = room.lights.some((id) => isActive(shownState(hass, room, id)));
+    const presence = presenceOf(hass, presenceSensors(room));
+    const isOccupied = !isLit && presence === "present";
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const lamps = room.lights.map((id) => lampOf(shownState(hass, room, id), mode));
     const look = roomStyle({
@@ -444,18 +458,24 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       style,
       mode,
       isLit,
+      isOccupied,
       lamps,
       themeColor: this.dashboard.theme_color ? themeColor() : undefined,
       backgrounds: this.dashboard.backgrounds,
     });
-    return html`<div class="surface ${isLit ? "on" : ""}" style=${look} lang=${languageOf(hass)}>
+    const highlight = isOccupied ? "occupied" : "";
+    return html`<div
+      class="surface ${isLit ? "on" : highlight}"
+      style=${look}
+      lang=${languageOf(hass)}
+    >
       ${
         style === "rooms"
           ? html`<ha-icon class="mark" aria-hidden="true" .icon=${room.icon}></ha-icon>`
           : nothing
       }
       <div class="top">
-        ${this.roomIcon(hass, room)}
+        ${this.roomIcon(hass, room, presence, isOccupied)}
         <span class="temperature">${this.value(hass, room)}</span>
       </div>
       <button class="open cover" @click=${(event: Event) => this.tap(event, hass, room)}>
@@ -529,18 +549,39 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
   }
 
+  /** The entities of the user's own whose state the tile says: in its value, second line and buttons. */
+  private writtenEntities(): string[] {
+    const { value_entity, value_attribute, hide_value, buttons, hide_buttons } = this.config!;
+    const { subtitle, subtitle_entity, subtitle_attribute, hide_subtitle } = this.config!;
+    return [
+      hide_value || value_attribute ? undefined : value_entity,
+      hide_subtitle || subtitle || subtitle_attribute ? undefined : subtitle_entity,
+      ...(hide_buttons ? [] : (buttons ?? []).map(entityIdOf)),
+    ].filter((id) => id !== undefined);
+  }
+
   /**
    * The icon of the room, filled while somebody is there. Only told, never a button. Who chooses the
-   * buttons also chooses whether to show the presence.
+   * buttons also chooses whether to show the presence here; what a highlighted tile tells by its
+   * colour is then still said in words, unless another part of the tile says it.
    */
-  private roomIcon(hass: HomeAssistant, room: Room): TemplateResult {
+  private roomIcon(
+    hass: HomeAssistant,
+    room: Room,
+    presence: Presence | undefined,
+    isOccupied: boolean,
+  ): TemplateResult {
     const { buttons, hide_buttons } = this.config!;
     const icon = html`<ha-icon .icon=${room.icon}></ha-icon>`;
-    const presence = presenceOf(hass, presenceSensors(room));
-    if (!presence || hide_buttons || buttons?.length)
+    const isPlain = hide_buttons || Boolean(buttons?.length);
+    const isSaidElsewhere = (): boolean => {
+      const sensors = new Set(presenceSensors(room).flat());
+      return this.writtenEntities().some((id) => sensors.has(id) && isActive(hass.states[id]));
+    };
+    if (!presence || (isPlain && (!isOccupied || isSaidElsewhere())))
       return html`<span class="icon">${icon}</span>`;
     return html`<span
-      class="icon presence ${presence}"
+      class=${isPlain ? "icon" : `icon presence ${presence}`}
       role="img"
       aria-label="${t(hass, "chip_presence")}: ${t(hass, PRESENCE_TEXT[presence])}"
       >${icon}</span

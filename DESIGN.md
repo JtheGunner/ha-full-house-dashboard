@@ -18,15 +18,16 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 
 Set with `style:` in the configuration; `lamplight` is the default. They share layout, components, sizes, font, words and behaviour, and differ in colour, surface and background only.
 
-|                    | `lamplight`                                                    | `rooms`                                                        | `sky`                                                                                      | `focus`                            |
-| ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
-| Idea               | Rooms glow in the light of their lamps                         | Every room has its own colour                                  | Everything in front of the sky of the hour                                                 | One colour for what is on          |
-| Page               | A breath of the time of day at the top                         | A large quiet disc that moves with the time of day             | A soft gradient with one wandering light, at night stars                                   | Almost white, or almost black      |
-| Room without light | Neutral, the icon in the colour of the room                    | A delicate tint of its colour                                  | Glass                                                                                      | Neutral                            |
-| Room with light    | Lit softly from above in the colours of its lamps, dark text   | A richer tint of its colour                                    | White, in dark lighter glass; its colour glows behind the icon, which has it, too          | Filled with the accent, white text |
-| Device that is on  | Solid and raised; icon, slider and switch in its light or kind | Solid and raised; icon, slider and switch in the room's colour | White, in dark lighter glass, without a glow; icon, slider and switch in its light or kind | Filled with the accent, white text |
-| Device that is off | Steps back: see-through, thin outline, no shadow               | Like `lamplight`                                               | Glass                                                                                      | Thin outline                       |
-| Without a device   | The text colour is the accent                                  | Like `lamplight`                                               | Like `lamplight`                                                                           | The accent                         |
+|                          | `lamplight`                                                    | `rooms`                                                        | `sky`                                                                                      | `focus`                                   |
+| ------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| Idea                     | Rooms glow in the light of their lamps                         | Every room has its own colour                                  | Everything in front of the sky of the hour                                                 | One colour for what is on                 |
+| Page                     | A breath of the time of day at the top                         | A large quiet disc that moves with the time of day             | A soft gradient with one wandering light, at night stars                                   | Almost white, or almost black             |
+| Room without light       | Neutral, the icon in the colour of the room                    | A delicate tint of its colour                                  | Glass                                                                                      | Neutral                                   |
+| Somebody there, no light | A soft tint and a fine ring in the colour of the room          | A somewhat richer tint and a fine ring                         | The glass with a soft tint and a fine ring in the colour of the room                       | A soft tint and a fine ring in the accent |
+| Room with light          | Lit softly from above in the colours of its lamps, dark text   | A richer tint of its colour                                    | White, in dark lighter glass; its colour glows behind the icon, which has it, too          | Filled with the accent, white text        |
+| Device that is on        | Solid and raised; icon, slider and switch in its light or kind | Solid and raised; icon, slider and switch in the room's colour | White, in dark lighter glass, without a glow; icon, slider and switch in its light or kind | Filled with the accent, white text        |
+| Device that is off       | Steps back: see-through, thin outline, no shadow               | Like `lamplight`                                               | Glass                                                                                      | Thin outline                              |
+| Without a device         | The text colour is the accent                                  | Like `lamplight`                                               | Like `lamplight`                                                                           | The accent                                |
 
 - `theme` is built like `focus`, but page, cards, controls, text and accent come from the Home Assistant theme of the user, see [Colours of the user](#colours-of-the-user).
 - **A card that the dashboard places is as wide as its content needs at most:** half a column for one device or one room, a whole one for a list, a topic or a page. The width never depends on what the card says right now, so nothing moves when a device starts or stops.
@@ -112,6 +113,7 @@ The user may choose any colours, and all text stays legible in front of them:
 - **With `theme_color`** all lamps of a lit room shine in the primary colour of the Home Assistant theme, muted in the same way with white, on white with 8 to 17 % of that colour, with the text `#15181c`. Brightness counts as before. A very pale theme colour is darkened until a lit room stands out from a white one. Only the lit room tiles of `lamplight` take the colour of the theme; if it cannot be read, the lamps keep their own (`src/core/theme-color.ts`).
 - **A room in `rooms`** has 13 % of its colour on the surface, in the dark 20 %; with light 30 to 42 %, in the dark 46 to 36 %. Its icon appears once more, large and pale, cut off by the lower right corner (`src/core/room-look.ts`).
 - **A lit room in `sky`** has the surface of a card that is on, and on it its own colour as a soft light from behind the icon: an ellipse around the middle of the icon that reaches 190 px across and 160 px down, with at most 26 % of the colour there, in the dark 58 %, about a third of that at 62 % of the way, and none at the edge. The icon has the colour of the room, as far as needed darker or lighter. A loud colour gives way until soft text is legible on it, at every time of day and in front of every [own background](#own-backgrounds). The light is a layer of its own (`glow`), so the surface below stays the one of the page. A room at rest has no colour, and cards of devices stay neutral: their colour tells the device, not the room (`src/core/room-look.ts`).
+- **A room in which somebody is, without a light,** stands out from a room at rest and stays weaker than a lit one: a tint on the whole tile and a ring of 1.5 px around it in 50 % of the same colour, in place of its outline. The disc of the icon has that colour, too. In `lamplight`, `rooms` and `sky` it is the colour of the room, also with `theme_color`, in `focus` and `theme` the accent, in the dark its lighter form. Never grey, which looks switched off. The tint is 15 % over whatever the tile is at rest; in `rooms`, where a tile at rest has 13 % and in the dark 20 % already, it is 18 % and 26 %, and the mark has 18 % instead of 13 %. Where text would not be legible, the tint gives way, in `focus` and `theme` the quiet text before it; in `rooms` text also stands out from the mark. The icon is made darker or lighter until it stands out from the tinted tile. With a light on, the tile looks as always. A change moves nothing (`src/core/occupied.ts`, `src/core/room-look.ts`).
 - **The small round icons** of a tile are filled with the colour of their device while it is on; on a lit tile, except in `sky`, they are white with a coloured icon. In `focus` and `theme` they have the colour of the text on the tile instead, which is dark on a light accent. What has to be legible is the icon on its disc; the disc itself needs no contrast of 3:1 to the tile, be it a white one on a tinted tile or a coloured one in the glow of `sky`.
 - **Warning** is `#be4a32`, stronger than the colour of heating, in `theme` made darker or lighter where the cards need it: an open lock, low battery, problem, a part or maintenance that is due, a machine that has stopped, danger in the topic Security, the icon of every hint, a task that could not be saved, and the question before unlocking, resetting or switching off a socket. Where it is written on a card, it is made darker or lighter until it is legible there, and no further, so that it is still a colour in front of a dark sky (`warningStyle` in `src/core/accent.ts`). It is written only on cards at rest.
 - Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`) and what `room-look.ts`, `lamp-light.ts`, `accent.ts`, `filled.ts`, `theme-colors.ts`, `scenes.ts` and `background-paint.ts` in `src/core/` compute, the white knob of switch, slider and ring with its shadow, the white and the dark ring around a point of the gradient editor and the colours of its templates, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
@@ -162,7 +164,8 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 
 - **Icons:** Material Design Icons, always the `-outline` variant where one exists. Plain signs such as close, plus and those for playback stay as they are, because their outlines are hard to read. What can stand open, such as a window, a door, a gate or a lock, shows in its icon whether it does. Every kind of device and every class of value has an icon of its own; the class comes before the kind, and the icon that the user or the integration chose before both. A measured value without a class has a gauge. Only a battery that is nearly empty has the sign for a warning.
 - **Room tile** (`fh-room-card`): the automatic buttons are one per kind of thing, at most three, on a wide tile five. Own buttons all show, in their order; what does not fit wraps to a further row and the tile grows. The automatic line below the name is never cut: where any text it can say needs two lines, every tile always has space for two, so that switching a light moves nothing. A second line of the user's own stays one line and can be cut. The button of something that is neither on nor off, such as a sensor, never looks switched on. Holding a button for half a second opens the popup of its device while the finger is still down, and lifting it does nothing more; so does a right click. The button of an entity that is gone stays, faint, with a warning icon. A tile that cannot show its room says why, on the surface colour of its style; the header of a room that no longer exists, an empty device list and "active now" without a room that exists do the same.
-  - **Presence:** every tile with automatic buttons whose room has a presence sensor says so with the icon of the room, whatever else the room contains. It is never among the automatic buttons. A room without such a sensor always has the plain icon, and one with nothing else has no row of buttons. A tile with own or hidden buttons does not have it; "Use automatic selection as a start" takes the first sensor over as the last button.
+  - **Presence:** every tile with automatic buttons whose room has a presence sensor says so with the icon of the room, whatever else the room contains. It is never among the automatic buttons. A room without such a sensor always has the plain icon, and one with nothing else has no row of buttons. A tile with own or hidden buttons has the plain icon; "Use automatic selection as a start" takes the first sensor over as the last button.
+  - **Highlight:** the whole tile stands out while a light is on or at least one presence sensor sees somebody, also with own or hidden buttons. A sensor that cannot be reached highlights nothing. Where the icon stays plain, a screen reader still hears "Presence: Occupied" at it while the tile is highlighted without a light, unless a button, the value or the second line says it.
   - **The icon** tells it without a further symbol. Somebody is there: it lies on a round disc of 36 px in the colour it has otherwise, and is itself white or dark, whichever is legible on it; on a filled tile of `focus` and `theme` it has the colour of the tile. Nobody is: the plain icon, so that an empty room stays quiet. Not reachable: the plain icon in a dashed circle of quiet text. On the disc and in the circle it is 22 px instead of 28 px. The disc reaches 4 px into the gaps around it, so that a change moves nothing. Several sensors give one answer: one that is on is enough, and only when all are off is the room empty. A sensor that loses its state while the tile is shown counts as not reachable for as long as it belongs to the room. A screen reader hears "Presence: Occupied", "Presence: Empty" or "Presence: Not reachable". It only tells; a tap opens the room like the rest of the tile.
 - **Switch** (`fh-switch`): for everything that can be on or off, at the top right of the card and in the header of the popup. There is no second button "Turn on". It moves at once and returns if the device does not follow. The socket of a machine is the exception, see below.
 - **Active now** (`fh-active-card`): what is running and which machines need the user. Beside the rooms it is a list of cards. Where Home Assistant has only one column, as on a phone, it is one flat row between the header and the rooms, and the list is gone.
@@ -320,6 +323,9 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | Token                | Value                                         |
 | -------------------- | --------------------------------------------- |
 | `icon-rest`          | `var(--fh-text-soft)`                         |
+| `surface-occupied`   | `var(--fh-surface)`                           |
+| `text-soft-occupied` | `var(--fh-text-soft)`                         |
+| `icon-occupied`      | `var(--fh-icon-rest)`                         |
 | `on-icon`            | `var(--fh-surface-solid)`                     |
 | `round-on`           | `#fff`                                        |
 | `font`               | `"Full House Figtree", system-ui, sans-serif` |
@@ -376,6 +382,9 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | Token                | Value                                         |
 | -------------------- | --------------------------------------------- |
 | `icon-rest`          | `var(--fh-text-soft)`                         |
+| `surface-occupied`   | `var(--fh-surface)`                           |
+| `text-soft-occupied` | `var(--fh-text-soft)`                         |
+| `icon-occupied`      | `var(--fh-icon-rest)`                         |
 | `on-icon`            | `var(--fh-surface-solid)`                     |
 | `round-on`           | `#fff`                                        |
 | `font`               | `"Full House Figtree", system-ui, sans-serif` |
@@ -432,6 +441,9 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | Token                | Value                                         |
 | -------------------- | --------------------------------------------- |
 | `icon-rest`          | `var(--fh-text-soft)`                         |
+| `surface-occupied`   | `var(--fh-surface)`                           |
+| `text-soft-occupied` | `var(--fh-text-soft)`                         |
+| `icon-occupied`      | `var(--fh-icon-rest)`                         |
 | `on-icon`            | `var(--fh-surface-solid)`                     |
 | `round-on`           | `#fff`                                        |
 | `font`               | `"Full House Figtree", system-ui, sans-serif` |
@@ -488,6 +500,9 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | Token                | Value                                                                         |
 | -------------------- | ----------------------------------------------------------------------------- |
 | `icon-rest`          | `var(--fh-text-soft)`                                                         |
+| `surface-occupied`   | `var(--fh-surface)`                                                           |
+| `text-soft-occupied` | `var(--fh-text-soft)`                                                         |
+| `icon-occupied`      | `var(--fh-icon-rest)`                                                         |
 | `on-icon`            | `var(--fh-surface-solid)`                                                     |
 | `round-on`           | `#fff`                                                                        |
 | `font`               | `"Full House Figtree", system-ui, sans-serif`                                 |
@@ -513,33 +528,36 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | `icon-on`            | `var(--fh-accent-base)`                                                       |
 | `shadow-accent`      | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
 
-| Token            | Light                                                                         | Dark                                                                          |
-| ---------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `accent-text`    | `var(--fh-accent-base)`                                                       | `var(--fh-accent-bright)`                                                     |
-| `background`     | `#fbfbfc`                                                                     | `#101215`                                                                     |
-| `header`         | `#fbfbfc`                                                                     | `#101215`                                                                     |
-| `surface`        | `#fff`                                                                        | `#191c20`                                                                     |
-| `surface-solid`  | `#fff`                                                                        | `#191c20`                                                                     |
-| `popup`          | `#f5f6f8`                                                                     | `#15181b`                                                                     |
-| `control`        | `#f1f3f5`                                                                     | `#262a30`                                                                     |
-| `track`          | `#d9dde2`                                                                     | `#3a4048`                                                                     |
-| `text`           | `#15181c`                                                                     | `#f2f4f6`                                                                     |
-| `text-soft`      | `#626a74`                                                                     | `#a0a8b2`                                                                     |
-| `line`           | `#eaecef`                                                                     | `#23272c`                                                                     |
-| `tint-white`     | `0%`                                                                          | `45%`                                                                         |
-| `shadow`         | `0 0 0 1px #e9ebee`                                                           | `0 0 0 1px #272b31`                                                           |
-| `shadow-solid`   | `0 0 0 1px #e9ebee`                                                           | `0 0 0 1px #272b31`                                                           |
-| `shadow-popup`   | `0 20px 60px rgba(10, 20, 30, 0.22)`                                          | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`          |
-| `backdrop`       | `rgba(12, 18, 24, 0.32)`                                                      | `rgba(0, 0, 0, 0.55)`                                                         |
-| `accent-foreign` | `var(--fh-accent-text)`                                                       | `var(--fh-accent-text)`                                                       |
-| `surface-rest`   | `var(--fh-surface)`                                                           | `var(--fh-surface)`                                                           |
-| `shadow-rest`    | `var(--fh-shadow)`                                                            | `var(--fh-shadow)`                                                            |
-| `surface-on`     | `var(--fh-accent-base)`                                                       | `var(--fh-accent-base)`                                                       |
-| `text-on`        | `#fff`                                                                        | `#fff`                                                                        |
-| `text-soft-on`   | `rgba(255, 255, 255, 0.86)`                                                   | `rgba(255, 255, 255, 0.86)`                                                   |
-| `control-on`     | `rgba(255, 255, 255, 0.18)`                                                   | `rgba(255, 255, 255, 0.18)`                                                   |
-| `track-on`       | `rgba(255, 255, 255, 0.34)`                                                   | `rgba(255, 255, 255, 0.34)`                                                   |
-| `shadow-on`      | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
+| Token                | Light                                                                         | Dark                                                                          |
+| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `accent-text`        | `var(--fh-accent-base)`                                                       | `var(--fh-accent-bright)`                                                     |
+| `background`         | `#fbfbfc`                                                                     | `#101215`                                                                     |
+| `header`             | `#fbfbfc`                                                                     | `#101215`                                                                     |
+| `surface`            | `#fff`                                                                        | `#191c20`                                                                     |
+| `surface-solid`      | `#fff`                                                                        | `#191c20`                                                                     |
+| `popup`              | `#f5f6f8`                                                                     | `#15181b`                                                                     |
+| `control`            | `#f1f3f5`                                                                     | `#262a30`                                                                     |
+| `track`              | `#d9dde2`                                                                     | `#3a4048`                                                                     |
+| `text`               | `#15181c`                                                                     | `#f2f4f6`                                                                     |
+| `text-soft`          | `#626a74`                                                                     | `#a0a8b2`                                                                     |
+| `line`               | `#eaecef`                                                                     | `#23272c`                                                                     |
+| `tint-white`         | `0%`                                                                          | `45%`                                                                         |
+| `shadow`             | `0 0 0 1px #e9ebee`                                                           | `0 0 0 1px #272b31`                                                           |
+| `shadow-solid`       | `0 0 0 1px #e9ebee`                                                           | `0 0 0 1px #272b31`                                                           |
+| `shadow-popup`       | `0 20px 60px rgba(10, 20, 30, 0.22)`                                          | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`          |
+| `backdrop`           | `rgba(12, 18, 24, 0.32)`                                                      | `rgba(0, 0, 0, 0.55)`                                                         |
+| `accent-foreign`     | `var(--fh-accent-text)`                                                       | `var(--fh-accent-text)`                                                       |
+| `surface-rest`       | `var(--fh-surface)`                                                           | `var(--fh-surface)`                                                           |
+| `shadow-rest`        | `var(--fh-shadow)`                                                            | `var(--fh-shadow)`                                                            |
+| `surface-on`         | `var(--fh-accent-base)`                                                       | `var(--fh-accent-base)`                                                       |
+| `text-on`            | `#fff`                                                                        | `#fff`                                                                        |
+| `text-soft-on`       | `rgba(255, 255, 255, 0.86)`                                                   | `rgba(255, 255, 255, 0.86)`                                                   |
+| `control-on`         | `rgba(255, 255, 255, 0.18)`                                                   | `rgba(255, 255, 255, 0.18)`                                                   |
+| `track-on`           | `rgba(255, 255, 255, 0.34)`                                                   | `rgba(255, 255, 255, 0.34)`                                                   |
+| `shadow-on`          | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
+| `surface-occupied`   | `#dbeaeb`                                                                     | `#25363a`                                                                     |
+| `text-soft-occupied` | `#606872`                                                                     | `#a0a8b2`                                                                     |
+| `icon-occupied`      | `#12707a`                                                                     | `#6cc7d0`                                                                     |
 
 ### Values of `theme`
 
