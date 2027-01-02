@@ -779,6 +779,8 @@ The automatic buttons are one per kind of thing, such as light, media or cover, 
 
 A room with a presence sensor shows with its icon whether somebody is there: on a filled disc for occupied, plain for empty, in a dashed circle for not reachable. Several sensors count as one. This is no button, and it is there only with automatic buttons: with `buttons` or `hide_buttons` it is missing. To see the presence among your own buttons, add the sensor to `buttons`; "Use automatic selection as a start" in the editor does so.
 
+While somebody is there and no light is on, the whole tile also has a soft tint and a fine ring, with own or hidden buttons too. With a light on, it looks like every lit room. A sensor that is not reachable highlights nothing.
+
 `tap_action` is written as in other Home Assistant cards. `more-info` opens the popup of this dashboard; on the room tile it lists the devices of the room. Home Assistant runs the other actions, with its own confirmation and error messages.
 
 ## Robot vacuums

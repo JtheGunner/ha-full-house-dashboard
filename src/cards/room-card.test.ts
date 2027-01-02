@@ -468,6 +468,90 @@ describe("the presence on a room tile", () => {
     }
   });
 
+  describe("highlights the tile", () => {
+    const dark = (hass: HomeAssistant): HomeAssistant => withState(hass, "light.lamp", "off");
+    const lookOf = (card: Element): string[] =>
+      [...find(card, ".surface").classList].filter((name) => name !== "surface");
+
+    it.each<[string[], string[], string[]]>([
+      [["on"], ["occupied"], ["on"]],
+      [["off", "on"], ["occupied"], ["on"]],
+      [["unavailable", "on"], ["occupied"], ["on"]],
+      [["off"], [], ["on"]],
+      [["unavailable"], [], ["on"]],
+      [["unknown"], [], ["on"]],
+      [["off", "unavailable"], [], ["on"]],
+      [[], [], ["on"]],
+    ])("with sensors that say %j", async (states, withoutLight, withLight) => {
+      const hass = withPresence(...states);
+      expect(lookOf(await tile({}, dark(hass)))).toEqual(withoutLight);
+      expect(lookOf(await tile({}, hass))).toEqual(withLight);
+    });
+
+    it("for as long as a light is on or somebody is there", async () => {
+      const card = await tile({}, dark(withPresence("off")));
+      const seen = [lookOf(card)];
+      for (const [id, state] of [
+        [RADAR, "on"],
+        ["light.lamp", "on"],
+        [RADAR, "off"],
+        [RADAR, "on"],
+        ["light.lamp", "off"],
+        [RADAR, "unavailable"],
+      ] as const) {
+        card.hass = withState(card.hass!, id, state);
+        await card.updateComplete;
+        seen.push(lookOf(card));
+      }
+      expect(seen).toEqual([[], ["occupied"], ["on"], ["on"], ["on"], ["occupied"], []]);
+    });
+
+    it.each(["lamplight", "rooms", "sky", "focus", "theme"] as const)(
+      "in the style %s, and looks as always with a light",
+      async (style) => {
+        const dashboard: FullHouseConfig = { ...OURS, style };
+        const styleOfTile = async (hass: HomeAssistant): Promise<string | null> =>
+          find(await tile({ dashboard }, hass), ".surface").getAttribute("style");
+        expect(lookOf(await tile({ dashboard }, dark(withPresence("on"))))).toEqual(["occupied"]);
+        expect(await styleOfTile(withPresence("on"))).toBe(await styleOfTile(withPresence("off")));
+      },
+    );
+
+    it.each<[string, Partial<RoomCardConfig>]>([
+      ["own buttons", { buttons: ["light.spot"] }],
+      ["hidden buttons", { hide_buttons: true }],
+      ["hidden buttons and own ones", { hide_buttons: true, buttons: [RADAR] }],
+    ])("with %s, says it once, and follows a change", async (_, extra) => {
+      const card = await tile(extra, dark(withPresence("off")));
+      const icon = (): (string | null)[] =>
+        ["class", "role", "aria-label"].map((name) => find(card, ".top .icon").getAttribute(name));
+      expect([lookOf(card), icon()]).toEqual([[], ["icon", null, null]]);
+      card.hass = withState(card.hass!, RADAR, "on");
+      await card.updateComplete;
+      expect([lookOf(card), icon()]).toEqual([["occupied"], ["icon", "img", "Presence: Occupied"]]);
+    });
+
+    it("leaves the words to an own button that says it already", async () => {
+      const extra = { buttons: [RADAR] };
+      const labelWith = async (...states: string[]): Promise<string | null> =>
+        find(await tile(extra, dark(withPresence(...states))), ".top .icon").getAttribute(
+          "aria-label",
+        );
+      expect(await labelWith("on")).toBeNull();
+      // The button says that nobody is seen, but another sensor of the room sees somebody.
+      expect(await labelWith("off", "on")).toBe("Presence: Occupied");
+    });
+
+    it("by every reading of a device", async () => {
+      const parts = ["a", "b"].map((name) => ({
+        ...sensor(`binary_sensor.${name}`, name === "b" ? "on" : "off"),
+        device: "radar",
+      }));
+      const hass = fixtureHass({ living: "Living room" }, [...ENTITIES, ...parts]);
+      expect(lookOf(await tile({}, dark(hass)))).toEqual(["occupied"]);
+    });
+  });
+
   describe("when a sensor loses its state while the tile is shown", () => {
     const without = (hass: HomeAssistant, id: string): HomeAssistant => ({
       ...hass,

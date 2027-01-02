@@ -108,7 +108,7 @@ const legibleOn = (grounds: string[], color: Rgb, ratio: number): Rgb =>
   grounds.reduce((now, ground) => legible(now, parseColor(ground)!, ratio), color);
 
 /** Without a card that is on: the filled one of `focus` would leave nothing but white of a warning. */
-function groundsAtRest(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string[] {
+export function groundsAtRest(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string[] {
   // The glass in front of an own background keeps to `SKY_AT_REST` as well, see `restGlass`.
   const isDarkSky = style === "sky" && mode === "dark";
   const builtIn = isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);

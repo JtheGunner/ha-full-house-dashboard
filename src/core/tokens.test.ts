@@ -6,9 +6,11 @@ import { warningStyle } from "./accent";
 import type { Backgrounds } from "./background";
 import { forgetPictures } from "./background-picture";
 import { contrast, mix, parseColor, type Rgb } from "./color";
+import { occupiedValues } from "./occupied";
 import { DISC, GLOW, SKY } from "./scenes";
 import { readThemeColor } from "./theme-colors";
 import {
+  ACCENT,
   applyLook,
   CHIP_COLORS,
   installTokens,
@@ -304,6 +306,7 @@ describe("tokens", () => {
       const { shared } = STYLES[fhStyle];
       const all: Record<string, string> = {
         "accent-base": builtInAccent!,
+        "accent-bright": ACCENT.bright,
         ...shared,
         ...STYLES[fhStyle][fhMode],
       };
@@ -330,7 +333,64 @@ describe("tokens", () => {
         const worst = Math.min(...grounds.map((ground) => contrast(shown(name, ground), ground)));
         expect(worst, `${name} on ${card ?? "page"}, ${label}`).toBeGreaterThanOrEqual(4.5);
       }
+      if (root.dataset.fhStyle === "focus" || root.dataset.fhStyle === "theme")
+        expectOccupiedLegible(label);
     }
+
+    /** A room tile of `focus` and `theme` while somebody is there without a light; it is solid. */
+    function expectOccupiedLegible(label: string): void {
+      const black: Rgb = [0, 0, 0];
+      const tile = shown("surface-occupied", black);
+      const disc = shown("icon-occupied", tile);
+      for (const [name, ground, ratio] of [
+        ["text", tile, 4.5],
+        ["text-soft-occupied", tile, 4.5],
+        ["accent-text", tile, 3],
+        ["icon-occupied", tile, 3],
+        ["on-icon", disc, 3],
+        ["text-soft-occupied", shown("control", black), 3],
+      ] as const)
+        expect(
+          contrast(shown(name, ground), ground),
+          `${name} of an occupied room, ${label}`,
+        ).toBeGreaterThanOrEqual(ratio);
+      expect(tile, `tint of an occupied room, ${label}`).not.toEqual(shown("surface", black));
+    }
+
+    it.each(["light", "dark"] as const)(
+      "keeps an occupied room legible in focus with any accent, %s",
+      (mode) => {
+        const themes = { darkMode: mode === "dark" };
+        applyLook({ states: DAY, themes }, { style: "focus" });
+        expectOccupiedLegible("the built-in accent");
+        for (const accent_color of ["#ffffff", "#000000", "#ffd400", "#0000ff", "#777777"])
+          for (const backgrounds of [undefined, { focus: { colors: NASTY[0]! } }]) {
+            applyLook({ states: DAY, themes }, { style: "focus", accent_color, backgrounds });
+            expectOccupiedLegible(accent_color);
+          }
+      },
+    );
+
+    it("has the built-in values of an occupied room as they are worked out for other accents", () => {
+      for (const [mode, accent] of [
+        ["light", ACCENT.base],
+        ["dark", ACCENT.bright],
+      ] as const) {
+        applyLook({ states: DAY, themes: { darkMode: mode === "dark" } }, { style: "focus" });
+        const [surface, text, soft] = ["surface", "text", "text-soft"].map((name) =>
+          shown(name, [0, 0, 0]),
+        ) as [Rgb, Rgb, Rgb];
+        expect(STYLES.focus[mode]).toMatchObject(
+          occupiedValues({ accent: parseColor(accent)!, surface, text, soft, mode }),
+        );
+      }
+    });
+
+    it("gives an occupied room in dark focus the lighter accent", () => {
+      applyLook({ states: DAY, themes: { darkMode: true } }, { style: "focus" });
+      const tile = shown("surface-occupied", [0, 0, 0]);
+      expect(contrast(shown("icon-occupied", tile), tile)).toBeGreaterThanOrEqual(4.5);
+    });
 
     it.each(STYLES_AND_MODES)("shows only legible text in %s, %s", (style, mode) => {
       const themes = { darkMode: mode === "dark" };
