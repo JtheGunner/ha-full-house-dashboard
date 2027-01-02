@@ -117,7 +117,12 @@ export type Presence = "present" | "absent" | "unreachable";
 export function presenceOf(hass: HomeAssistant, devices: string[][]): Presence | undefined {
   if (devices.length === 0) return undefined;
   if (devices.flat().some((id) => isActive(hass.states[id]))) return "present";
-  const isKnown = devices.every((ids) => ids.some((id) => reportedState(hass, id) !== undefined));
+  // Once the sensor itself is gone, a part that sees nobody does not prove an empty room.
+  const isKnown = devices.every(
+    (ids) =>
+      hass.states[ids[0]!]?.state !== "unavailable" &&
+      ids.some((id) => reportedState(hass, id) !== undefined),
+  );
   return isKnown ? "absent" : "unreachable";
 }
 

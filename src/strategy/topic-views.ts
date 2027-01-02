@@ -76,11 +76,10 @@ export const topicViews = (
   ...(unassigned.entities.length > 0 && !unassigned.isMost
     ? [unassignedView(hass, config, unassigned.entities)]
     : []),
-  foundView(hass, config),
 ];
 
 /** Says why something is shown or not. It is there in every home, for nothing found needs a word too. */
-function foundView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
+export function foundView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
   const title = t(hass, "found");
   return subview({
     config,

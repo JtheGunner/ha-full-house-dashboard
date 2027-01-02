@@ -27634,21 +27634,7 @@ var fO, pO, mO, hO = e((() => {
 				},
 				sections: aO(e, t, D1(e, bj(e, t), n))
 			});
-		}(e, t, a.entities)] : [],
-		function(e, t) {
-			let n = D(e, "found");
-			return sO({
-				config: t,
-				title: n,
-				path: I.found,
-				icon: "mdi:text-search",
-				header: oO(n),
-				sections: [pO({
-					type: "custom:fh-found-card",
-					dashboard: t
-				})]
-			});
-		}(e, t)
+		}(e, t, a.entities)] : []
 	], pO = (e) => ({
 		type: "grid",
 		column_span: 3,
@@ -27717,6 +27703,20 @@ function vO(e, t) {
 	}(e);
 	let n = bj(t, e), r = n6(t, e, n), i = [
 		gO(t, e, n.rooms, lO(t, e, r)),
+		function(e, t) {
+			let n = D(e, "found");
+			return sO({
+				config: t,
+				title: n,
+				path: I.found,
+				icon: "mdi:text-search",
+				header: oO(n),
+				sections: [pO({
+					type: "custom:fh-found-card",
+					dashboard: t
+				})]
+			});
+		}(t, e),
 		...n.rooms.map((n) => function(e, t, n) {
 			return sO({
 				config: t,
@@ -29393,7 +29393,7 @@ var EA, DA, OA, kA, AA, jA, MA, NA, PA = e((() => {
 		}
 		roomIcon(e, t) {
 			let { buttons: n, hide_buttons: r } = this.config, i = y`<ha-icon .icon=${t.icon}></ha-icon>`, a = function(e, t) {
-				if (t.length !== 0) return t.flat().some((t) => ur(e.states[t])) ? "present" : t.every((t) => t.some((t) => k(e, t) !== void 0)) ? "absent" : "unreachable";
+				if (t.length !== 0) return t.flat().some((t) => ur(e.states[t])) ? "present" : t.every((t) => e.states[t[0]]?.state !== "unavailable" && t.some((t) => k(e, t) !== void 0)) ? "absent" : "unreachable";
 			}(e, f0(t));
 			return !a || r || n?.length ? y`<span class="icon">${i}</span>` : y`<span
       class="icon presence ${a}"

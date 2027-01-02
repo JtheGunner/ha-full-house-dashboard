@@ -104,9 +104,7 @@ for (const language of LANGUAGES)
     await still(page);
     await expectToFit(page, language, "topic-found with all open");
     await answer(words.field_environment);
-    await expect(found.locator("li.item", { hasText: NO_FIELD })).toContainText(
-      words.found_accepted,
-    );
+    await expect(found.locator("li.item", { hasText: NO_FIELD })).toContainText(words.found_chosen);
     await still(page);
     await expectToFit(page, language, "topic-found with an answer");
 
