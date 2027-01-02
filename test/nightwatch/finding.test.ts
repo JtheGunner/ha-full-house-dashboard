@@ -48,8 +48,19 @@ describe("a finding of another job", () => {
     expect(verdict.reasons).toEqual([reason]);
   });
 
+  it("may name doubts and how the browser tests went", () => {
+    const withDoubts = withValue("verdict.doubts", [reason]) as Finding;
+    const tests = { passed: 379, repeated: ["home.spec.ts › shows the rooms (phone)"] };
+    withDoubts.verdict.comparison.tests = tests;
+    const { verdict } = read(withDoubts);
+    expect(verdict.doubts).toEqual([reason]);
+    expect(verdict.comparison.tests).toEqual(tests);
+  });
+
   it.each<[string, unknown]>([
     ["cause.commits.0.repository", "somebody/else"],
+    ["verdict.doubts", [{ ...reason, kind: "other" }]],
+    ["verdict.comparison.tests", { passed: "379", repeated: [] }],
     ["cause.commits.0.repository", "home-assistant/core/../../a"],
     ["cause.commits.0.sha", "abc"],
     ["cause.commits.0.sha", "abcdef1234)](https://a.b"],

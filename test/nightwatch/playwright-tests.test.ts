@@ -222,7 +222,7 @@ describe("the browser tests of the watch", () => {
       ...{ differences: [], failures: [], tests: { passed: 1, repeated: [] } },
     });
     const { differences, failures, tests } = await compareWith(passed, failed);
-    expect(tests).toEqual({ passed: 0, repeated: [keyOf(ROOMS)] });
+    expect(tests).toEqual({ passed: 0, repeated: [keyOf(test)] });
     expect(differences).toMatchObject([{ kind: "test", aspect: "test", after: "no rooms" }]);
     expect(failures).toEqual([]);
     expect((await compareWith(passed, none)).differences).toMatchObject([{ aspect: "setup" }]);
