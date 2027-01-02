@@ -19,12 +19,25 @@ import { startBrowser } from "../../scripts/nightwatch/browser-tests";
 import { run } from "../../scripts/nightwatch/command";
 import { confinedCompare } from "../../scripts/nightwatch/confined-compare";
 import { jobsWith, type Finished, type RunJob } from "../../scripts/nightwatch/confined-run";
-import { canConfine, endLeftovers } from "../../scripts/nightwatch/sandbox";
+import { canConfine, endLeftovers, hiddenFolders } from "../../scripts/nightwatch/sandbox";
 import { buildOf, SUBJECT } from "./builds";
 
 vi.setConfig({ testTimeout: 60_000 });
 
 const SECRET = "the secret of the canary";
+
+describe("the folders that are hidden", () => {
+  it("have their real names, and none is left out", () => {
+    const hidden = hiddenFolders();
+    for (const folder of [homedir(), tmpdir(), "/tmp", "/var/tmp"])
+      expect(hidden).toContain(realpathSync(folder));
+    expect(hidden.every((folder) => realpathSync(folder) === folder)).toBe(true);
+    if (process.platform === "darwin")
+      expect(hidden).toEqual(
+        expect.arrayContaining(["/private/tmp", "/private/var/tmp", "/private/var/folders"]),
+      );
+  });
+});
 
 // Linux needs bubblewrap, which not every computer has. Without it a repair stops with an error.
 describe.skipIf(!canConfine())("in the sandbox", () => {
@@ -61,6 +74,23 @@ describe.skipIf(!canConfine())("in the sandbox", () => {
     // It is the sandbox that hides it, not a mistake in the script.
     const { stdout } = await run([process.execPath, "-e", `console.log(${read})`]);
     expect(stdout).toContain(SECRET);
+  });
+
+  it("a program cannot read what others keep in the temporary folders", async () => {
+    for (const folder of ["/tmp", "/var/tmp", tmpdir()]) {
+      const other = mkdtempSync(join(realpathSync(folder), "night-watch-other-"));
+      try {
+        writeFileSync(join(other, "token"), SECRET);
+        const file = JSON.stringify(join(other, "token"));
+        const output = await outputOf(
+          `console.log("began"); console.log(require("fs").readFileSync(${file}, "utf8"))`,
+        );
+        expect(output).toContain("began");
+        expect(output).not.toContain(SECRET);
+      } finally {
+        rmSync(other, { recursive: true, force: true });
+      }
+    }
   });
 
   it("a program has another home folder and no secrets in its environment", async () => {

@@ -1,7 +1,7 @@
-import { homedir } from "node:os";
 import { describe, expect, it, vi } from "vitest";
 import { argumentsFor, askClaude, type Request } from "../../scripts/nightwatch/claude";
 import type { CommandResult, Run } from "../../scripts/nightwatch/command";
+import { hiddenFolders } from "../../scripts/nightwatch/sandbox";
 
 const REQUEST: Request = {
   prompt: "Repair it",
@@ -21,10 +21,7 @@ describe("Claude runs without a person and", () => {
       allowUnsandboxedCommands: false,
       network: { allowedDomains: [] },
     });
-    // What other programs of this person keep in the temporary folder stays hidden.
-    expect(sandbox.filesystem.denyRead).toEqual(expect.arrayContaining([homedir()]));
-    if (process.platform === "darwin")
-      expect(sandbox.filesystem.denyRead).toContain("/private/tmp");
+    expect(sandbox.filesystem.denyRead).toEqual(hiddenFolders());
     expect(sandbox.filesystem.allowRead).toContain("/own");
     expect(permissions.deny).toEqual(["Edit(//builds/new/homeassistant/**)"]);
     expect(valueOf(args, "--disallowedTools")).toContain("Bash(git push *)");

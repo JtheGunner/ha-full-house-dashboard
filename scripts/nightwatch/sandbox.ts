@@ -18,6 +18,16 @@ export const BROWSERS =
   process.env.PLAYWRIGHT_BROWSERS_PATH ??
   join(homedir(), process.platform === "darwin" ? "Library/Caches" : ".cache", "ms-playwright");
 
+/**
+ * What belongs to the person or to other programs, by its real name: the sandbox goes by that, so that
+ * a rule for a link such as `/tmp` on a Mac would hide nothing.
+ */
+export const hiddenFolders = (): string[] => {
+  const shared = ["/tmp", "/var/tmp", "/private/var/folders", "/Users/Shared", "/Volumes", "/run"];
+  const folders = [homedir(), tmpdir(), ...shared].filter((folder) => existsSync(folder));
+  return [...new Set(folders.map((folder) => realpathSync(folder)))];
+};
+
 /** A folder by its real name. One behind a link is turned down: the link could lead anywhere. */
 function checkedFolder(path: string): string {
   const isReal = realpathSync(path) === resolve(path);
@@ -47,8 +57,7 @@ const PROFILE = `(version 1)
 (allow ipc-posix* ipc-sysv* system-socket pseudo-tty)
 (allow mach-register mach-lookup (global-name-prefix "org.chromium."))
 (allow file-read*)
-(deny file-read* (subpath (param "HIDDEN_HOME")) (subpath "/Volumes"))
-(deny file-read* (subpath "/private/tmp") (subpath "/private/var/folders"))
+HIDDEN
 (allow file-read-metadata)
 (allow file-write* (literal "/dev/null") (literal "/dev/tty") (regex #"^/dev/fd/"))
 (allow network-bind network-inbound (local ip "localhost:*"))
@@ -57,21 +66,30 @@ const PROFILE = `(version 1)
 `;
 
 function confineOnMac(command: string[], writable: string, readable: string[]): string[] {
-  const parameters = ["-D", `HIDDEN_HOME=${realpathSync(homedir())}`, "-D", `WRITABLE=${writable}`];
+  const parameters = ["-D", `WRITABLE=${writable}`];
+  const hidden = hiddenFolders().map((folder, index) => {
+    parameters.push("-D", `HIDDEN_${index}=${folder}`);
+    return `(deny file-read* (subpath (param "HIDDEN_${index}")))`;
+  });
   const rules = readable.map((folder, index) => {
     parameters.push("-D", `READABLE_${index}=${folder}`);
     return `(allow file-read* (subpath (param "READABLE_${index}")))`;
   });
-  return ["sandbox-exec", ...parameters, "-p", PROFILE + rules.join("\n"), ...command];
+  return [
+    "sandbox-exec",
+    ...parameters,
+    "-p",
+    PROFILE.replace("HIDDEN", hidden.join("\n")) + rules.join("\n"),
+    ...command,
+  ];
 }
 
 function confineOnLinux(command: string[], writable: string, readable: string[]): string[] {
-  const hidden = [realpathSync(homedir()), "/tmp", "/run", realpathSync(tmpdir())];
   return [
     "bwrap",
     ...["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"],
     // Sockets of other programs, such as the one of Docker, are in /run.
-    ...[...new Set(hidden)].flatMap((folder) => ["--tmpfs", folder]),
+    ...hiddenFolders().flatMap((folder) => ["--tmpfs", folder]),
     ...readable.flatMap((folder) => ["--ro-bind", folder, folder]),
     ...["--bind", writable, writable],
     // Nobody but itself in its network and among its processes, which all end with it.

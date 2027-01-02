@@ -1,7 +1,7 @@
-import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { homedir } from "node:os";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { plainEnvironment, run as runCommand, type CommandResult, type Run } from "./command.ts";
+import { hiddenFolders } from "./sandbox.ts";
 
 export interface Request {
   prompt: string;
@@ -46,10 +46,6 @@ const WEB = ["github.com", "raw.githubusercontent.com", "developers.home-assista
 /** The sign-in of Claude, which its own commands must not see. */
 const SECRETS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"];
 
-const TEMPORARY = ["/private/tmp", "/private/var/folders", "/tmp", "/var/tmp", "/Volumes"].filter(
-  (folder) => existsSync(folder) && realpathSync(folder) === folder,
-);
-
 const SCHEMA = {
   type: "object",
   properties: {
@@ -79,8 +75,7 @@ function settingsFor({ folder, readable, needed = [] }: Request, temporary: stri
       failIfUnavailable: true,
       allowUnsandboxedCommands: false,
       filesystem: {
-        // Temporary folders hold what other programs of this person work on.
-        denyRead: [homedir(), ...TEMPORARY],
+        denyRead: hiddenFolders(),
         allowRead: [folder, temporary, node, ...readable, ...needed],
         denyWrite: [...readable, join(folder, ".git")],
       },
