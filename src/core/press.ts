@@ -36,3 +36,29 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
     keys.some((key) => key !== undefined && (ASKING_WORDS.test(key) || STARTLING_WORDS.test(key)))
   );
 }
+
+/** What is there beside a gate or an engine, and harmless. */
+const HARMLESS = "(?!_(light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))";
+/** What opens the home, starts an engine or makes a noise, as the key of a switch names it. */
+const SWITCHED_WORDS = new RegExp(
+  "(^|_)(siren|panic|sos|emergency|honk|horn|engine|ignition|remote_start|unlock|opener|open_door|" +
+    `open_gate|homelink|garage|garage_door|gate|keyless|disarm)(?=_|$)${HARMLESS}|(^|_)(alarm|open)$`,
+);
+/** Without a key only the end of the id counts: before it may be a room, such as the garage. */
+const SWITCHED_AT_END =
+  /(^|_)(siren|panic|horn|engine|ignition|door_opener|gate_opener|garage_door)$/;
+
+/**
+ * Whether one tap must not switch it on, only off. A switch that merely sets something up, such as
+ * whether there may be an alarm, does nothing at once.
+ */
+export function asksToSwitchOn(
+  hass: HomeAssistant,
+  { entity_id: id, state }: Pick<HassEntityState, "entity_id" | "state">,
+): boolean {
+  if (domainOf(id) !== "switch" || state === "on") return false;
+  const entry = hass.entities[id];
+  if (entry?.entity_category) return false;
+  const key = entry?.translation_key;
+  return key ? SWITCHED_WORDS.test(key) : SWITCHED_AT_END.test(id.slice(domainOf(id).length + 1));
+}

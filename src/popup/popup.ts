@@ -75,7 +75,7 @@ import type { HassEntityState, HomeAssistant, LovelaceCardConfig } from "../core
 import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
-import { asksToPress, isEntrance } from "../core/press";
+import { asksToPress, asksToSwitchOn, isEntrance } from "../core/press";
 import { Subscription } from "../cards/subscription";
 import { PresenceCheck } from "../cards/presence-check";
 import { ReportWatch } from "../cards/report-watch";
@@ -106,6 +106,13 @@ function isRiskyButton(hass: HomeAssistant, id: string): boolean {
     state !== undefined &&
     asksToPress(hass, state)
   );
+}
+
+/** Whether it is a switch that our popup asks for first, such as one that starts an engine. */
+function isRiskySwitch(hass: HomeAssistant, id: string): boolean {
+  const state = hass.states[id];
+  // Also while it is on, so that it stays where it is when it is switched off.
+  return state !== undefined && asksToSwitchOn(hass, { ...state, state: "off" });
 }
 
 const keyPad = (hass: HomeAssistant, keys: string[]): TemplateResult =>
@@ -945,7 +952,8 @@ export class FullHousePopup extends LitElement {
       isGate(hass, id) ||
       isSecret(hass.states[id]) ||
       this.isSocket(hass, id) ||
-      isRiskyButton(hass, id);
+      isRiskyButton(hass, id) ||
+      isRiskySwitch(hass, id);
     const rows = ids.filter((id) => !asks(id));
     return html`${this.entityCards(ids.filter(asks))}
     ${

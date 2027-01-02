@@ -48,7 +48,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- A garage door, a gate and a door that Home Assistant opens ask before they open, in the popup; closing and stopping do not. While one is closed, its slider does not open it.
+- A garage door, a gate and a door that Home Assistant opens ask before they open, in the popup; closing and stopping do not. While one is closed, its slider does not open it. A switch for a siren, an engine or a garage door asks before it is switched on, and a tap only switches it off.
 - In the settings, the style has a group of its own together with its colour and its background: "Style and background", below "General" and closed at first, so that the settings start short.
 - In the style `sky`, a lit room shows its colour: its icon has it, and a soft light in that colour shines from behind the icon. Before, all lit tiles looked alike, with an icon in the colour of the text.
 - Every room tile with automatic buttons shows its presence sensors in the same place, on the icon of the room: on a filled disc for occupied, in a dashed circle for not reachable, plain for empty. Before, they were among the small buttons and missing where lights, media, heating or covers took the space.

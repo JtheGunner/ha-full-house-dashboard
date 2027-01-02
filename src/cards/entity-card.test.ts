@@ -159,6 +159,13 @@ describe("fh-entity-card", () => {
     expect(await isOff("open")).toBe(false);
   });
 
+  it("switches a siren only off", async () => {
+    const siren = (state: string) =>
+      fixtureHass({}, [{ id: "switch.siren", key: "siren", device: "siren", state }]);
+    expect(findAll(await card(siren("off"), "switch.siren"), "fh-switch")).toHaveLength(0);
+    expect(findAll(await card(siren("on"), "switch.siren"), "fh-switch")).toHaveLength(1);
+  });
+
   it("offers no control that the device does not support", async () => {
     const none = { supported_features: 0 };
     const cover = withState(hass(), "cover.blind", "open", none);

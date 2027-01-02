@@ -176,6 +176,27 @@ describe("a device that is not one of a person", () => {
     expect(hiddenOf(AIR_CONDITIONER, { sources: { ac: "leave_out" } })).toEqual([]);
   });
 
+  it("hides in popups that a radar feels somebody sleep or breathe, also without a key", () => {
+    const sleep = about("sensor.radar_sleep_state", "radar", { state: "asleep" });
+    const breath = about("sensor.radar_breathing_status", "radar", { key: "", state: "normal" });
+    const timer = about("sensor.radar_sleep_timer", "radar", { state: "30" });
+    const radar = [...RADAR.slice(0, 2), sleep, breath, timer];
+    expect(hiddenOf(radar)).toEqual([sleep.id, breath.id]);
+  });
+
+  it("hides what a bed with a lamp tells about the night, and keeps how it is set", () => {
+    const of = (key: string, more: Partial<FixtureEntity> = {}): FixtureEntity =>
+      about(`sensor.bed_${key}`, "bed", { attributes: { device_class: "duration" }, ...more });
+    const night = ["restless", "out_of_bed", "hrv", "fall_asleep"].map((key) => of(key));
+    const bed = [
+      about("light.bed_lamp", "bed"),
+      about("binary_sensor.bed_in_bed", "bed", { attributes: { device_class: "occupancy" } }),
+      about("number.bed_firmness", "bed"),
+      ...night,
+    ];
+    expect(hiddenOf(bed)).toEqual(night.map(({ id }) => id));
+  });
+
   it("hides only the pulse that a radar in a room feels", () => {
     expect(hiddenOf(RADAR)).toEqual(["sensor.radar_heart_rate"]);
     expect(hiddenOf(RADAR, { sources: { radar: "leave_out" } })).toEqual([

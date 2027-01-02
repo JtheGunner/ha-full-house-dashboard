@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { canSwitch, isSwitchedOn } from "../core/features";
+import { asksToSwitchOn } from "../core/press";
 import { switchPair, type ShownState } from "../core/light-pairs";
 import { PendingValues } from "../core/pending";
 import { domainOf } from "../core/state";
@@ -156,6 +157,8 @@ export function deviceSwitch(
   isRound = false,
 ): TemplateResult | typeof nothing {
   if (!state || !canSwitch(state)) return nothing;
+  // The popup asks before it starts an engine; here it is only switched off.
+  if (!state.lamp && asksToSwitchOn(hass, state)) return nothing;
   const { entity_id } = state;
   const change = (on: boolean): void => {
     if (state.lamp) switchPair(hass, state, on);

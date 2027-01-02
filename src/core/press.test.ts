@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fixtureHass } from "../../test/fixture";
-import { asksToPress } from "./press";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { asksToPress, asksToSwitchOn } from "./press";
 
 describe("a button asks before it is pressed", () => {
   const asks = (key: string): boolean => {
@@ -34,4 +34,41 @@ describe("a button asks before it is pressed", () => {
     "but not when it is %s",
     (key) => expect(asks(key)).toBe(false),
   );
+});
+
+describe("a switch asks before it is switched on", () => {
+  const asks = (more: Partial<FixtureEntity>, state = "off"): boolean => {
+    const entity = { id: "switch.thing", device: "thing", state, ...more };
+    const hass = fixtureHass({}, [entity]);
+    return asksToSwitchOn(hass, hass.states[entity.id]!);
+  };
+
+  it.each([
+    "engine",
+    "siren",
+    "siren_alarm_switch",
+    "alarm",
+    "horn",
+    "garage_door",
+    "gate",
+    "open",
+  ])("when it is %s, and never before it is switched off", (key) => {
+    expect(asks({ key })).toBe(true);
+    expect(asks({ key }, "unknown")).toBe(true);
+    expect(asks({ key }, "on")).toBe(false);
+  });
+
+  it.each(["garage_light", "engine_heater", "emergency_heat", "visual_alarm_enabled", "pump"])(
+    "but not when it is %s",
+    (key) => expect(asks({ key })).toBe(false),
+  );
+
+  it("but not when it only sets something up", () =>
+    expect(asks({ key: "siren", category: "config" })).toBe(false));
+
+  it("by its id where it has no key, but never by the room in it", () => {
+    expect(asks({ id: "switch.yard_siren" })).toBe(true);
+    expect(asks({ id: "switch.garage" })).toBe(false);
+    expect(asks({ id: "switch.garage_door_lamp" })).toBe(false);
+  });
 });

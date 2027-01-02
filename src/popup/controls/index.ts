@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from "lit";
+import { asksToSwitchOn } from "../../core/press";
 import { domainOf } from "../../core/state";
 import type { FullHouseConfig, PopupSection } from "../../core/config";
 import type { HomeAssistant } from "../../core/types";
@@ -22,6 +23,7 @@ import { PictureControls } from "./picture-controls";
 import { ButtonControls, RunControls } from "./press-controls";
 import { SirenControls } from "./siren-controls";
 import { SocketControls } from "./socket-controls";
+import { SwitchOnControls } from "./switch-on-controls";
 import { EventControls, UpdateControls } from "./told-controls";
 import { UpkeepControls } from "./upkeep-controls";
 import { VacuumControls } from "./vacuum-controls";
@@ -39,6 +41,7 @@ export const CONTROL_ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-lock-controls": LockControls,
   "fh-appliance-controls": ApplianceControls,
   "fh-socket-controls": SocketControls,
+  "fh-switch-on-controls": SwitchOnControls,
   "fh-humidifier-controls": HumidifierControls,
   "fh-water-heater-controls": WaterHeaterControls,
   "fh-valve-controls": ValveControls,
@@ -184,12 +187,15 @@ export function controlsFor(
           ></fh-appliance-controls>`
         : nothing;
     case "switch":
-      return isSocket(hass, entity, dashboard)
-        ? html`<fh-socket-controls
-            .hass=${hass}
-            .entity=${entity}
-            .dashboard=${dashboard}
-          ></fh-socket-controls>`
+      if (isSocket(hass, entity, dashboard))
+        return html`<fh-socket-controls
+          .hass=${hass}
+          .entity=${entity}
+          .dashboard=${dashboard}
+        ></fh-socket-controls>`;
+      // Also while it is on, so that the button keeps its place.
+      return asksToSwitchOn(hass, { entity_id: entity, state: "off" })
+        ? html`<fh-switch-on-controls .hass=${hass} .entity=${entity}></fh-switch-on-controls>`
         : nothing;
     case "alarm_control_panel":
       return html`<fh-alarm-controls .hass=${hass} .entity=${entity}></fh-alarm-controls>`;

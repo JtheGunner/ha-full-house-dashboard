@@ -185,15 +185,50 @@ function tellsPhases({ options }: Fact): boolean {
   return phases.has("deep") && ["rem", "awake", "core"].some((phase) => phases.has(phase));
 }
 
+/** Whether a device feels people, in a room or in a bed. */
+const feelsPeople = (facts: readonly Fact[]): boolean =>
+  facts.some(
+    ({ domain, deviceClass }) => domain === "binary_sensor" && ROOM_CLASSES.includes(deviceClass),
+  );
+
+const SLEEP =
+  /(^|_)(sleep|asleep|sleeping|sleeper|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea)(?=_|$)/;
+/** The device goes to sleep itself, or is told when to switch something off. */
+const OWN_SLEEP = /(^|_)sleep_(timer|timeout|delay|mode|interval)(_|$)/;
+/** The heart and the breath, where only the id names them. */
+const PULSE_OR_BREATH = /(^|_)(heart|hrv|respiratory|respiration|breathing|breath)(?=_|$)/;
+/** A state in words or a length; the light in a "sleeping room" has another class. */
+const SLEEP_CLASSES = ["", "enum", "duration", "timestamp"];
+
+/** The id without what the ids of all entities of the device begin with, which is its name. */
+function wordsOfId({ id }: Fact, beside: readonly Fact[]): string {
+  const wordsIn = (id: string): string[] => id.slice(id.indexOf(".") + 1).split("_");
+  const own = wordsIn(id);
+  const others = beside.filter((fact) => fact.id !== id).map((fact) => wordsIn(fact.id));
+  const isShared = (word: string, index: number): boolean =>
+    others.length > 0 && others.every((words) => words[index] === word);
+  const start = own.findIndex((word, index) => !isShared(word, index));
+  return own.slice(Math.max(start, 0)).join("_");
+}
+
+/** Whether what feels people says that one of them sleeps, or how they breathe. */
+function tellsSleeper(fact: Fact, beside: readonly Fact[]): boolean {
+  if (!feelsPeople(beside)) return false;
+  const words = fact.key || wordsOfId(fact, beside);
+  if (PULSE_OR_BREATH.test(words)) return true;
+  return SLEEP_CLASSES.includes(fact.deviceClass) && SLEEP.test(words) && !OWN_SLEEP.test(words);
+}
+
 /**
  * Whether a value is hidden although its device is not one of a person. Only evidence of a human
  * body counts: a weight can be that of flour or of a cat, oxygen that of an aquarium, and a device
- * sleeps as well. `beside` is all that the device has.
+ * sleeps as well, unless it feels people. `beside` is all that the device has.
  */
 export function isHiddenAlone(fact: Fact, beside: readonly Fact[]): boolean {
   if (!WITH_STATES.includes(fact.domain) || fact.category || fact.deviceClass === "problem")
     return false;
   const words = new Set(fact.key.split("_"));
   if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;
-  return !hasTask(beside) && OF_BODY.some((fits) => fits(words, fact));
+  if (hasTask(beside)) return false;
+  return OF_BODY.some((fits) => fits(words, fact)) || tellsSleeper(fact, beside);
 }

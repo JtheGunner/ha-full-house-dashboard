@@ -534,3 +534,34 @@ it("takes no temperature of a body for that of a room", () => {
     "sensor.wall_air",
   );
 });
+
+describe("a sensor that feels people", () => {
+  const radar = (id: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    ...{ id, device: "radar", ...more },
+  });
+  const presence = radar("binary_sensor.radar_presence", { attributes: cls("occupancy") });
+  const readingsWith = (...others: FixtureEntity[]): string[] =>
+    living([LAMP, presence, ...others]).readings;
+
+  it.each<[string, FixtureEntity]>([
+    ["sleeps", radar("sensor.radar_state", { key: "sleep_state", state: "asleep" })],
+    ["sleeps, without a key", radar("sensor.radar_sleep_status", { state: "asleep" })],
+    [
+      "is awake, of a few words",
+      radar("sensor.radar_phase", {
+        ...{ key: "sleep_phase", state: "awake" },
+        attributes: { ...cls("enum"), options: ["asleep", "awake"] },
+      }),
+    ],
+    ["breathes, without a key", radar("sensor.radar_breathing_status", { state: "normal" })],
+  ])("tells nobody in the room that somebody %s", (_, entity) => {
+    expect(readingsWith(entity)).toEqual([]);
+  });
+
+  it("keeps what it says about the room, and what a machine says of its own sleep", () => {
+    const dust = radar("sensor.radar_pm25", { attributes: cls("pm25"), state: "4" });
+    expect(readingsWith(dust)).toEqual([dust.id]);
+    const printer = { id: "sensor.printer_status", key: "sleep_state", device: "printer" };
+    expect(living([LAMP, { ...printer, state: "sleeping" }]).readings).toEqual([printer.id]);
+  });
+});

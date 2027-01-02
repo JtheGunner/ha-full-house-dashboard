@@ -38,6 +38,7 @@ import { EMPTY_CONFIG } from "../cards/base-card";
 import type { EntityCard } from "../cards/entity-card";
 import { takeDetailsRequest, type EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
+import type { DeviceControls } from "./controls/base-controls";
 import type { KeyControls } from "./controls/key-controls";
 import type { ButtonControls } from "./controls/press-controls";
 import type { UpkeepControls } from "./controls/upkeep-controls";
@@ -1882,6 +1883,39 @@ describe("all that a device offers, in its popup", () => {
     expect(ownCards(popup).sort()).toEqual(["cover.gate", "siren.alarm", "valve.main"]);
   });
 
+  it("asks before a switch starts an engine, and only ends it with one tap", async () => {
+    const engine = (state: string): FixtureEntity[] => [
+      { id: "sensor.mileage", state: "3" },
+      { id: "switch.engine", key: "engine", state },
+      { id: "switch.pump", key: "pump", state: "off" },
+    ];
+    for (const state of ["off", "on"])
+      expect(ownCards(await offered(engine(state), "sensor.mileage"))).toEqual(["switch.engine"]);
+
+    const shown = await offered(engine("off"), "switch.engine");
+    expect(findAll(shown, "header fh-switch")).toHaveLength(0);
+    const controls = find<DeviceControls>(shown, "fh-switch-on-controls");
+    const calls: unknown[] = [];
+    controls.hass = {
+      ...controls.hass!,
+      callService: (...call: unknown[]) => Promise.resolve(void calls.push(call)),
+    } as HomeAssistant;
+    await controls.updateComplete;
+    find<HTMLElement>(controls, "button").click();
+    await controls.updateComplete;
+    expect(calls).toEqual([]);
+    find<HTMLElement>(controls, "button").click();
+    expect(calls).toEqual([["switch", "turn_on", { entity_id: "switch.engine" }]]);
+
+    const running = await offered(engine("on"), "switch.engine");
+    expect(findAll(running, "fh-switch").length).toBeGreaterThan(0);
+    const button = find<HTMLButtonElement>(
+      find<DeviceControls>(running, "fh-switch-on-controls"),
+      "button",
+    );
+    expect(button.disabled).toBe(true);
+  });
+
   it("says what a remote control did, also where it only shows", async () => {
     const hass = fixtureHass({ living: "Living room" }, [
       {
@@ -1922,7 +1956,7 @@ describe("the popup of a vehicle", () => {
     const own = findAll<EntityCard>(popup, "fh-entity-card").map(
       (card) => (card as unknown as { config: { entity: string } }).config.entity,
     );
-    expect(own.sort()).toEqual(["climate.car", "cover.car_boot", "lock.car"]);
+    expect(own.sort()).toEqual(["climate.car", "cover.car_boot", "lock.car", "switch.car_horn"]);
     const rows = findAll<EmbeddedCard>(popup, "fh-embedded-card").flatMap(
       ({ config }) => (config?.entities as string[] | undefined) ?? [],
     );
