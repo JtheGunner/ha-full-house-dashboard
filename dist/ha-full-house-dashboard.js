@@ -33539,11 +33539,19 @@ var aU, oU, sU, cU, lU, uU, dU, fU, pU = e((() => {
 		iconMode(e, t) {
 			return t && P(this.dashboard) !== "sky" ? "light" : ec(e);
 		}
+		writtenEntities() {
+			let { value_entity: e, value_attribute: t, hide_value: n, buttons: r, hide_buttons: i } = this.config, { subtitle: a, subtitle_entity: o, subtitle_attribute: s, hide_subtitle: c } = this.config;
+			return [
+				n || t ? void 0 : e,
+				c || a || s ? void 0 : o,
+				...i ? [] : (r ?? []).map(R)
+			].filter((e) => e !== void 0);
+		}
 		roomIcon(e, t, n, r) {
 			let { buttons: i, hide_buttons: a } = this.config, o = y`<ha-icon .icon=${t.icon}></ha-icon>`, s = a || !!i?.length;
 			return !n || s && (!r || (() => {
 				let n = new Set(lv(t).flat());
-				return (a ? [] : (i ?? []).map(R)).some((t) => t !== void 0 && n.has(t) && lr(e.states[t]));
+				return this.writtenEntities().some((t) => n.has(t) && lr(e.states[t]));
 			})()) ? y`<span class="icon">${o}</span>` : y`<span
       class=${s ? "icon" : `icon presence ${n}`}
       role="img"

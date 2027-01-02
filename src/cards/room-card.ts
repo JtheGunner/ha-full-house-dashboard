@@ -549,10 +549,21 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
   }
 
+  /** The entities of the user's own whose state the tile says: in its value, second line and buttons. */
+  private writtenEntities(): string[] {
+    const { value_entity, value_attribute, hide_value, buttons, hide_buttons } = this.config!;
+    const { subtitle, subtitle_entity, subtitle_attribute, hide_subtitle } = this.config!;
+    return [
+      hide_value || value_attribute ? undefined : value_entity,
+      hide_subtitle || subtitle || subtitle_attribute ? undefined : subtitle_entity,
+      ...(hide_buttons ? [] : (buttons ?? []).map(entityIdOf)),
+    ].filter((id) => id !== undefined);
+  }
+
   /**
    * The icon of the room, filled while somebody is there. Only told, never a button. Who chooses the
    * buttons also chooses whether to show the presence here; what a highlighted tile tells by its
-   * colour is then still said in words, unless one of the buttons says it.
+   * colour is then still said in words, unless another part of the tile says it.
    */
   private roomIcon(
     hass: HomeAssistant,
@@ -563,12 +574,11 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const { buttons, hide_buttons } = this.config!;
     const icon = html`<ha-icon .icon=${room.icon}></ha-icon>`;
     const isPlain = hide_buttons || Boolean(buttons?.length);
-    const isSaidByButton = (): boolean => {
+    const isSaidElsewhere = (): boolean => {
       const sensors = new Set(presenceSensors(room).flat());
-      const shown = hide_buttons ? [] : (buttons ?? []).map(entityIdOf);
-      return shown.some((id) => id !== undefined && sensors.has(id) && isActive(hass.states[id]));
+      return this.writtenEntities().some((id) => sensors.has(id) && isActive(hass.states[id]));
     };
-    if (!presence || (isPlain && (!isOccupied || isSaidByButton())))
+    if (!presence || (isPlain && (!isOccupied || isSaidElsewhere())))
       return html`<span class="icon">${icon}</span>`;
     return html`<span
       class=${isPlain ? "icon" : `icon presence ${presence}`}

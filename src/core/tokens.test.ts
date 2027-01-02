@@ -425,6 +425,9 @@ describe("tokens", () => {
         for (const [name, value] of Object.entries(colorsOfTheme))
           root.style.setProperty(`--${name}`, value);
         const themes = { darkMode: false };
+        applyLook({ states: DAY, themes }, { style: "theme" });
+        expect(inline("background")).not.toContain("gradient");
+        expectOccupiedLegible("without an own background");
         for (const colors of [...NASTY, ...randomColors(40)]) {
           const backgrounds = { theme: { colors } };
           applyLook({ states: DAY, themes }, { style: "theme", backgrounds });

@@ -542,6 +542,33 @@ describe("the presence on a room tile", () => {
       expect(await labelWith("off", "on")).toBe("Presence: Occupied");
     });
 
+    it.each<[string, Partial<RoomCardConfig>, string | null]>([
+      ["the second line says it", { subtitle_entity: RADAR }, null],
+      ["the value says it", { value_entity: RADAR }, null],
+      ["the second line is hidden", { subtitle_entity: RADAR, hide_subtitle: true }, "said"],
+      ["the value is hidden", { value_entity: RADAR, hide_value: true }, "said"],
+      ["a fixed text takes the second line", { subtitle_entity: RADAR, subtitle: "Hi" }, "said"],
+      [
+        "the second line has an attribute",
+        { subtitle_entity: RADAR, subtitle_attribute: "device_class" },
+        "said",
+      ],
+      [
+        "the value is an attribute",
+        { value_entity: RADAR, value_attribute: "device_class" },
+        "said",
+      ],
+      ["they show something else", { subtitle_entity: "light.spot", value_entity: MOTION }, "said"],
+    ])("says it at the plain icon only if nothing else does: %s", async (_, extra, expected) => {
+      const hass = dark(withPresence("on", "off"));
+      for (const plain of [{ buttons: ["light.spot"] }, { hide_buttons: true }]) {
+        const icon = find(await tile({ ...extra, ...plain }, hass), ".top .icon");
+        expect(icon.getAttribute("aria-label")).toBe(expected && "Presence: Occupied");
+      }
+      // With automatic buttons the icon always tells it.
+      expect(labels(await tile(extra, hass))).toEqual(["Presence: Occupied"]);
+    });
+
     it("by every reading of a device", async () => {
       const parts = ["a", "b"].map((name) => ({
         ...sensor(`binary_sensor.${name}`, name === "b" ? "on" : "off"),
