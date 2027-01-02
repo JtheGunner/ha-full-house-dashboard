@@ -10,6 +10,7 @@
     "useDefineForClassFields": false,
     "skipLibCheck": true,
     "noEmit": true,
+    "paths": { "@src/*": ["./src/*"] },
     "allowImportingTsExtensions": true,
     "types": ["vite/client"]
   },
@@ -19,6 +20,7 @@
     "scripts",
     "playwright.config.ts",
     "vite.config.ts",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "vitest.coverage.config.ts"
   ]
 }

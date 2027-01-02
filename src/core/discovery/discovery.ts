@@ -15,6 +15,7 @@ import {
   type Question,
   type WearPart,
 } from "./abilities";
+import { findDates } from "./dates";
 import { fieldItemsOf, fieldTilesOf, type FieldItems } from "./field-topics";
 import { entitiesOf, findFields, type Fields } from "./fields";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
@@ -147,7 +148,8 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const browsers = browsersOf(hass, topics);
   // As if the user had hidden them, so that nothing here ever counts them.
   const inventory = takeInventory(hass, [...(config.hide ?? []), ...browsers], home.assumedAreas);
-  const { found, doubts } = understand(inventory, topics);
+  const { found: understood, doubts } = understand(inventory, topics);
+  const found = [...understood, ...findDates(hass, inventory)];
   const leftOut = entityIdSet(topics?.leave_out);
   const dismissed = doubts
     .filter(({ entity }) => leftOut.has(entity))
@@ -200,6 +202,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
         rooms: config.rooms,
       }),
       fieldTiles: fieldTilesOf(fieldItems),
+      companions: presence.companions.filter(({ isShown }) => isShown).map(({ id }) => id),
       hasActivity: !isActivityHidden && hasActivity(personal),
       ...(isActivityHidden && { isActivityHidden }),
     },
@@ -265,7 +268,7 @@ function restOf(
   { things }: Inventory,
   found: Found[],
   doubts: Doubt[],
-  { persons, asked, dismissed }: Presence,
+  { persons, asked, dismissed, companions }: Presence,
   { fields }: Fields,
   personal: PersonalDevice[],
 ): Discovery["rest"] {
@@ -275,6 +278,7 @@ function restOf(
     ...persons.flatMap(sourcesOf),
     ...asked,
     ...dismissed,
+    ...companions.map(({ id }) => id),
     // An open field may be no question at the moment, and then nothing else on the page has it.
     ...fields
       .filter(({ status }) => status !== "open")
@@ -341,8 +345,10 @@ function socketsOf(
     ...withHidden.filter(({ id }) => !visible.has(id)),
   ];
   return all.flatMap(({ id, facts }) => {
-    if (!facts.some(isPower)) return [];
     const isMachine = machineIds.has(id);
+    // The switch of the machine itself ends its program, whether it measures power or not.
+    if (!facts.some(isPower))
+      return isMachine ? facts.filter(isPowerSwitch).map((fact) => fact.id) : [];
     if (!isMachine && visible.get(id)?.facts.some(isConsumer)) return [];
     return facts
       .filter(({ domain, category }) => domain === "switch" && !category)
@@ -350,6 +356,9 @@ function socketsOf(
       .map((fact) => fact.id);
   });
 }
+
+const isPowerSwitch = ({ id, domain, category, key }: Fact): boolean =>
+  domain === "switch" && !category && /(^|_)power$/.test(key || id);
 
 /** The groups of switches that switch one of these, also through another group. */
 function groupsWith(hass: HomeAssistant, { things }: Inventory, sockets: string[]): string[] {

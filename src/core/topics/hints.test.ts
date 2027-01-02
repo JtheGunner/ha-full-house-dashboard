@@ -216,6 +216,16 @@ describe("the popup of a hint", () => {
     expect(opened(contact, single("lock", "gate"), battery("gate", "8"))).toBe("lock.gate");
   });
 
+  it("is that of the battery of a phone, and not what its owner does", () => {
+    const of = (id: string): FixtureEntity => ({
+      ...{ id, device: "phone", deviceName: "Phone", platform: "mobile_app", state: "on" },
+    });
+    const tracker = { ...of("device_tracker.phone"), attributes: { source_type: "gps" } };
+    expect(opened(of("binary_sensor.phone_focus"), tracker, battery("phone", "8"))).toBe(
+      "sensor.phone_battery",
+    );
+  });
+
   it("is that of the battery for a device with nothing else", () => {
     expect(opened(battery("remote", "8"))).toBe("sensor.remote_battery");
   });

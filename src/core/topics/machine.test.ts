@@ -50,6 +50,69 @@ const view = (entities: FixtureEntity[], language?: string): MachineView =>
   machineOf(...found(entities, language), NOW);
 const needs = (entities: FixtureEntity[]): boolean => needsUser(...found(entities), NOW);
 
+describe("a machine without fixed words", () => {
+  const runs = (state: string): FixtureEntity => ({
+    id: "binary_sensor.washer",
+    device: "washer",
+    key: "running",
+    state,
+    attributes: { device_class: "running" },
+  });
+  const stateOf = (entities: FixtureEntity[]): MachineView["state"] => {
+    const hass = topicHass(entities);
+    return machineOf(
+      hass,
+      itemsOf(hass).find(({ ability }) => ability === "program")!,
+      NOW,
+    ).state;
+  };
+
+  it.each([
+    ["on", "running"],
+    ["off", "off"],
+    ["unavailable", "unreachable"],
+  ])("runs as its sensor says: %s", (state, expected) =>
+    expect(stateOf([runs(state), duration("42")])).toBe(expected),
+  );
+
+  it("trusts a word it knows, and else the sensor that says whether it runs", () => {
+    const told = (word: string): FixtureEntity[] => [
+      { ...part("state", word), id: "sensor.washer" },
+      duration("42"),
+      runs("on"),
+    ];
+    expect(stateOf(told("paused"))).toBe("paused");
+    expect(stateOf(told("Gentle tumble"))).toBe("running");
+  });
+});
+
+describe("a machine that tells only its time", () => {
+  const door: FixtureEntity = {
+    id: "binary_sensor.washer_door",
+    device: "washer",
+    attributes: { device_class: "door" },
+  };
+  const viewOf = (time: FixtureEntity): MachineView => {
+    const hass = topicHass([time, door]);
+    return machineOf(
+      hass,
+      itemsOf(hass).find(({ ability }) => ability === "program")!,
+      NOW,
+    );
+  };
+
+  it.each<[FixtureEntity, MachineView["state"], string]>([
+    [duration("42"), "running", "42 min"],
+    [duration("0"), "off", "Off"],
+    [duration("unknown"), "off", "Off"],
+    [duration("unavailable"), "unreachable", "Not reachable"],
+    [end("2026-12-29T19:02:00+00:00"), "running", "42 min"],
+    [end("2026-12-29T18:02:00+00:00"), "off", "Off"],
+  ])("says of %o that it is %s", (time, state, figure) =>
+    expect(viewOf(time)).toMatchObject({ state, figure }),
+  );
+});
+
 describe("the remaining time of a machine", () => {
   it.each([
     ["42", "min", "42 min"],

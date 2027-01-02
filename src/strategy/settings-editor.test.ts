@@ -763,6 +763,23 @@ describe("the list of all pages", () => {
     forgetDashboards();
   });
 
+  it("names the parts of what is good to know, which everybody sees anyway", async () => {
+    forgetDashboards();
+    noteDashboard(null, {
+      full_house: { type },
+      views: [{ path: "topic-good-to-know", cards: [] }],
+    });
+    const element = await editor();
+    element.isTakenOver = true;
+    await settled(element);
+    await press(element, labelled("Edit: Good to know"));
+    expect(names(element)).toEqual(["energy", "environment", "media"]);
+    await fill(element, "[data-list=pages]", { energy: "Power" });
+    expect(saved).toEqual([{ type, topics: { names: { energy: "Power" } } }]);
+    expect(rows(element, "pages")[0]).toMatch(/^Good to know/);
+    forgetDashboards();
+  });
+
   it("has no row for a name whose page is not there, and keeps the name", async () => {
     const topics = { names: { technology: "Machines", today: "Agenda" } };
     const element = await editor({ topics }, doors);

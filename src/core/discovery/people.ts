@@ -1,6 +1,7 @@
 import { entityIdSet, type TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import type { Fact, Inventory, Thing } from "./inventory";
+import { trackedKindOf } from "./tracked";
 
 /** Something that sums up where one person is. */
 export interface Helper {
@@ -18,6 +19,17 @@ export interface Person {
   chosen?: string;
 }
 
+/** A vehicle, an animal or something else with a tracker of its own, which is no person. */
+export interface Companion {
+  /** Its tracker, or the first one where it has several. */
+  id: string;
+  kind: "vehicle" | "animal" | "tracker";
+  /** The device. */
+  thing: string;
+  /** Whether the user did not leave it out. */
+  isShown: boolean;
+}
+
 export interface Presence {
   /** Everybody, also whom the user left out. */
   persons: Person[];
@@ -27,6 +39,8 @@ export interface Presence {
   dismissed: string[];
   /** Everything that some helper reads. */
   combined: ReadonlySet<string>;
+  /** They say nothing about who is at home, and nothing but the lines about them may use them. */
+  companions: Companion[];
 }
 
 /** Scenes and groups of lights name their members, too, but say nothing about presence. */
@@ -88,6 +102,47 @@ export function ownersOf(
   };
 }
 
+/** A tracker with such a key says where a vehicle drives to, not where it is. */
+const OF_JOURNEY = /(^|_)(route|destination)(_|$)/;
+const VEHICLE_ICON = /^mdi:(car|truck|motorbike|scooter|moped|bike|bicycle|van|rv|caravan)\b/;
+const ANIMAL_ICON = /^mdi:(paw|dog|cat|horse|cow|sheep)\b/;
+/** What moves on its own, but only in the garden or the home. */
+const ROBOTS = ["lawn_mower", "vacuum"];
+
+/**
+ * The vehicle or animal that a device tracks. A device with nothing but a position can as well be
+ * the phone of somebody who is assigned to nobody, so only its icon or the user tells that it is none.
+ */
+function companionIn(
+  hass: HomeAssistant,
+  { id: thing, isDevice, facts }: Thing,
+  {
+    complete,
+    assigned,
+    leftOut,
+    chosen,
+  }: Record<"assigned" | "leftOut" | "chosen", ReadonlySet<string>> & { complete: Fact[] },
+): Companion | undefined {
+  // One that cannot be reached does not say how it knows where it is.
+  const trackers = facts.filter(
+    (fact) =>
+      isTracker(fact) &&
+      !OF_JOURNEY.test(fact.key) &&
+      ["gps", undefined].includes(hass.states[fact.id]?.attributes.source_type as string),
+  );
+  const [first] = trackers;
+  if (!first || !isDevice) return undefined;
+  if (complete.some(({ id, domain }) => assigned.has(id) || ROBOTS.includes(domain)))
+    return undefined;
+  const icon = String(hass.states[first.id]?.attributes.icon ?? "");
+  const kind =
+    trackedKindOf(complete) ??
+    (VEHICLE_ICON.test(icon) ? "vehicle" : undefined) ??
+    (ANIMAL_ICON.test(icon) ? "animal" : undefined) ??
+    (trackers.some(({ id }) => chosen.has(id)) ? "tracker" : undefined);
+  return kind && { id: first.id, kind, thing, isShown: !leftOut.has(first.id) };
+}
+
 /** Finds what can tell where each person is. A tracker that belongs to nobody is never offered. */
 export function findPresence(
   hass: HomeAssistant,
@@ -95,6 +150,7 @@ export function findPresence(
   topics: TopicsConfig = {},
 ): Presence {
   const leftOut = entityIdSet(topics.leave_out);
+  const chosen = entityIdSet(topics.show);
   const visible = things.flatMap(({ facts }) => facts);
   // A group can hide its members, which still belong to the person.
   const complete = new Map([...things, ...withHidden].map((thing) => [thing.id, thing]));
@@ -167,6 +223,15 @@ export function findPresence(
       everything
         .filter(({ domain }) => HELPER_DOMAINS.includes(domain))
         .flatMap(({ id }) => membersOf(id)),
+    ),
+    companions: things.flatMap(
+      (thing) =>
+        companionIn(hass, thing, {
+          complete: complete.get(thing.id)?.facts ?? thing.facts,
+          assigned,
+          leftOut,
+          chosen,
+        }) ?? [],
     ),
   };
 }
