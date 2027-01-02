@@ -6,9 +6,9 @@
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
 import {
   energyItemsOf,
-  entitiesOnPage,
   hasAnyEnergy,
   hasEnergyPage,
+  thingsOnPage,
   type EnergyItems,
 } from "./energy-items";
 import type { Fields, Source } from "./fields";
@@ -212,10 +212,13 @@ export function fieldItemsOf(
       energySources,
       (fact, thing) => !leftOut.has(fact.id) && isEnergyForAll(fact, thing),
     );
-  const onPage = energy && hasEnergyPage(energy) ? entitiesOnPage(energy) : new Set<string>();
+  const onPage =
+    energySources && energy && hasEnergyPage(energy)
+      ? thingsOnPage(energy, energySources)
+      : new Set<string>();
   return {
     notes: notesOf(fields, topics, isForAll).filter(
-      ({ field, thing }) => field !== "energy" || !thing.facts.some(({ id }) => onPage.has(id)),
+      ({ field, thing }) => field !== "energy" || !onPage.has(thing.id),
     ),
     ...(energy && { energy }),
     development: developmentOf(groupsOf("development")),

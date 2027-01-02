@@ -64,6 +64,15 @@ export function measuredOf(fact: Fact, { facts }: Thing): Measured {
   return { fact, isPower: fact.deviceClass === "power", words: new Set([...words, ...plain]) };
 }
 
+/** All powers and counters of a device. */
+export const measuredIn = (thing: Thing): Measured[] =>
+  thing.facts
+    .filter(
+      ({ domain, deviceClass, category }) =>
+        domain === "sensor" && !category && ["power", "energy"].includes(deviceClass),
+    )
+    .map((fact) => measuredOf(fact, thing));
+
 /** An id can have the name of anything, so what something surely is only a key can say. */
 const isKeyed = ({ fact }: Measured): boolean => fact.key !== "";
 
@@ -88,6 +97,18 @@ export const isTotal = (item: Measured): boolean => hasAny(item, ["total", "life
 export const isOfPhase = (item: Measured): boolean =>
   hasAny(item, PHASE) || PHASE_OF_ID.test(item.fact.id);
 
+/**
+ * Whether the grid that a device names is that of the home. A charger says as well what it took from
+ * there, so what switches has to know the sun, a battery or the power of the grid besides.
+ */
+export function knowsGrid(measured: Measured[], isSwitching: boolean): boolean {
+  const ofGrid = measured.filter(saysGrid);
+  const isMoreThanSwitch =
+    ofGrid.some(({ isPower }) => isPower) ||
+    measured.some((item) => saysSurelySun(item) || saysBattery(item));
+  return ofGrid.length > 0 && (!isSwitching || isMoreThanSwitch);
+}
+
 /** Whether counters for high and low stand on both sides, which only the meter of a home has. */
 export function hasBands(measured: Measured[]): boolean {
   const bands = measured.filter(
@@ -106,25 +127,26 @@ export const isUsable = (item: Measured): boolean =>
   !(item.isPower && hasAny(item, TARIFF, ["peak"])) &&
   (hasAny(item, IMPORT) || !hasAny(item, GIVEN));
 
-/** The key without its numbers, if it has any. */
-function numberedKey({ fact: { key } }: Measured): string | undefined {
-  const text = key.replace(/\d+/g, "#");
-  return text === key ? undefined : text;
-}
+/** The same for all the strings of a roof or the outlets of a strip, with or without a number. */
+const sharedKey = ({ fact }: Measured): string => fact.key.replace(/\d+/g, "#");
 
 /**
  * The values for all of it. One of several phases, tariffs or strings is never taken for the whole;
- * keys that differ only by a number are such parts as well.
+ * keys that are equal or differ only by a number are such parts as well.
  */
 export function wholesIn(items: Measured[]): Measured[] {
-  const numbered = items.map(numberedKey);
+  const keys = items.map(sharedKey);
   const isPart = (item: Measured): boolean => {
-    const own = numberedKey(item);
-    const isOneOfMany = own !== undefined && numbered.indexOf(own) !== numbered.lastIndexOf(own);
+    const own = sharedKey(item);
+    const isOneOfMany = own !== "" && keys.indexOf(own) !== keys.lastIndexOf(own);
     return isOneOfMany || hasAny(item, PARTS);
   };
   return items.length > 1 ? items.filter((item) => !isPart(item)) : items;
 }
+
+/** For things that are equally good, because the order of the registry says nothing. */
+export const byId = (a: { id: string }, b: { id: string }): number =>
+  a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
 /** The better value first, and of two alike the one that says less besides; never by their order. */
 export function sortedBy(items: Measured[], rankOf: (item: Measured) => number): Measured[] {
@@ -133,7 +155,8 @@ export function sortedBy(items: Measured[], rankOf: (item: Measured) => number):
     (a, b) =>
       rankOf(a) - rankOf(b) ||
       a.words.size - b.words.size ||
-      (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0),
+      byId({ id: keyOf(a) }, { id: keyOf(b) }) ||
+      byId(a.fact, b.fact),
   );
 }
 

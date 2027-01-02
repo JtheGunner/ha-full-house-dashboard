@@ -4,13 +4,15 @@
  * because no figure is better than a wrong one.
  */
 import {
+  byId,
   hasBands,
   isExpected,
   isOfPeriod,
   isOfPhase,
   isTotal,
   isUsable,
-  measuredOf,
+  knowsGrid,
+  measuredIn,
   nextPriceIn,
   priceIn,
   saysBattery,
@@ -71,8 +73,20 @@ export const hasAnyEnergy = (items: EnergyItems): boolean =>
 export const hasEnergyPage = (items: EnergyItems): boolean =>
   hasValue(items.grid) || countOf(items) >= ENOUGH;
 
-/** Every entity that the page has a place for. */
-export function entitiesOnPage(items: EnergyItems): ReadonlySet<string> {
+/** The devices that the page speaks of, by their ids. The phases of one of them belong to it. */
+export function thingsOnPage(items: EnergyItems, sources: Source[]): ReadonlySet<string> {
+  const entities = entitiesOf(items);
+  const things = sources.flatMap((source) => source.things);
+  const shown = new Set(
+    things.filter(({ facts }) => facts.some(({ id }) => entities.has(id))).map(({ id }) => id),
+  );
+  const phases = things.filter(
+    (thing) => thing.via !== undefined && shown.has(thing.via) && isPhase(measuredIn(thing)),
+  );
+  return new Set([...shown, ...phases.map(({ id }) => id)]);
+}
+
+function entitiesOf(items: EnergyItems): ReadonlySet<string> {
   const { grid, solar, price, nextPrice, carbon, consumers } = items;
   const metered = [grid, ...solar, ...consumers].flatMap(({ power, energy }) => [power, energy]);
   return new Set([price, nextPrice, carbon, ...metered].flatMap((id) => id ?? []));
@@ -83,7 +97,7 @@ interface Meter {
   thing: Thing;
   measured: Measured[];
   isSwitching: boolean;
-  /** Whether one of its values names the grid or a tariff. */
+  /** Whether its values name the grid of the home or a tariff. */
   isOfHome: boolean;
   hasTariff: boolean;
   hasSun: boolean;
@@ -117,14 +131,17 @@ export function energyItemsOf(sources: Source[], isShown: IsShown): EnergyItems 
   };
 }
 
+/** Whether a device is one phase of another, and not one that knows its phases and their total. */
+const isPhase = (measured: Measured[]): boolean => measured.length > 0 && measured.every(isOfPhase);
+
 function meterOf(thing: Thing, meanings: ReadonlyMap<string, string>): Meter {
-  const measured = thing.facts
-    .filter(({ id }) => ["grid", "power", "energy"].includes(meanings.get(id) ?? ""))
-    .map((fact) => measuredOf(fact, thing));
+  const measured = measuredIn(thing).filter(({ fact }) =>
+    ["grid", "power", "energy"].includes(meanings.get(fact.id) ?? ""),
+  );
   const isSwitching = thing.facts.some(({ domain, category }) => domain === "switch" && !category);
-  // A socket can count by tariffs, but none speaks of the grid.
+  // A socket can count by tariffs as well.
   const hasTariff = !isSwitching && (measured.some(saysTariff) || hasBands(measured));
-  const isOfHome = hasTariff || measured.some(saysGrid);
+  const isOfHome = hasTariff || knowsGrid(measured, isSwitching);
   const isHeating =
     measured.some(saysHeat) ||
     thing.facts.some(({ domain }) => domain === "climate" || domain === "water_heater");
@@ -171,16 +188,27 @@ const meteredOf = (power: Measured | undefined, energy: Measured | undefined): M
 
 /** Of several meters of the home, the surest counts. Power and counter can be on two devices. */
 function gridOf(meters: Meter[], isShown: IsShown): Metered {
-  const found = meters
-    .filter(({ isOfHome }) => isOfHome)
+  const homes = meters.filter(({ isOfHome }) => isOfHome);
+  const phased = homes.filter(({ measured }) => measured.some(isOfPhase));
+  // Where each phase is a device, one of them alone looks like the whole.
+  const isOneOfPhases = (item: Measured, { thing }: Meter): boolean =>
+    isOfPhase(item) && (thing.via !== undefined || phased.length > 1);
+  const found = homes
     .map((meter) => ({
       meter,
-      ...bestOf(meter, isShown, (item) => isOfGrid(item, meter), rankOfGrid(meter)),
+      ...bestOf(
+        meter,
+        isShown,
+        (item) => isOfGrid(item, meter) && !isOneOfPhases(item, meter),
+        rankOfGrid(meter),
+      ),
     }))
     .filter(({ power, energy }) => power ?? energy);
   const rank = ({ meter, power, energy }: (typeof found)[number]): number =>
     (meter.thing.isDevice ? 0 : 4) + (power && energy ? 0 : 2) + (meter.hasTariff ? 0 : 1);
-  const [first, ...others] = [...found].sort((a, b) => rank(a) - rank(b));
+  const [first, ...others] = [...found].sort(
+    (a, b) => rank(a) - rank(b) || byId(a.meter.thing, b.meter.thing),
+  );
   // A gap is filled only by what names the grid itself.
   const fill = (name: "power" | "energy"): Measured | undefined =>
     first?.[name] ?? others.flatMap((other) => other[name] ?? []).find(saysGrid);
@@ -240,7 +268,8 @@ const isForecast = ({ thing, measured }: Meter): boolean =>
 
 function consumersOf(meters: Meter[], byHand: ReadonlySet<Thing>, isShown: IsShown): Consumer[] {
   const homes = idsOf(meters.filter(({ isOfHome }) => isOfHome));
-  const suns = idsOf(meters.filter(({ hasSun }) => hasSun));
+  // Behind what makes something are its inverters, also where nobody says that it is the sun.
+  const makers = idsOf(meters.filter(({ hasSun, isUnclear }) => hasSun || isUnclear));
   const measuresItself = (meter: Meter): boolean => {
     const { thing, measured, isSwitching, isOfHome, hasSun, hasBattery, isUnclear } = meter;
     // What a service measures is the home, and a helper only repeats what a device measures.
@@ -249,7 +278,7 @@ function consumersOf(meters: Meter[], byHand: ReadonlySet<Thing>, isShown: IsSho
     if (isSwitching) return true;
     // It can be the meter of the home, unless another one surely is.
     if (measured.some(saysDirection) && homes.size === 0) return false;
-    return !isPartOf(meter, suns) && !(isPartOf(meter, homes) && measured.some(isOfPhase));
+    return !isPartOf(meter, makers) && !(thing.via !== undefined && isPhase(measured));
   };
   return meters
     .filter(measuresItself)
@@ -272,9 +301,11 @@ function pricesOf(
   isShown: IsShown,
 ): Pick<EnergyItems, "price" | "nextPrice" | "carbon"> {
   const of = (meaning: string, from: Meter[]): Fact[] =>
-    from.flatMap(({ thing }) =>
-      thing.facts.filter((fact) => meanings.get(fact.id) === meaning && isShown(fact, thing)),
-    );
+    from
+      .flatMap(({ thing }) =>
+        thing.facts.filter((fact) => meanings.get(fact.id) === meaning && isShown(fact, thing)),
+      )
+      .sort(byId);
   const prices = of(
     "price",
     meters.filter(({ isSwitching }) => !isSwitching),

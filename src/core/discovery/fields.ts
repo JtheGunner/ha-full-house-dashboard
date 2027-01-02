@@ -5,6 +5,7 @@
 import type { FieldChoice, SourceChoice, TopicsConfig } from "../config";
 import { LEADING_DOMAINS } from "../home-model";
 import { understand, type AbilityName, type Doubt, type Found } from "./abilities";
+import { knowsGrid, measuredIn } from "./energy-words";
 import { formsTechnology } from "./field-topics";
 import { CARRIERS, KNOWN_FIELDS } from "./integrations";
 import { wholeThings, type Fact, type Inventory, type Thing } from "./inventory";
@@ -814,7 +815,8 @@ function hasSteps(readings: Reading[]): boolean {
 /**
  * One socket with a meter says nothing about the home, so all sources count together. A helper
  * without a device only repeats what a device measures. A socket can call what it gives "import",
- * so it is no meter of the house. A service is no socket: what it measures is that of the house.
+ * so it is no meter of the house; nor is a charger that says what it took from the grid. A service is
+ * no socket: what it measures is that of the house.
  */
 function measuresEnergy(readings: Reading[], switching: ReadonlySet<Thing>): boolean {
   const own = ofField("energy", readings);
@@ -828,8 +830,8 @@ const tellsOfHome = ({ meaning, thing, fact }: Reading, switching: ReadonlySet<T
   isOfSolar(fact) ||
   // No device has it of its own, and this is the only field that lists it.
   meaning === "carbon" ||
-  // A storage system that switches something has the grid as well; a socket never names it.
-  (meaning === "grid" && fact.key.split("_").includes("grid")) ||
+  // A storage system that switches something has the grid as well.
+  (meaning === "grid" && switching.has(thing) && knowsGrid(measuredIn(thing), true)) ||
   (!switching.has(thing) && (["grid", "price"].includes(meaning) || thing.isService));
 
 const ofField = (name: FieldName, readings: Reading[]): Reading[] =>
