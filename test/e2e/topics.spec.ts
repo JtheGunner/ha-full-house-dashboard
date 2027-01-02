@@ -307,7 +307,9 @@ test("a page of the user is dragged between two automatic ones, and the bar foll
   await expect(inBar).toHaveText(usual);
 
   const dialog = await openPages(page, press);
-  await expect(namesOf(dialog)).toHaveText(usual);
+  // Not in the bar: nobody has said yet whose the watch is.
+  const below = en.field_activity;
+  await expect(namesOf(dialog)).toHaveText([...usual, below]);
   const handle = (name: string): Locator =>
     dialog.getByRole("button", { name: `${en.move}: ${name}`, exact: true });
   const body = page.locator("fh-settings-dialog .body");
@@ -325,7 +327,7 @@ test("a page of the user is dragged between two automatic ones, and the bar foll
     await page.mouse.up();
   }
   const sorted = [...usual.slice(0, 3), "Garden", ...usual.slice(3, -1)];
-  await expect(namesOf(dialog)).toHaveText(sorted);
+  await expect(namesOf(dialog)).toHaveText([...sorted, below]);
   expect(await scrolled()).toBe(before);
   await save(dialog, press);
   await expect(inBar).toHaveText(sorted);

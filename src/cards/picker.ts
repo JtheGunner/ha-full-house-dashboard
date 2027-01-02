@@ -1,11 +1,12 @@
 import type { FullHouseConfig } from "../core/config";
+import { isHiddenValue } from "../core/discovery/personal";
 import { browsersOf, POPUP_DOMAINS, type Room } from "../core/home-model";
 import { t } from "../core/i18n";
 import { withMainRoom } from "../core/main-room";
 import { shownDashboard } from "../core/shown-dashboard";
 import { domainOf } from "../core/state";
 import type { HomeAssistant } from "../core/types";
-import { EMPTY_CONFIG, homeOf } from "./base-card";
+import { discoveryFor, EMPTY_CONFIG, homeOf } from "./base-card";
 
 /** The navigation card is missing: it only works with the pages that the dashboard builds. */
 const PICKABLE = [
@@ -66,13 +67,21 @@ export function shownRooms(hass: HomeAssistant): Room[] {
 
 /**
  * A device for the previews of a home whose devices are in no room yet: a light if there is one.
- * As in the rooms, what is hidden, a setting of a device or a browser does not count.
+ * As in the rooms, what is hidden, a setting of a device or a browser does not count,
+ * nor does what a device says about somebody else.
  */
 export function anyDevice(hass: HomeAssistant): string | undefined {
-  const browsers = browsersOf(hass, configOf(hass).topics);
+  const config = configOf(hass);
+  const browsers = browsersOf(hass, config.topics);
+  const discovery = discoveryFor(hass, config);
   const ids = Object.keys(hass.states).filter((id) => {
     const entry = hass.entities[id];
-    return !entry?.hidden && !entry?.entity_category && !browsers.has(id);
+    return (
+      !entry?.hidden &&
+      !entry?.entity_category &&
+      !browsers.has(id) &&
+      !isHiddenValue(hass, discovery, id)
+    );
   });
   return (
     ids.find((id) => domainOf(id) === "light") ??

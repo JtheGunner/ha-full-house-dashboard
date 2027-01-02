@@ -6,7 +6,7 @@ import { languageOf, t, type LocaleKey } from "./i18n";
 import { fieldsOf, isFieldTopic } from "./topics/field-pages";
 import type { HomeAssistant } from "./types";
 
-export type PageTopic = "today" | Tile["topic"] | FieldTopic;
+export type PageTopic = "today" | Tile["topic"] | FieldTopic | "activity";
 
 /** What each topic is usually called. */
 export const TOPIC_KEYS: Record<NamedTopic, LocaleKey> = {
@@ -15,6 +15,7 @@ export const TOPIC_KEYS: Record<NamedTopic, LocaleKey> = {
   security: "topic_security",
   development: "field_development",
   technology: "field_technology",
+  activity: "field_activity",
 };
 
 /** The two shared pages have a name that is not that of their topics. */
@@ -26,6 +27,7 @@ const PAGE_KEYS: Record<PageTopic, LocaleKey> = {
   projects: TOPIC_KEYS.development,
   technology: TOPIC_KEYS.technology,
   projects_technology: "topic_projects_technology",
+  activity: TOPIC_KEYS.activity,
 };
 
 export function topicsOfPage(topic: PageTopic): NamedTopic[] {

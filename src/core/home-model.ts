@@ -6,6 +6,8 @@ import {
   type TopicsConfig,
 } from "./config";
 import { BROWSERS } from "./discovery/integrations";
+import { factOf } from "./discovery/inventory";
+import { isDeviceOfPerson } from "./discovery/value-kinds";
 import { languageOf } from "./i18n";
 import { activePairs, areaIdOf, partsOfLight, shownId, type LightPairs } from "./light-pairs";
 import { roomGroups, type DeviceGroup } from "./room-groups";
@@ -197,6 +199,8 @@ class HomeBuilder {
   private readonly hiddenIds: Set<string>;
   private readonly screens: ReadonlySet<string>;
   private readonly byDevice = new Map<string, HassEntityRegistryEntry[]>();
+  /** What is known of a device by now, because every sensor of it asks the same. */
+  private readonly answers = new Map<string, boolean>();
 
   constructor(
     private readonly hass: HomeAssistant,
@@ -339,11 +343,15 @@ class HomeBuilder {
     climates: string[],
   ): Pick<Room, "temperature" | "humidity"> {
     const roomSensors = sensors.filter(
-      (id) => !this.siblings(id).some((other) => this.isPlantReading(other)),
+      (id) =>
+        ["temperature", "humidity"].includes(this.classOf(id)) &&
+        !this.hasOnDevice(id, "plant", (other) => this.isPlantReading(other)) &&
+        // That of a body is no temperature of the room, and nobody else's business.
+        !this.isOfBody(id),
     );
     const temperatures = roomSensors.filter((id) => this.classOf(id) === "temperature");
     const withHumidity = temperatures.find((id) =>
-      this.siblings(id).some((other) => this.classOf(other) === "humidity"),
+      this.hasOnDevice(id, "humidity", (other) => this.classOf(other) === "humidity"),
     );
     return {
       temperature:
@@ -385,6 +393,21 @@ class HomeBuilder {
       .filter((other) => other !== id);
   }
 
+  /** Whether the device of a sensor has something, which is the same for each of its sensors. */
+  private hasOnDevice(id: string, what: string, is: (other: string) => boolean): boolean {
+    const device = this.hass.entities[id]?.device_id;
+    if (!device) return false;
+    return this.remembered(`${what} ${device}`, () =>
+      (this.byDevice.get(device) ?? []).some((entry) => is(entry.entity_id)),
+    );
+  }
+
+  private remembered(question: string, answer: () => boolean): boolean {
+    const known = this.answers.get(question) ?? answer();
+    this.answers.set(question, known);
+    return known;
+  }
+
   /** The settings and reports of a device, such as the child lock of a plug, do not lead it. */
   private belongsToOther(id: string, except: string[]): boolean {
     return this.siblings(id).some(
@@ -397,6 +420,28 @@ class HomeBuilder {
 
   private belongsToLeadingDevice(id: string): boolean {
     return this.belongsToOther(id, []);
+  }
+
+  /** Of a body, or on a device of a person. A radar that feels a pulse still measures the room. */
+  private isOfBody(id: string): boolean {
+    const words = this.hass.entities[id]?.translation_key?.split("_") ?? [];
+    return ["body", "skin", "wrist"].some((word) => words.includes(word)) || this.isOfPerson(id);
+  }
+
+  /** By the same rule as the discovery, or because the user says so. */
+  private isOfPerson(id: string): boolean {
+    const device = this.hass.entities[id]?.device_id ?? id;
+    return this.remembered(`person ${device}`, () => this.isDeviceOfPerson(device));
+  }
+
+  private isDeviceOfPerson(device: string): boolean {
+    const { owners, sources } = this.config.topics ?? {};
+    if (owners?.[device] || ["activity", "health"].includes(sources?.[device] ?? "")) return true;
+    return isDeviceOfPerson(
+      (this.byDevice.get(device) ?? [])
+        .filter((entry) => this.hass.states[entry.entity_id])
+        .map((entry, index) => factOf(this.hass, entry.entity_id, entry, undefined, index)),
+    );
   }
 
   private isPlantReading(id: string): boolean {

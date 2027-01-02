@@ -394,10 +394,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   /** Whether the bar floats above the end of this page. */
   private hasBar(hass: HomeAssistant, saved: ShownDashboard | undefined): boolean {
     const { dashboard } = this;
+    const discovery = this.discovery(hass);
     const pages = saved?.bars
       ? (saved.bars.get(TOPIC_PATHS.found) ?? [])
-      : pagesOf(hass, dashboard, this.discovery(hass).layout);
-    return pagesInBar(hass, dashboard, pages, (path) => this.hasPage(path)).length > 0;
+      : pagesOf(hass, dashboard, discovery.layout);
+    const hasPage = (path: string): boolean => this.hasPage(path);
+    return pagesInBar(hass, dashboard, pages, hasPage, discovery).length > 0;
   }
 
   /** The names of integrations can arrive after the first choice; everything else stays. */

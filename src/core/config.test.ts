@@ -238,6 +238,15 @@ describe("the topics", () => {
     expect(check({ topics: { show_to_everyone: "yes" } })).toThrow("topics.show_to_everyone");
   });
 
+  it("names whose a device is, and what the page Activity is called", () => {
+    const owners = { "0123456789abcdef": "person.ada" };
+    const topics = { owners, hide_weight: true, hide: ["activity"], names: { activity: "Me" } };
+    expect(check({ topics })).not.toThrow();
+    for (const wrong of [[], "person.ada", { watch: "ada" }, { watch: "user.ada" }, { watch: 1 }])
+      expect(check({ topics: { owners: wrong } }), JSON.stringify(wrong)).toThrow("topics.owners");
+    expect(check({ topics: { hide_weight: "yes" } })).toThrow("topics.hide_weight");
+  });
+
   it("names Start in the bar", () => {
     expect(check({ bar: { home: "Base" } })).not.toThrow();
     for (const home of [3, " "])

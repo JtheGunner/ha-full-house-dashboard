@@ -1,4 +1,5 @@
 import { viewPath, type FullHouseConfig, type NamedTopic } from "./config";
+import type { Discovery } from "./discovery/discovery";
 import type { FieldTopic } from "./discovery/field-topics";
 import type { Layout, Tile } from "./discovery/layout";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
@@ -11,6 +12,7 @@ import {
   usualNameOfPage,
   type PageTopic,
 } from "./page-names";
+import { ACTIVITY_ICON, hasOwnActivity } from "./topics/activity";
 import {
   FIELD_TOPIC_ICONS,
   FIELD_TOPICS,
@@ -44,7 +46,7 @@ export const fieldTopicAt = (path: string): FieldTopic | undefined =>
   FIELD_TOPICS.find((topic) => TOPIC_PATHS[topic] === path);
 
 /** Every automatic page besides Start, in the order without a setting. */
-export const PAGE_TOPICS: PageTopic[] = ["today", ...TOPICS, ...FIELD_TOPICS];
+export const PAGE_TOPICS: PageTopic[] = ["today", ...TOPICS, ...FIELD_TOPICS, "activity"];
 
 /** What an automatic page is about, Today included; nothing for Start and other pages. */
 export const pageTopicAt = (path: string): PageTopic | undefined =>
@@ -52,6 +54,7 @@ export const pageTopicAt = (path: string): PageTopic | undefined =>
 
 const iconOf = (topic: PageTopic): string => {
   if (topic === "today") return TODAY_ICON;
+  if (topic === "activity") return ACTIVITY_ICON;
   return isFieldTopic(topic) ? FIELD_TOPIC_ICONS[topic] : TOPIC_LOOKS[topic].icon;
 };
 
@@ -70,12 +73,19 @@ export const pageOfTopic = (hass: HomeAssistant, topic: PageTopic): Page => ({
 export function pagesOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { today, tiles, fieldTiles }: Pick<Layout, "today" | "tiles" | "fieldTiles">,
+  {
+    today,
+    tiles,
+    fieldTiles,
+    hasActivity,
+  }: Pick<Layout, "today" | "tiles" | "fieldTiles" | "hasActivity">,
 ): Page[] {
   const topics: PageTopic[] = [
     ...(today ? (["today"] as const) : []),
     ...TOPICS.filter((topic) => tiles.some((tile) => tile.topic === topic)),
     ...fieldTiles.map(({ topic }) => topic),
+    // The last of the topics.
+    ...(hasActivity ? (["activity"] as const) : []),
   ];
   const own = (config.views ?? []).map((view, index) => ({ view, path: viewPath(view, index) }));
   return [
@@ -120,12 +130,16 @@ export function sortedPages({ bar }: FullHouseConfig, pages: Page[]): Page[] {
 const isVisible = ({ visible }: Page, hass: HomeAssistant): boolean =>
   Array.isArray(visible) ? visible.some(({ user }) => user === hass.user?.id) : visible !== false;
 
-/** What the bar shows to the user, out of `pages`; nothing when that is a single page. */
+/**
+ * What the bar shows to the user, out of `pages`; nothing when that is a single page. `discovery`
+ * tells whom the page Activity is about.
+ */
 export function pagesInBar(
   hass: HomeAssistant,
   config: FullHouseConfig,
   pages: Page[],
   hasPage: (path: string) => boolean,
+  discovery: Pick<Discovery, "personal">,
 ): Page[] {
   const isLeftOut = (path: string): boolean =>
     path !== HOME_PATH && config.bar?.hide?.includes(path) === true;
@@ -133,7 +147,8 @@ export function pagesInBar(
     (page) =>
       isVisible(page, hass) &&
       !isLeftOut(page.path) &&
-      (fieldTopicAt(page.path) === undefined || maySeeFieldTopics(hass, config)),
+      (fieldTopicAt(page.path) === undefined || maySeeFieldTopics(hass, config)) &&
+      (page.path !== TOPIC_PATHS.activity || hasOwnActivity(hass, discovery)),
   );
   return shown.length < 2
     ? []
@@ -142,13 +157,13 @@ export function pagesInBar(
 
 /**
  * Lays the names of the settings over the titles of automatic pages. The card of the bar can have
- * titles changed by hand, which stay without such a name; the pages of fields always follow the
- * settings.
+ * titles changed by hand, which stay without such a name; the pages of fields and Activity always
+ * follow the settings.
  */
 export function named(hass: HomeAssistant, config: FullHouseConfig, page: Page): Page {
   if (page.path === HOME_PATH) return { ...page, title: ownNameOfStart(config) ?? page.title };
-  const field = fieldTopicAt(page.path);
-  if (field) return { ...page, title: nameOfPage(hass, config, field) };
   const topic = pageTopicAt(page.path);
+  if (isFieldTopic(topic) || topic === "activity")
+    return { ...page, title: nameOfPage(hass, config, topic) };
   return { ...page, title: (topic && ownNameOfPage(hass, config, topic)) ?? page.title };
 }

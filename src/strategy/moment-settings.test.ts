@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ADA, BEN, homeWith as activityHome, scale } from "../../test/activity";
 import { FakeConnection } from "../../test/connection";
 import type { FixtureEntity } from "../../test/fixture";
 import { calendar, light, single } from "../../test/homes/parts";
@@ -238,6 +239,27 @@ describe("a new rule", () => {
     const element = await settings(undefined, { hass });
     await press(element, ".add-date");
     expect(stored()[0]!.when).toMatchObject({ from: "01-01" });
+  });
+
+  it("never start with a calendar that is for somebody else only", async () => {
+    const workouts: FixtureEntity = { id: "calendar.a_workouts", device: "scale", platform: "x" };
+    const at = (user: string, ...more: FixtureEntity[]): HomeAssistant =>
+      activityHome([...scale(), workouts, ...more, ADA, BEN], { user, isAdmin: true });
+    const topics = { owners: { scale: "person.ada" } };
+    const firstOf = async (user: string): Promise<unknown> => {
+      const element = await settings(undefined, {
+        hass: at(user, calendar("family")),
+        config: { type, topics },
+      });
+      await press(element, ".add-calendar");
+      const { when } = stored()[0]!;
+      element.remove();
+      return when.type === "calendar" && when.calendar;
+    };
+    expect(await firstOf("ada")).toBe(workouts.id);
+    expect(await firstOf("ben")).toBe("calendar.family");
+    const alone = await settings(undefined, { hass: at("ben"), config: { type, topics } });
+    expect(findAll(alone, ".add-calendar")).toHaveLength(0);
   });
 
   it("can have no calendar in a home without one", async () => {

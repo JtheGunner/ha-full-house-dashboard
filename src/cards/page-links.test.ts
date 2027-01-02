@@ -15,12 +15,12 @@ const entities = [
   { id: "plant.b", state: "ok" },
   single("calendar", "family", undefined, { platform: "local_calendar", state: "off" }),
   // Something for a suggestion, which only an administrator is told about.
-  ...["body_fat", "sleep"].map((key) => ({
-    id: `sensor.scale_${key}`,
-    device: "scale",
-    key,
-    platform: "mystery_scale",
-  })),
+  {
+    id: "sensor.tank_level",
+    device: "tank",
+    platform: "mystery_tank",
+    attributes: { device_class: "volume_storage" },
+  },
 ];
 
 afterEach(() => {

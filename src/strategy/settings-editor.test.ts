@@ -1,3 +1,4 @@
+import { ADA, BEN, scale, seenBy, watch } from "../../test/activity";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   fixtureHass,
@@ -11,6 +12,7 @@ import { repository, speedTest } from "../../test/homes/topic-pages";
 import { find, findAll, mount, textOf } from "../../test/mount";
 import type { StyleBackground } from "../core/background";
 import type { FullHouseConfig, MomentRule } from "../core/config";
+import { t } from "../core/i18n";
 import { forgetDashboards, noteDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import type { BackgroundSettings } from "./background-settings";
@@ -1398,5 +1400,157 @@ describe("category navigation", () => {
         .join("\n"),
     );
     expect(css).toContain("max-height: calc(100dvh - 160px)");
+  });
+});
+
+describe("the page Activity", () => {
+  const FORM = "[data-group=pages] ha-form";
+  const TOPICS = { owners: { watch: "person.ada" } };
+  const doors = ["front", "back"].map((name) => detector("door", name));
+  const home = [...watch(), ...doors, ADA, BEN];
+  const buttons = (element: SettingsEditor, list: string): (string | null)[] =>
+    findAll(element, `ul[data-list=${list}] button`).map((button) =>
+      button.getAttribute("aria-label"),
+    );
+  /** The settings as an administrator sees them. */
+  const seenAs = async (
+    name: string,
+    config: Partial<FullHouseConfig>,
+    entities = home,
+  ): Promise<SettingsEditor> => {
+    const element = await editor(config, entities);
+    element.hass = seenBy(element.hass!, name, true);
+    await settled(element);
+    return element;
+  };
+  afterEach(forgetDashboards);
+
+  it("has a row like every other page, and no group of its own", async () => {
+    const element = await seenAs("ada", { topics: TOPICS });
+    expect(rows(element, "pages")).toEqual(["Security", "Activity"]);
+    expect(buttons(element, "pages").slice(3)).toEqual([
+      "Move: Activity",
+      "Hide: Activity",
+      "Edit: Activity",
+    ]);
+    const groups = findAll(element, "details").map(({ dataset }) => dataset.group);
+    expect(groups).not.toContain("field_activity");
+  });
+
+  it("is renamed and loses the weight in its row, which stays open", async () => {
+    const element = await seenAs("ada", { topics: TOPICS });
+    await press(element, labelled("Edit: Activity"));
+    const form = find<Form>(element, FORM);
+    expect(form.data).toEqual({ activity: "", hide_weight: false });
+    expect(textOf(find(element, "[data-list=pages] .note"))).toContain("Home Assistant");
+    await fill(element, "[data-list=pages]", { activity: "Fitness" });
+    expect(rows(element, "pages")[1]).toMatch(/^Fitness/);
+    await fill(element, "[data-list=pages]", { hide_weight: true });
+    await fill(element, "[data-list=pages]", { activity: " " });
+    await fill(element, "[data-list=pages]", { hide_weight: false });
+    expect(saved).toEqual([
+      { type, topics: { ...TOPICS, names: { activity: "Fitness" } } },
+      { type, topics: { ...TOPICS, names: { activity: "Fitness" }, hide_weight: true } },
+      { type, topics: { ...TOPICS, hide_weight: true } },
+      { type, topics: TOPICS },
+    ]);
+    expect(find(element, FORM)).toBe(form);
+  });
+
+  it("is sorted and hidden in the bar, and stays in the list", async () => {
+    const element = await seenAs("ada", { topics: TOPICS });
+    await down(element, "Move: Security", "pages");
+    expect(rows(element, "pages")).toEqual(["Activity", "Security"]);
+    await press(element, labelled("Hide: Activity"));
+    expect(rows(element, "pages")).toEqual(["Activity", "Security"]);
+    expect(findAll(element, "li.hidden").map(textOf)).toEqual(["Activity"]);
+    expect(saved.at(-1)).toEqual({
+      type,
+      topics: TOPICS,
+      bar: { order: ["topic-activity"], hide: ["topic-activity"] },
+    });
+  });
+
+  it("says the same to an administrator about whom it is not: no value, device or person", async () => {
+    const shownTo = async (name: string): Promise<string> => {
+      const element = await seenAs(name, { topics: TOPICS });
+      await press(element, labelled("Edit: Activity"));
+      const { data, schema } = find<Form>(element, FORM);
+      return JSON.stringify([textOf(find(element, "[data-group=pages]")), data, schema]);
+    };
+    const toOther = await shownTo("ben");
+    expect(toOther).toBe(await shownTo("ada"));
+    // The note speaks of any watch, phone or scale.
+    const ownWords = toOther.replace(t({}, "activity_note"), "");
+    expect(ownWords).not.toBe(toOther);
+    expect(ownWords).not.toMatch(/watch|\bada\b|\d/i);
+  });
+
+  it("is below the list while nobody has the page: a device that is asked about, or a setting", async () => {
+    for (const element of [
+      await editor({}, [...scale(), ...doors]),
+      await editor({ topics: { hide_weight: true } }, doors),
+      await editor({ topics: { names: { activity: "Activity" } } }, doors),
+      await editor({ topics: { ...TOPICS, hide: ["activity"] } }, home),
+    ]) {
+      expect(rows(element, "pages")).toEqual(["Security"]);
+      expect(rows(element, "outside")).toEqual(["Activity"]);
+      expect(buttons(element, "outside")).toEqual(["Edit: Activity"]);
+    }
+  });
+
+  it("has no row in a home without such devices", async () => {
+    const element = await editor({}, doors);
+    expect(textOf(find(element, "[data-group=pages]"))).not.toContain("Activity");
+  });
+
+  describe("after Take control", () => {
+    const page = (path: string): object => ({ title: `Old ${path}`, path });
+    const takenOver = async (
+      paths: string[],
+      inBar: string[],
+      config: Partial<FullHouseConfig> = { topics: TOPICS },
+      entities = home,
+    ): Promise<SettingsEditor> => {
+      const cards = [{ type: "custom:fh-navigation-card", pages: inBar.map(page) }];
+      noteDashboard(null, {
+        full_house: { type, ...config },
+        views: paths.map((path) => ({ path, cards })),
+      });
+      const element = await seenAs("ben", config, entities);
+      element.isTakenOver = true;
+      await settled(element);
+      return element;
+    };
+    const PATHS = ["home", "topic-security", "topic-activity"];
+
+    it("keeps its row, to rename, sort and hide", async () => {
+      const element = await takenOver(PATHS, PATHS);
+      expect(rows(element, "pages")).toEqual(["Old topic-security", "Activity"]);
+      await press(element, labelled("Edit: Activity"));
+      await fill(element, "[data-list=pages]", { activity: "Fitness" });
+      await press(element, labelled("Hide: Fitness"));
+      await down(element, "Move: Old topic-security", "pages");
+      expect(rows(element, "pages")[0]).toMatch(/^Fitness/);
+      expect(saved.at(-1)).toEqual({
+        type,
+        topics: { ...TOPICS, names: { activity: "Fitness" } },
+        bar: { hide: ["topic-activity"], order: ["topic-activity"] },
+      });
+    });
+
+    it("has it once below the list where the bar lacks the page, or the dashboard has none", async () => {
+      for (const paths of [PATHS, PATHS.slice(0, 2)]) {
+        const element = await takenOver(paths, PATHS.slice(0, 2));
+        expect(rows(element, "pages")).toEqual(["Old topic-security"]);
+        expect(rows(element, "outside")).toEqual(["Activity"]);
+      }
+    });
+
+    it("has none where no device tells about anybody and no page was saved", async () => {
+      const element = await takenOver(PATHS.slice(0, 2), PATHS.slice(0, 2), {}, doors);
+      expect(rows(element, "outside")).toEqual([]);
+      expect(rows(element, "pages")).toEqual(["Old topic-security"]);
+    });
   });
 });

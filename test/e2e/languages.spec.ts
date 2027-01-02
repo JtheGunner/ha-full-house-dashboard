@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { dictionaries } from "../../src/core/i18n";
 import type { HomeAssistantClient } from "./support/client";
-import { savePlainDashboard } from "./support/dashboards";
+import { ownerOfWatch, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 import { misfits, ownTexts } from "./support/text-fit";
@@ -29,6 +29,7 @@ const PAGES = [
   ["topic-security", "fh-security-card"],
   ["topic-projects", "fh-field-page-card"],
   ["topic-technology", "fh-field-page-card"],
+  ["topic-activity", "fh-activity-page-card"],
   ["topic-found", "fh-found-card"],
 ] as const;
 
@@ -74,6 +75,8 @@ for (const language of LANGUAGES)
   }) => {
     const words = dictionaries[language]!;
     await choose(page, homeAssistant, language);
+    const topics = await ownerOfWatch(homeAssistant, "person.demo");
+    await saveDashboard(homeAssistant, dashboard.slice(1), { topics });
     for (const [path, card] of PAGES) {
       await page.goto(`${dashboard}/${path}`);
       await expect(page.locator(card).first()).toBeVisible();
