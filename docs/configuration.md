@@ -712,7 +712,7 @@ To clean single rooms, assign the rooms of the vacuum to your areas once, in the
 
 ## Air purifiers
 
-The popup knows the air purifiers of the integration Xiaomi Home (`xiaomi_miio`), including Airfresh. "Upkeep" shows how long the filters last, with a button to reset them where the device offers one. "More from this device" shows only PM2.5, PM10, temperature, humidity and CO2, as far as the device measures them. Speed and preset are among the controls, as with every fan.
+The popup knows the air purifiers of the integration Xiaomi Miio (`xiaomi_miio`), including Airfresh, as well as others that use the same keys (such as IKEA `tradfri`). "Upkeep" shows how long the filters last, with a button to reset them where the device offers one. "More from this device" shows only PM2.5, PM10, temperature, humidity and CO2, as far as the device measures them. Speed and preset are among the controls, as with every fan.
 
 If no filter or no reading is recognised, "More from this device" lists what the device offers, as for any other fan.
 
