@@ -9,7 +9,10 @@ import type { Fact } from "./inventory";
 type Told = Pick<Fact, "id" | "domain" | "deviceClass" | "unit" | "key" | "category"> &
   Partial<Pick<Fact, "platform">>;
 
-/** The app of Home Assistant on a phone or computer; its entities say nothing else that tells it. What they know is kept to their owner, whatever they are called. */
+/**
+ * The app of Home Assistant on a phone or computer; its entities say nothing else that tells it.
+ * What they know is kept to their owner, whatever they are called.
+ */
 export const COMPANION_APP = "mobile_app";
 
 const word = (words: string): RegExp => new RegExp(`(^|_)(${words})(_|$)`);

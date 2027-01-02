@@ -22336,7 +22336,7 @@ function rh(e, t) {
 			let t = e.filter((t) => nh(t, e) && ng(t)), n = Mh(e) || Dh(e) || e.some(({ domain: e }) => e === "device_tracker"), r = t.length > 0 && !n ? new Set(t.flatMap(ig)) : void 0;
 			return ag.set(e, r), r;
 		}(t);
-		return n ? e.domain === "event" || e.deviceClass === "enum" || og.test(e.key) || ig(e).some((e) => n.has(e)) : !1;
+		return n ? bh(e) ? !0 : e.domain === "event" || e.deviceClass === "enum" || og.test(e.key) || ig(e).some((e) => n.has(e)) : !1;
 	}(e, t);
 }
 var ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, _h, vh, yh, bh, xh, Sh, Ch, wh, Th, Eh, Dh, Oh, kh, Ah, jh, Mh, Nh, Ph, Fh, Ih, Lh, Rh, zh, eg, tg, ng, rg, ig, ag, og, sg = e((() => {
@@ -22462,6 +22462,7 @@ var ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, _h, vh, yh, bh, xh, Sh, 
 			"diastolic"
 		].some((t) => e.has(t)) || t === "blood_glucose_concentration",
 		(e, { deviceClass: t, unit: n, key: r, id: i }) => Ah(t, n, r || i.slice(i.indexOf(".") + 1)),
+		(e) => ["hrv", "spo2"].some((t) => e.has(t)),
 		(e) => e.has("body") && (e.has("temperature") || e.has("fat")),
 		(e) => e.has("skin") && e.has("temperature"),
 		(e, { unit: t }) => e.has("steps") || t === "steps"
@@ -22470,11 +22471,11 @@ var ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, _h, vh, yh, bh, xh, Sh, 
 		"enum",
 		"duration",
 		"timestamp"
-	], Lh = /^(heart_(rate|beat|rhythm)|heartrate|hrv|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/, Rh = new RegExp(Lh.source.replace("^(", "(^|_)(")), zh = [...jl, "event"], eg = /heart|hrv|respir|breath|blood|systolic|diastolic|body|skin|steps|sleep|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea/, tg = ({ key: e, id: t, unit: n, deviceClass: r, options: i }) => eg.test(e || t) || [
+	], Lh = /^(heart_(rate|beat|rhythm)|heartrate|hrv|spo2|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/, Rh = new RegExp(Lh.source.replace("^(", "(^|_)(")), zh = [...jl, "event"], eg = /heart|hrv|spo2|respir|breath|blood|systolic|diastolic|body|skin|steps|sleep|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea/, tg = ({ key: e, id: t, unit: n, deviceClass: r, options: i }) => eg.test(e || t) || [
 		"bpm",
 		"steps",
 		"mmHg"
-	].includes(n) || r === "blood_glucose_concentration" || i.length > 0, ng = (e) => e.unit !== "steps" && !e.key.split("_").includes("steps") && (e.unit !== "bpm" || e.key.split("_").includes("heart")), rg = [
+	].includes(n) || r === "blood_glucose_concentration" || i.length > 0, ng = ({ id: e, key: t, unit: n }) => n !== "steps" && !t.split("_").includes("steps") && (n !== "bpm" || /(^|[_.])heart(_|$)/.test(t || e)), rg = [
 		"average",
 		"current",
 		"last",
@@ -23342,10 +23343,10 @@ var O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv, iv, av, ov =
 			return [...o].flatMap(([e, t]) => {
 				let n = this.hass.devices[e]?.entry_type === "service";
 				if (n && (i.has(e) || a.has(e))) return [];
-				let r = this.applianceWith(t[0].entity_id)?.values;
-				if (!r && _1(this.hass, this.byDevice.get(e) ?? t)) return [];
-				let o = n ? u0(this.hass, t, this.config.topics) : r ?? this.valuesBeside(t, i.get(e), a.has(e)), [s] = o;
-				return s === void 0 || !n && !r && (
+				let r = (this.applianceWith(t[0].entity_id)?.values)?.filter((e) => !this.isOfBodyAlone(e)), o = r && r.length > 0 ? r : void 0;
+				if (!o && _1(this.hass, this.byDevice.get(e) ?? t)) return [];
+				let s = n ? u0(this.hass, t, this.config.topics) : o ?? this.valuesBeside(t, i.get(e), a.has(e)), [c] = s;
+				return c === void 0 || !n && !o && (
 				// src/core/service-readings.ts
 				function(e, t) {
 					let n = p0(e, t);
@@ -23353,7 +23354,7 @@ var O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv, iv, av, ov =
 						facts: n,
 						isService: !1
 					}) !== void 0;
-				})(this.hass, t) ? [] : (this.readingsByLead[s] = o, [s]);
+				})(this.hass, t) ? [] : (this.readingsByLead[c] = s, [c]);
 			});
 		}
 		valuesBeside(e, t, n) {
@@ -23505,7 +23506,7 @@ var O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv, iv, av, ov =
 			return this.bodyValuesOf.set(t, n), n.has(e);
 		}
 		bodyValues(e) {
-			let t = e.map((e, t) => Ed(this.hass, e.entity_id, e, void 0, t));
+			let t = e.filter(({ entity_id: e }) => this.hass.states[e]).map((e, t) => Ed(this.hass, e.entity_id, e, void 0, t));
 			return new Set(t.filter((e) => rh(e, t)).map(({ id: e }) => e));
 		}
 		isOfPerson(e) {

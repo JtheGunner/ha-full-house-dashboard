@@ -5,8 +5,8 @@ import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "./popup";
 
 /**
- * What a popup shows: one entity, all hints, the people, an event of a calendar, all of the moment area, a list
- * of entities under a title, or what a device tells.
+ * What a popup shows: one entity, all hints, the people, an event of a calendar, all of the moment
+ * area, a list of entities under a title, or what a device tells.
  */
 export type PopupTarget =
   | {

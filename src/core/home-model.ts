@@ -452,7 +452,9 @@ class HomeBuilder {
     return [...things].flatMap(([device, entries]) => {
       const isService = this.hass.devices[device]?.entry_type === "service";
       if (isService && (kinds.has(device) || inHead.has(device))) return [];
-      const appliance = this.applianceWith(entries[0]!.entity_id)?.values;
+      const told = this.applianceWith(entries[0]!.entity_id)?.values;
+      const open = told?.filter((id) => !this.isOfBodyAlone(id));
+      const appliance = open && open.length > 0 ? open : undefined;
       // A vehicle is an appliance; a phone in a room says where its owner is and what they do.
       if (!appliance && isCarried(this.hass, this.byDevice.get(device) ?? entries)) return [];
       const values = isService
@@ -707,9 +709,10 @@ class HomeBuilder {
   }
 
   private bodyValues(entries: HassEntityRegistryEntry[]): ReadonlySet<string> {
-    const facts = entries.map((entry, index) =>
-      factOf(this.hass, entry.entity_id, entry, undefined, index),
-    );
+    const facts = entries
+      // While a device is added or its integration loads, the registry knows more than there is.
+      .filter(({ entity_id: id }) => this.hass.states[id])
+      .map((entry, index) => factOf(this.hass, entry.entity_id, entry, undefined, index));
     return new Set(facts.filter((fact) => isHiddenAlone(fact, facts)).map(({ id }) => id));
   }
 

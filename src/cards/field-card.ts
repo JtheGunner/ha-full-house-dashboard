@@ -18,8 +18,8 @@ export interface FieldCardConfig extends FullHouseCardConfig {
 }
 
 /**
- * The tile of Projects, of Technology or of what is good to know. It hides itself from those who may not see it, because a
- * dashboard that is edited by hand is the same for everybody.
+ * The tile of Projects, of Technology or of what is good to know. It hides itself from those who may
+ * not see it, because a dashboard that is edited by hand is the same for everybody.
  */
 export class FieldCard extends FullHouseCard<FieldCardConfig> {
   static override styles = [cardStyles, topicTileStyles, hiddenStyles];

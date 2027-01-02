@@ -377,14 +377,25 @@ describe("a device that is not one of a person", () => {
     expect(isHiddenAlone(battery, [battery])).toBe(false);
   });
 
-  it("hides only the values that prove to be about a human body", () => {
+  it("hides a value about a body and what its owner did, but not the air", () => {
     const device = [
       measured("band", "heart_rate", "62", { unit: "bpm" }),
       measured("band", "floors", "4", { unit: "floors" }),
       measured("band", "active_minutes", "40", { unit: "min", kind: "duration" }),
       temperature("band"),
     ];
-    expect(hiddenOf(device)).toEqual(["sensor.band_heart_rate"]);
+    expect(hiddenOf(device)).toEqual(device.slice(0, 3).map(({ id }) => id));
+    // Without a pulse nothing proves that somebody wears it.
+    expect(hiddenOf(device.slice(1))).toEqual([]);
+  });
+
+  it("keeps what a radar or a machine measures beside a pulse", () => {
+    const pulse = measured("thing", "heart_rate", "62", { unit: "bpm" });
+    const distance = measured("thing", "distance", "2", { unit: "m", kind: "distance" });
+    const presence = about("binary_sensor.thing_presence", "thing", {
+      attributes: { device_class: "occupancy" },
+    });
+    expect(hiddenOf([pulse, distance, presence])).toEqual([pulse.id]);
   });
 
   it("hides what a sensor for blood sugar says beside the value, but not the air", () => {

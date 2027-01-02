@@ -583,6 +583,39 @@ it("takes no temperature of a body for that of a room", () => {
   );
 });
 
+describe("a device that follows a body", () => {
+  const of = (id: string, unit: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    ...{ id: `sensor.band_${id}`, device: "band", area: "gym", key: id },
+    attributes: { unit_of_measurement: unit, ...more.attributes },
+    ...(more.state && { state: more.state }),
+  });
+  const roomWith = (...entities: FixtureEntity[]) =>
+    buildHome(fixtureHass({ gym: "Gym" }, [{ id: "light.lamp", area: "gym" }, ...entities]), {
+      type: "",
+    }).rooms[0]!;
+  const moved = [
+    of("distance", "km", { attributes: { device_class: "distance" } }),
+    of("active_calories", "kcal", { attributes: { device_class: "energy" } }),
+  ];
+
+  it("has no card with what somebody did beside their pulse", () => {
+    for (const key of ["heart_rate", undefined]) {
+      const pulse = { ...of("heart_rate", "bpm"), key };
+      expect(roomWith(pulse, ...moved).readings).toEqual([]);
+    }
+    expect(roomWith(of("spo2", "%"), of("hrv", "ms")).readings).toEqual([]);
+  });
+
+  it("does not break the room while one of its entities has no state", () => {
+    const hass = fixtureHass({ gym: "Gym" }, [{ id: "light.lamp", area: "gym" }, ...moved]);
+    const states = Object.fromEntries(
+      Object.entries(hass.states).filter(([id]) => id !== moved[1]!.id),
+    );
+    const { rooms } = buildHome({ ...hass, states }, { type: "" });
+    expect(rooms[0]!.readings).toEqual([moved[0]!.id]);
+  });
+});
+
 describe("a sensor that feels people", () => {
   const radar = (id: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
     ...{ id, device: "radar", ...more },

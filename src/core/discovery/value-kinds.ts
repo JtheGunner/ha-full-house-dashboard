@@ -205,6 +205,7 @@ const OF_BODY: ((words: ReadonlySet<string>, fact: Fact) => boolean)[] = [
     deviceClass === "blood_glucose_concentration",
   (_, { deviceClass, unit, key, id }) =>
     isBloodPressure(deviceClass, unit, key || id.slice(id.indexOf(".") + 1)),
+  (words) => ["hrv", "spo2"].some((word) => words.has(word)),
   // The temperature and the fat of a body.
   (words) => words.has("body") && (words.has("temperature") || words.has("fat")),
   (words) => words.has("skin") && words.has("temperature"),
@@ -237,7 +238,7 @@ const SLEEP_CLASSES = ["", "enum", "duration", "timestamp"];
 
 /** With these, an id speaks of a body, also where every id of the device begins with the same. */
 const SURELY_OF_BODY =
-  /^(heart_(rate|beat|rhythm)|heartrate|hrv|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/;
+  /^(heart_(rate|beat|rhythm)|heartrate|hrv|spo2|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/;
 
 /** The same anywhere in an id, where nothing tells the name from the rest, as in `anna_body_fat`. */
 const NAMES_BODY = new RegExp(SURELY_OF_BODY.source.replace("^(", "(^|_)("));
@@ -270,7 +271,7 @@ const TELLING = [...WITH_STATES, "event"];
 
 /** One of the words that the rules below look for. Few values have one, and a home has thousands. */
 const MAY_BE_OF_BODY =
-  /heart|hrv|respir|breath|blood|systolic|diastolic|body|skin|steps|sleep|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea/;
+  /heart|hrv|spo2|respir|breath|blood|systolic|diastolic|body|skin|steps|sleep|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea/;
 const mayBeOfBody = ({ key, id, unit, deviceClass, options }: Fact): boolean =>
   MAY_BE_OF_BODY.test(key || id) ||
   ["bpm", "steps", "mmHg"].includes(unit) ||
@@ -294,10 +295,10 @@ function isOfBody(fact: Fact, beside: readonly Fact[]): boolean {
 }
 
 /** These alone prove nothing about the rest: a valve has steps, and music has beats per minute. */
-const isProof = (fact: Fact): boolean =>
-  fact.unit !== "steps" &&
-  !fact.key.split("_").includes("steps") &&
-  (fact.unit !== "bpm" || fact.key.split("_").includes("heart"));
+const isProof = ({ id, key, unit }: Fact): boolean =>
+  unit !== "steps" &&
+  !key.split("_").includes("steps") &&
+  (unit !== "bpm" || /(^|[_.])heart(_|$)/.test(key || id));
 
 const COMMON_WORDS = ["average", "current", "last", "rate", "state", "status", "value"];
 const subjectsOf = ({ key }: Fact): string[] =>
@@ -330,6 +331,8 @@ function isBesideBody(fact: Fact, beside: readonly Fact[]): boolean {
   if (!TELLING.includes(fact.domain) || fact.category) return false;
   const subjects = subjectsOfBody(beside);
   if (!subjects) return false;
+  // How far and with how much energy somebody moved stands beside their pulse.
+  if (isAboutPerson(fact)) return true;
   const isInWords = fact.domain === "event" || fact.deviceClass === "enum";
   return isInWords || WAKING.test(fact.key) || subjectsOf(fact).some((word) => subjects.has(word));
 }
