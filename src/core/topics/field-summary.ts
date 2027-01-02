@@ -1,5 +1,5 @@
 /** What the tile of Projects or Technology says, and the number in the bar. */
-import type { FieldTile } from "../discovery/field-topics";
+import { tellersOf, type FieldTile } from "../discovery/field-topics";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
@@ -110,13 +110,12 @@ export function watchedOfField(tile: FieldTile): Watched {
       .flatMap((items) => items?.origins ?? [])
       .flatMap((it) => it.probes),
     ...(technology?.faults.flatMap(({ id, running }) => [id, running]) ?? []),
-    ...(technology?.servers.flatMap(({ cpu, memory, status, running }) => [
-      cpu,
-      memory,
-      status,
-      running,
-    ]) ?? []),
-    ...(technology?.storages.flatMap(({ id, used, free, total }) => [id, used, free, total]) ?? []),
+    ...[
+      ...(technology?.servers ?? []),
+      // A storage is not out alone while the one that it is on is.
+      ...(technology?.storages.flatMap(({ hosts }) => hosts) ?? []),
+    ].flatMap(({ cpu, memory, status, running }) => [cpu, memory, status, running]),
+    ...(technology?.storages.flatMap((storage) => [...tellersOf(storage), storage.total]) ?? []),
   ]);
   const page = ids([
     ...needs,

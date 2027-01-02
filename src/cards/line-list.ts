@@ -193,14 +193,14 @@ const keyOf = ({ key, entity }: Entry): string => key ?? entity;
 
 /**
  * Keeps entries and their order while a page is open: new ones come last, and `done` says what is
- * left of one that is no longer in the list.
+ * left of one that is no longer in the list, or nothing where it goes.
  */
 export class SteadyLines<T extends Entry = Line> {
   private shown: T[] = [];
 
-  update(lines: T[], done: (line: T) => T): T[] {
+  update(lines: T[], done: (line: T) => T | undefined): T[] {
     const current = new Map(lines.map((line) => [keyOf(line), line]));
-    const kept = this.shown.map((line) => current.get(keyOf(line)) ?? done(line));
+    const kept = this.shown.flatMap((line) => current.get(keyOf(line)) ?? done(line) ?? []);
     const known = new Set(kept.map(keyOf));
     this.shown = [...kept, ...lines.filter((line) => !known.has(keyOf(line)))];
     return this.shown;

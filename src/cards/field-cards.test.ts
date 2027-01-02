@@ -395,7 +395,7 @@ describe("fh-field-page-card", () => {
       at([...MACHINES, ...storage("archive", "main", "unavailable", "unavailable")]),
     );
     expect(content(element)[1]).toBe("archive: Not reachable");
-    expect(findAll(element, ".warning")).toHaveLength(0);
+    expect(findAll(element, ".warning")).toHaveLength(1);
   });
 
   it("has servers, storage and the connection of the home", async () => {

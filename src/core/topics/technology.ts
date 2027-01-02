@@ -1,10 +1,16 @@
 /** What the page Technology says of servers, storages and the internet. */
-import type { Connection, Server, Storage, Technology } from "../discovery/field-topics";
+import {
+  tellersOf,
+  type Connection,
+  type Server,
+  type Storage,
+  type Technology,
+} from "../discovery/field-topics";
 import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
 import { formatPercent, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
-import { silentIds, silentLines, type FieldLine, type Figure } from "./field-pages";
+import { isStarting, silentIds, silentLines, type FieldLine, type Figure } from "./field-pages";
 import { faultLine } from "./projects";
 
 /** From here on, a storage is nearly full. */
@@ -12,17 +18,21 @@ const NEARLY_FULL = 90;
 const SERVER_OFF = ["offline", "down", "unreachable", "off"];
 const SERVER_ICON = "mdi:server";
 const STORAGE_ICON = "mdi:harddisk";
+/** So far may the use of a storage be apart that two servers tell one after the other. */
+const SHARED_TOLERANCE = 0.01;
 
-/** Faults, then servers that do not answer, silent integrations and storages that are nearly full. */
-export function technologyNeeds(
-  hass: HomeAssistant,
-  { faults, servers, storages, origins }: Technology,
-): FieldLine[] {
+/**
+ * Faults, then servers that do not answer, silent integrations, storages that are silent alone and
+ * those that are nearly full.
+ */
+export function technologyNeeds(hass: HomeAssistant, technology: Technology): FieldLine[] {
+  const { faults, servers, storages, origins } = technology;
+  const silent = isStarting(hass) ? [] : silentServers(hass, servers, origins);
   return [
     ...faults
       .filter((item) => hass.states[item.id]?.state === item.fault && !isStopped(hass, item))
       .map(({ id }) => faultLine(hass, id)),
-    ...silentServers(hass, servers, origins).map((server): FieldLine => {
+    ...silent.map((server): FieldLine => {
       const entity = entityOf(server);
       return {
         entity,
@@ -41,21 +51,36 @@ export function technologyNeeds(
       };
     }),
     ...silentLines(hass, origins),
-    ...withoutCopies(
-      hass,
-      storages.filter((storage) => isNearlyFull(hass, storage)),
-    )
-      .sort((a, b) => levelOf(hass, b)! - levelOf(hass, a)!)
-      .map((storage) => ({
-        ...storageLine(hass, storage),
+    ...silentStorages(hass, technology).map((storage) =>
+      silentStorageLine(hass, technology, storage),
+    ),
+    ...oneOfEach(hass, storages)
+      .filter(({ fullest }) => isNearlyFull(hass, fullest))
+      .sort((a, b) => levelOf(hass, b.fullest)! - levelOf(hass, a.fullest)!)
+      .map(({ lead, fullest }) => ({
+        ...storageLine(hass, { lead, fullest }),
         // What it is calculated from can be missing while the entity still has a state.
-        after: (now: HomeAssistant): "done" | "silent" =>
-          levelOf(now, storage) === undefined ? "silent" : "done",
-        need: t(hass, "storage_full", { percent: formatPercent(hass, levelOf(hass, storage)!) }),
+        after: afterStorage(technology, lead, (now) => levelOf(now, lead) !== undefined),
+        need: t(hass, "storage_full", { percent: formatPercent(hass, levelOf(hass, fullest)!) }),
         isWarning: true,
       })),
   ];
 }
+
+/**
+ * What is so of a storage whose own line is not among those that need the user. Where it still needs
+ * them, the line of another entity or server that tells of it says so.
+ */
+const afterStorage =
+  (
+    technology: Technology,
+    storage: Storage,
+    isKnown: (now: HomeAssistant) => boolean,
+  ): NonNullable<FieldLine["after"]> =>
+  (now) => {
+    if (isNearlyFull(now, storage) || isSilentAlone(now, technology, storage)) return "told";
+    return isKnown(now) ? "done" : "silent";
+  };
 
 const isRunning = (hass: HomeAssistant, id: string): boolean =>
   ["on", "running"].includes(hass.states[id]?.state ?? "");
@@ -88,16 +113,94 @@ function silentServers(
   );
 }
 
+/**
+ * Whether a server or a guest was stopped or tells its load no longer, at least in part. What is on
+ * it is then not silent alone.
+ */
+function isHostOut(hass: HomeAssistant, host: Server): boolean {
+  return (
+    isStopped(hass, host) ||
+    isOff(hass, host) ||
+    [host.cpu, host.memory].some((id) => id && isUnavailable(hass.states[id]))
+  );
+}
+
+/**
+ * Whether a storage has fallen silent while what it is on and the rest of its integration answer.
+ * `restored` is what Home Assistant says of an entity that its integration has not brought back: it
+ * is still to come or gone for good.
+ */
+function isSilentAlone(hass: HomeAssistant, { origins }: Technology, storage: Storage): boolean {
+  const known = tellersOf(storage).flatMap((id) => hass.states[id] ?? []);
+  return (
+    known.length > 0 &&
+    known.every((state) => isUnavailable(state) && state.attributes.restored !== true) &&
+    !isStarting(hass) &&
+    !storage.hosts.some((host) => isHostOut(hass, host)) &&
+    !silentIds(hass, origins).has(storage.id)
+  );
+}
+
+/** One for each name, because nothing else is known of what two servers share while it is silent. */
+function silentStorages(hass: HomeAssistant, technology: Technology): Storage[] {
+  const first = new Map<string, Storage>();
+  return technology.storages.filter((storage) => {
+    if (!isSilentAlone(hass, technology, storage)) return false;
+    const name = sharedName(hass, storage);
+    const known = first.get(name) ?? storage;
+    first.set(name, known);
+    return known.thing === storage.thing;
+  });
+}
+
+function silentStorageLine(
+  hass: HomeAssistant,
+  technology: Technology,
+  storage: Storage,
+): FieldLine {
+  const { id, isOneOfMany, hosts, thing } = storage;
+  const text = t(hass, "device_not_reachable");
+  // The name of a server would say that the whole of it is out.
+  const isInside = hosts.some((host) => host.thing === thing);
+  return {
+    entity: id,
+    name: isOneOfMany || isInside ? nameOnDevice(hass, id) : nameOfDevice(hass, id),
+    text,
+    need: text,
+    icon: "mdi:harddisk-remove",
+    after: afterStorage(technology, storage, (now) => hasValue(now, storage)),
+    isWarning: true,
+  };
+}
+
 /** How full a storage is, in percent, where that is known. */
-function levelOf(hass: HomeAssistant, { level, used, free, total }: Storage): number | undefined {
-  if (level) {
-    const value = reportedNumber(hass, level.id);
-    return value === undefined || !level.isFree ? value : 100 - value;
-  }
-  const [taken, left, size] = [used, free, total].map((id) => bytesOf(hass, id));
-  const all = size ?? (taken === undefined || left === undefined ? undefined : taken + left);
-  const full = taken ?? (all === undefined || left === undefined ? undefined : all - left);
-  return full === undefined || !all ? undefined : (full / all) * 100;
+function levelOf(hass: HomeAssistant, storage: Storage): number | undefined {
+  if (storage.levels)
+    return storage.levels
+      .map(({ id, isFree }) => {
+        const value = reportedNumber(hass, id);
+        return value === undefined || !isFree ? value : 100 - value;
+      })
+      .find((value) => value !== undefined);
+  const { taken, size } = sizesOf(hass, storage);
+  return taken === undefined || !size ? undefined : (taken / size) * 100;
+}
+
+interface Sizes {
+  taken: number | undefined;
+  left: number | undefined;
+  size: number | undefined;
+}
+
+/** In bytes; what is used and how much there is are worked out where no entity has them. */
+function sizesOf(hass: HomeAssistant, { used, free, total }: Storage): Sizes {
+  const [taken, left, all] = [used, free, total].map((id) => bytesOf(hass, id));
+  const size = all ?? (taken === undefined || left === undefined ? undefined : taken + left);
+  return {
+    taken: taken ?? (size === undefined || left === undefined ? undefined : size - left),
+    left,
+    size,
+  };
 }
 
 const PREFIXES = ["", "K", "M", "G", "T", "P", "E"];
@@ -111,30 +214,65 @@ function bytesOf(hass: HomeAssistant, id: string | undefined): number | undefine
   return value * (binary ? 1024 : 1000) ** PREFIXES.indexOf(prefix.toUpperCase());
 }
 
+/** What a storage that several servers share has in common, besides its sizes. */
+function sharedName(hass: HomeAssistant, { id }: Storage): string {
+  const { platform, translation_key } = hass.entities[id] ?? {};
+  return JSON.stringify([platform, translation_key, nameOfDevice(hass, id)]);
+}
+
+/** A storage of which more than one entity or server may tell. */
+interface Told {
+  /** The first of them, which stands for it whichever says the most. */
+  lead: Storage;
+  /** The one that says the most, because the others may not know it yet. */
+  fullest: Storage;
+}
+
 /**
- * Each host of a cluster can tell a storage that all of them share. It is the same only where name,
- * key and sizes are; the same percentage alone can be chance.
+ * Each storage once. Two mount points of a device are the same disk where size and use are. Each
+ * host of a cluster can tell a storage that all of them share, one a moment after the other: it is
+ * the same where name, key and size are, and the use nearly is. The same percentage alone can be
+ * chance.
  */
-function withoutCopies(hass: HomeAssistant, storages: Storage[]): Storage[] {
-  const seen = new Set<string>();
-  return storages.filter(({ id, used, free, total }) => {
-    const sizes = [used, free, total].map((size) => bytesOf(hass, size));
-    if (sizes.every((size) => size === undefined)) return true;
-    const { platform, translation_key } = hass.entities[id] ?? {};
-    const copy = JSON.stringify([platform, translation_key, nameOfDevice(hass, id), ...sizes]);
-    if (seen.has(copy)) return false;
-    seen.add(copy);
-    return true;
-  });
+function oneOfEach(hass: HomeAssistant, storages: Storage[]): Told[] {
+  const found: (Told & { sizes: Sizes; name: string })[] = [];
+  for (const storage of storages) {
+    const [sizes, name] = [sizesOf(hass, storage), sharedName(hass, storage)];
+    const same = found.find((other) =>
+      other.lead.thing === storage.thing
+        ? sizes.size !== undefined && sizes.taken !== undefined && isAlike(sizes, other.sizes, 0)
+        : other.name === name && isAlike(sizes, other.sizes, SHARED_TOLERANCE),
+    );
+    if (!same) found.push({ lead: storage, fullest: storage, sizes, name });
+    else if ((levelOf(hass, storage) ?? 0) > (levelOf(hass, same.fullest) ?? 0))
+      same.fullest = storage;
+  }
+  return found;
+}
+
+/** Whether the same is known of both, and it is the same but for a part of the whole. */
+function isAlike(one: Sizes, other: Sizes, tolerance: number): boolean {
+  const whole = Math.max(one.size ?? 0, other.size ?? 0);
+  const isNear = (what: keyof Sizes, by: number): boolean => {
+    const [a, b] = [one[what], other[what]];
+    return a === undefined || b === undefined ? a === b : Math.abs(a - b) <= whole * by;
+  };
+  return (
+    [one.taken, one.left, one.size].some((value) => value !== undefined) &&
+    // Where it is the sum of two rounded values, it is not exact either.
+    isNear("size", tolerance / 10) &&
+    isNear("taken", tolerance) &&
+    isNear("left", tolerance)
+  );
 }
 
 const isNearlyFull = (hass: HomeAssistant, storage: Storage): boolean =>
   // As it is written, so that no line says "90 %" and is fine.
   Math.round(levelOf(hass, storage) ?? 0) >= NEARLY_FULL;
 
-function storageLine(hass: HomeAssistant, storage: Storage): FieldLine {
-  const { id, free, isOneOfMany } = storage;
-  const level = levelOf(hass, storage);
+function storageLine(hass: HomeAssistant, { lead, fullest }: Told): FieldLine {
+  const { id, free } = fullest;
+  const level = levelOf(hass, fullest);
   const percent = level === undefined ? "" : formatPercent(hass, level);
   const left = free && reportedState(hass, free) ? stateText(hass, hass.states[free]) : undefined;
   const text =
@@ -146,8 +284,8 @@ function storageLine(hass: HomeAssistant, storage: Storage): FieldLine {
         ? t(hass, "storage_full_free", { percent, free: left })
         : t(hass, "storage_full", { percent });
   return {
-    entity: id,
-    name: isOneOfMany ? nameOnDevice(hass, id) : nameOfDevice(hass, id),
+    entity: lead.id,
+    name: lead.isOneOfMany ? nameOnDevice(hass, lead.id) : nameOfDevice(hass, lead.id),
     text,
     icon: STORAGE_ICON,
     level,
@@ -156,15 +294,15 @@ function storageLine(hass: HomeAssistant, storage: Storage): FieldLine {
 
 /** The storages that are not nearly full, which the list of what needs the user has. */
 export const storageLines = (hass: HomeAssistant, { storages }: Technology): FieldLine[] =>
-  withoutCopies(
+  oneOfEach(
     hass,
-    storages.filter(
-      (storage) =>
-        storage.isListed &&
-        !isNearlyFull(hass, storage) &&
-        [storage.id, storage.free].some((id) => id && reportedState(hass, id)),
-    ),
-  ).map((storage) => storageLine(hass, storage));
+    storages.filter((storage) => storage.isListed && hasValue(hass, storage)),
+  )
+    .filter(({ fullest }) => !isNearlyFull(hass, fullest))
+    .map((told) => storageLine(hass, told));
+
+const hasValue = (hass: HomeAssistant, storage: Storage): boolean =>
+  tellersOf(storage).some((id) => reportedState(hass, id) !== undefined);
 
 /** The servers that answer. */
 export function serverLines(hass: HomeAssistant, { servers, origins }: Technology): FieldLine[] {

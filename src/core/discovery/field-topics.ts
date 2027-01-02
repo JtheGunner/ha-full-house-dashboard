@@ -73,8 +73,11 @@ export interface Storage {
   /** The entity that stands for it. */
   id: string;
   thing: Thing;
-  /** How full it is, in percent; `isFree` where the entity says what is left. */
-  level?: { id: string; isFree: boolean };
+  /**
+   * How full it is, in percent; `isFree` where the entity says what is left. The first one that says
+   * anything counts.
+   */
+  levels?: { id: string; isFree: boolean }[];
   /** How much is used and free, and how much there is at all. */
   used?: string;
   free?: string;
@@ -83,6 +86,8 @@ export interface Storage {
   isOneOfMany: boolean;
   /** Not for the disk inside a server or a service, which only counts when it is full. */
   isListed: boolean;
+  /** The server or guest whose device it is on, and those that this one is part of. */
+  hosts: Server[];
 }
 
 /** The speed of a connection. */
@@ -441,15 +446,15 @@ const TRANSFER = [
 ];
 /** What a percentage of a disk says besides how full it is. */
 const NOT_LEVEL = [
-  "wear",
-  "wearout",
-  "endurance",
-  "health",
-  "life",
-  "busy",
-  "io",
-  "active",
-  "iowait",
+  ...["wear", "wearout", "endurance", "health", "life", "lifetime", "spare", "threshold"],
+  ...["busy", "io", "active", "iowait", "cache", "hit", "error", "errors"],
+  // How far something is that the storage does,
+  ...["progress", "sync", "resync", "synced", "syncing", "synchronization", "scrub", "resilver"],
+  ...["rebuild", "rebuilding", "recovery", "reshape", "repair", "check", "parity", "verify"],
+  ...["balance", "trim", "defrag", "defragmentation", "migration", "expansion"],
+  // or how well it is used.
+  ...["fragmentation", "fragmented", "frag", "ratio", "dedup", "deduplication"],
+  ...["compression", "compressed", "savings", "efficiency"],
 ];
 const USED = ["used", "use", "usage", "allocated"];
 const FREE = ["free", "available", "remaining"];
@@ -625,11 +630,24 @@ function addTechnology(result: Technology, group: Group): void {
       carriesApps(machine) || (!servers.includes(machine) && !carrying.has(machine.thing.id)),
   );
   const running = services.flatMap((machine) => machine.running);
+  const serverOf = (machine: Machine): Server => ({
+    thing: machine.thing,
+    cpu: machine.cpu,
+    memory: machine.memory,
+    status: machine.status ?? (carrying.has(machine.thing.id) ? machine.ownRunning : undefined),
+    running: ownRunningOf(machine),
+  });
+  const isHost = (machine: Machine): boolean => hasLoad(machine) || machine.running.length > 0;
+  const byId = new Map(machines.map((machine) => [machine.thing.id, machine]));
+  const hostsOf = (machine: Machine | undefined, seen: Machine[] = []): Server[] =>
+    machine && !seen.includes(machine)
+      ? [
+          ...(isHost(machine) ? [serverOf(machine)] : []),
+          ...hostsOf(byId.get(machine.thing.via ?? ""), [...seen, machine]),
+        ]
+      : [];
   const storages = machines.flatMap((machine) =>
-    storagesOf(
-      machine,
-      servers.includes(machine) || hasLoad(machine) || machine.running.length > 0,
-    ),
+    storagesOf(machine, servers.includes(machine) || isHost(machine), hostsOf(machine)),
   );
   // The disk of a server is on a line only where nothing else says how full the storage is.
   if (!storages.some(({ isListed }) => isListed))
@@ -640,27 +658,20 @@ function addTechnology(result: Technology, group: Group): void {
   );
   const isEmpty = servers.length + running.length + storages.length + lines.length === 0;
   const others = isByHand && isEmpty ? values : [];
-  result.servers.push(
-    ...servers.map((server) => ({
-      thing: server.thing,
-      cpu: server.cpu,
-      memory: server.memory,
-      status: server.status ?? (carrying.has(server.thing.id) ? server.ownRunning : undefined),
-      running: ownRunningOf(server),
-    })),
-  );
+  result.servers.push(...servers.map(serverOf));
   result.services.push(...running);
   result.storages.push(...storages);
   result.lines.push(...lines);
   result.others.push(...others);
   result.faults.push(...all.flatMap((machine) => faultsIn(machine.facts, ownRunningOf(machine))));
   addOrigin(result.origins, platform, isDevice, facts, [
-    ...servers.flatMap(({ cpu, memory, status }) =>
-      [cpu, memory, status].flatMap((id) => id ?? []),
+    // One that was stopped tells nothing but that, and its integration is not out.
+    ...servers.flatMap(({ cpu, memory, status, ownRunning }) =>
+      [cpu, memory, status, ownRunning].flatMap((id) => id ?? []),
     ),
-    ...storages.flatMap(({ id, used, free, total }) => [
-      id,
-      ...[used, free, total].flatMap((part) => part ?? []),
+    ...storages.flatMap((storage) => [
+      ...tellersOf(storage),
+      ...(storage.total ? [storage.total] : []),
     ]),
     ...running,
     ...lines.flatMap(({ down, up, latency, others: own, unclear }) =>
@@ -722,13 +733,23 @@ function roleOf({ fact, words }: Worded): Role | undefined {
 const storageNameOf = (words: Words): string =>
   [...words].filter((word) => !NO_NAME.includes(word)).join("_");
 
-type OwnStorage = Pick<Storage, "id" | "level" | "used" | "free" | "total">;
+type OwnStorage = Pick<Storage, "id" | "levels" | "used" | "free" | "total">;
+
+/** What tells how full a storage is; how large it is can be known without it. */
+export const tellersOf = ({ id, levels = [], used, free }: OwnStorage): string[] => [
+  ...new Set([id, ...levels.map((level) => level.id), used, free].flatMap((it) => it ?? [])),
+];
 
 /** The storages of a device whose keys have the same name for it. */
 function storagesWithOneName(items: { role: Role; item: Worded }[]): OwnStorage[] {
   const of = (role: Role): Worded[] =>
     items.filter((entry) => entry.role === role).map(({ item }) => item);
-  const [levels, free, totals] = [of("level"), of("free"), of("total")];
+  const [all, free, totals] = [of("level"), of("free"), of("total")];
+  const isFree = ({ words }: Worded): boolean => hasAny(words, FREE);
+  const left = all.filter(isFree);
+  // Each disk tells how much of it is used and how much is left, which is the same twice.
+  const isTwice = left.length * 2 === all.length;
+  const levels = isTwice ? all.filter((item) => !isFree(item)) : all;
   // `disk` beside `max_disk` is what is used; alone it does not say what it is.
   const used = [...of("used"), ...(totals.length > 0 ? of("plain") : [])];
   // Several with the same key: nothing but a name would say which values belong together.
@@ -736,7 +757,12 @@ function storagesWithOneName(items: { role: Role; item: Worded }[]): OwnStorage[
   const lead = [levels, used, free].find((list) => list.length > 0) ?? [];
   return lead.map((item) => ({
     id: item.fact.id,
-    ...(lead === levels && { level: { id: item.fact.id, isFree: hasAny(item.words, FREE) } }),
+    ...(lead === levels && {
+      levels: [item, ...(isTwice && left.length === 1 ? left : [])].map((level) => ({
+        id: level.fact.id,
+        isFree: isFree(level),
+      })),
+    }),
     ...(lead === used && { used: item.fact.id }),
     ...(lead === free && { free: item.fact.id }),
     ...(isOne && {
@@ -747,11 +773,11 @@ function storagesWithOneName(items: { role: Role; item: Worded }[]): OwnStorage[
   }));
 }
 
-const saysHowFull = ({ level, used, free, total }: OwnStorage): boolean =>
-  level !== undefined || [used, free, total].filter((id) => id !== undefined).length > 1;
+const saysHowFull = ({ levels, used, free, total }: OwnStorage): boolean =>
+  levels !== undefined || [used, free, total].filter((id) => id !== undefined).length > 1;
 
 /** `isInside`: of a server or a service, whose own disk is not worth a line while there is space. */
-function storagesOf({ thing, facts }: Machine, isInside: boolean): Storage[] {
+function storagesOf({ thing, facts }: Machine, isInside: boolean, hosts: Server[]): Storage[] {
   const byName = new Map<string, { role: Role; item: Worded }[]>();
   for (const item of facts) {
     const role = roleOf(item);
@@ -766,6 +792,7 @@ function storagesOf({ thing, facts }: Machine, isInside: boolean): Storage[] {
   return own.map((storage) => ({
     ...storage,
     thing,
+    hosts,
     isOneOfMany: own.length > 1,
     isListed: !isInside || own.length > 1 || (!saysHowFull(storage) && storage.free !== undefined),
   }));
