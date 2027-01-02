@@ -513,8 +513,7 @@ export class SettingsEditor extends LitElement {
           })}
         </div>
         <div class="panels">
-          ${problem}
-          ${groups.map((entry) => this.renderGroup(entry, entry.id === active))}
+          ${problem} ${groups.map((entry) => this.renderGroup(entry, entry.id === active))}
         </div>
       </div>
       <div class="announcement" aria-live="polite">${this.announcement}</div>`;

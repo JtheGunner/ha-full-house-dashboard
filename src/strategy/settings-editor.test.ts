@@ -961,7 +961,9 @@ describe("category navigation", () => {
 
     await key("ArrowDown");
     expect(selectedTab(element).dataset.tab).toBe("style_and_background");
-    expect(element.shadowRoot!.activeElement).toBe(find(element, '[data-tab="style_and_background"]'));
+    expect(element.shadowRoot!.activeElement).toBe(
+      find(element, '[data-tab="style_and_background"]'),
+    );
 
     await key("Home");
     expect(selectedTab(element).dataset.tab).toBe("general");
