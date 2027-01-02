@@ -68,6 +68,9 @@ async function watchBoth(
   };
 }
 
+/** Two that succeed are needed for a break, and one may fail. */
+const ROUNDS = ["first", "second", "third"];
+
 async function compareTwice(
   subject: Subject,
   before: Build,
@@ -76,32 +79,40 @@ async function compareTwice(
   repaired = subject,
 ): Promise<Comparison> {
   mkdirSync(folder, { recursive: true });
-  const first = await watchBoth(subject, { before, after }, join(folder, "first"), repaired);
-  let round = first;
-  let { differences } = first;
-  if (round.failures.length || differences.some(isBreak)) {
-    const isSecondChance = round.failures.length > 0;
-    round = await watchBoth(subject, { before, after }, join(folder, "second"), repaired);
-    if (isSecondChance) differences = round.differences;
-    else if (!round.failures.length)
-      // Also across the rounds: what one build shows now this way, now that way, is no difference.
-      for (const [old, now] of [
-        [round.before, round.after],
-        [first.before, round.after],
-        [round.before, first.after],
-      ] as const) {
-        const again = new Set(differencesBetween(old, now).map(identityOf));
-        differences = differences.filter((difference) => again.has(identityOf(difference)));
-      }
+  const good: Round[] = [];
+  const failed: Round[] = [];
+  for (const name of ROUNDS) {
+    const round = await watchBoth(subject, { before, after }, join(folder, name), repaired);
+    (round.failures.length ? failed : good).push(round);
+    const [first, second] = good;
+    if (second || (first && !first.differences.some(isBreak)) || failed.length > 1) break;
   }
-  const { failures } = round;
+  const [first, second] = good;
+  const isKnown = second !== undefined || (first && !first.differences.some(isBreak));
+  const last = (isKnown ? undefined : failed.at(-1)) ?? second ?? first!;
+  let differences = (isKnown && first?.differences) || [];
+  if (first && second)
+    // Also across the rounds: what one build shows now this way, now that way, is no difference.
+    for (const [old, now] of [
+      [second.before, second.after],
+      [first.before, second.after],
+      [second.before, first.after],
+    ] as const) {
+      const again = new Set(differencesBetween(old, now).map(identityOf));
+      differences = differences.filter((difference) => again.has(identityOf(difference)));
+    }
+  const failures = isKnown ? [] : [...last.failures];
+  let failsWithBoth: string[] = [];
   if (subject.hasBrowserTests) {
     const builds = { before, after, subject: subject.name };
-    const tests = await compareBrowserTests(REPOSITORY, builds, join(folder, "browser-tests"));
+    const tests = await compareBrowserTests(REPOSITORY, builds, join(folder, "browser-tests"), {
+      only: subject.onlyTests,
+    });
+    ({ failsWithBoth } = tests);
     differences = [...differences, ...tests.differences];
     failures.push(...tests.failures);
   }
-  const seen = { before: round.before.unseen, after: round.after.unseen };
+  const seen = { before: last.before.unseen, after: last.after.unseen };
   return {
     subject: subject.name,
     before,
@@ -109,13 +120,14 @@ async function compareTwice(
     differences,
     failures,
     unseen: [...new Set([...seen.before, ...seen.after])],
-    announced: round.after.announced,
+    announced: last.after.announced,
+    ...(failsWithBoth.length && { failsWithBoth }),
   };
 }
 
 /**
  * Shows the subject in two builds and notes what differs. What looks like a break, and a run that failed,
- * is watched a second time from the start: only what happens twice counts. With `repaired`, that is what
+ * is watched again from the start: only what is seen in two runs that did not fail counts. With `repaired`, that is what
  * the second build shows; it runs code of a repair, see `confinedCompare`.
  */
 export async function compare(

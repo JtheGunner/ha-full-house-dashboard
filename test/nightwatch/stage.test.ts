@@ -75,7 +75,7 @@ describe("the job that puts the results together", { timeout: 60_000 }, () => {
   const ASSEMBLED: Assembled = {
     ...{ ref: "HEAD", base: "a".repeat(40), tree: "b".repeat(40), title: "Use the new picker" },
     ...{ patch: "a patch", sha256: hashOf("a patch"), versions: ["nightly-20270101"] },
-    ...{ objections: [], flags: ["src/a.ts:1 fetch"], ownTests: [], isComplete: true },
+    ...{ objections: [], flags: ["src/a.ts:1 fetch"], files: [], ownTests: [], isComplete: true },
   };
   let root: string;
   let left: Map<string, string>;

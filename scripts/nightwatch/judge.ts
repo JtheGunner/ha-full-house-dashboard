@@ -124,7 +124,7 @@ const list = (differences: Difference[], limit = 5): string => {
 
 /** Says whether what differs between two builds is a break, a change on purpose, or a failed run. */
 export function judge(comparison: Comparison): Verdict {
-  const { differences, failures = [], unseen = [], before, after } = comparison;
+  const { differences, failures = [], unseen = [], failsWithBoth = [], before, after } = comparison;
   // A run that failed proves nothing, whatever it has seen until then.
   if (failures.length) {
     const explanation = `The run failed: ${failures.join("; ")}`;
@@ -132,7 +132,12 @@ export function judge(comparison: Comparison): Verdict {
   }
   const reasons = differences.filter(isBreak);
   const others = differences.filter((difference) => !isBreak(difference));
-  const notes = unseen.length ? `\nNot looked at: ${unseen.join("; ")}` : "";
+  const notes = [
+    ...(failsWithBoth.length
+      ? [`\nFails with both, so nothing is known: ${failsWithBoth.join("; ")}`]
+      : []),
+    ...(unseen.length ? [`\nNot looked at: ${unseen.join("; ")}`] : []),
+  ].join("");
   if (!reasons.length) {
     const changes = count(others.length, "change", "changes");
     const explanation = others.length

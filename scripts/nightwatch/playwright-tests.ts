@@ -236,8 +236,12 @@ export async function judgeBrowserTests(
     result: Verdict["result"],
     explanation: string,
     reasons: Difference[] = [],
+    failsWithBoth: string[] = [],
   ): Verdict => ({
-    comparison: { subject, before, after, differences: reasons },
+    comparison: {
+      ...{ subject, before, after, differences: reasons },
+      ...(failsWithBoth.length && { failsWithBoth }),
+    },
     result,
     reasons,
     explanation,
@@ -291,9 +295,19 @@ export async function judgeBrowserTests(
   // When all fail with both, it is rather the computer than the tests, and nothing is known.
   if (!reasons.length && !passed.length && !again.passed.length)
     return unclear(nothing, { ...first, problem: failures[0]?.message });
+  const both = again.failures.map(keyOf).filter((name) => !passes.has(name));
+  const known = both.length ? `. These fail with both: ${both.join("; ")}` : "";
+  const only = `Browser tests that fail with ${after.id} only: ${reasons.length}`;
   return reasons.length
-    ? verdict("broken", `Browser tests that fail with ${after.id} only: ${reasons.length}`, reasons)
-    : verdict("fine", `The tests that fail with ${after.id} do not pass with ${before.id} either`);
+    ? verdict("broken", only + known, reasons, both)
+    : verdict("fine", `No browser test fails with ${after.id} only${known}`, [], both);
+}
+
+/** The test with a name as `keyOf` gives it. */
+function testNamed(name: string): BrowserTest {
+  const [, file, title, project] = /^(.+?) › (.*) \(([^()]+)\)$/s.exec(name) ?? [];
+  if (!file || !title || !project) throw new Error(`${name} names no browser test`);
+  return { file, title, project };
 }
 
 /** What the browser tests of our own sources, as they are here, say about both builds. */
@@ -301,21 +315,37 @@ export async function compareBrowserTests(
   repository: string,
   builds: { before: Build; after: Build; subject: string },
   folder: string,
-  run = runBrowserTests,
-): Promise<{ differences: Difference[]; failures: string[] }> {
+  {
+    only,
+    run = runBrowserTests,
+    list = listBrowserTests,
+  }: {
+    /** See `onlyTests` of a subject. */
+    only?: string[];
+    run?: typeof runBrowserTests;
+    list?: typeof listBrowserTests;
+  } = {},
+): Promise<{ differences: Difference[]; failures: string[]; failsWithBoth: string[] }> {
   const runJob = jobsWith(unconfined, undefined, true);
+  const named = (only ?? []).filter((name) => name !== START).map(testNamed);
+  // Whether Home Assistant starts, any one of them shows.
+  const wanted = only && !named.length ? (await list(repository, [], runJob)).slice(0, 1) : named;
   let runs = 0;
   const testsWith =
     (build: Build): RunTests =>
-    (only) => {
+    (tests = wanted) => {
       const output = join(folder, `${(runs += 1)}-${build.id}`);
-      return run(repository, build, { filter: only ? filterFor(only) : [], output, runJob });
+      return run(repository, build, {
+        filter: tests.length ? filterFor(tests) : [],
+        ...{ output, runJob },
+      });
     };
   const { before, after } = builds;
   const verdict = await judgeBrowserTests(builds, testsWith(before), testsWith(after));
   return {
     differences: verdict.reasons,
     failures: verdict.result === "unclear" ? [`Browser tests: ${verdict.explanation}`] : [],
+    failsWithBoth: verdict.comparison.failsWithBoth ?? [],
   };
 }
 

@@ -75,6 +75,8 @@ export interface Assembled {
   title: string;
   objections: Objection[];
   flags: string[];
+  /** Every file that the patch changes. */
+  files: string[];
   /** Ids of the builds it has to work with, the new one first. */
   versions: string[];
   /** New or changed browser tests of the repair, which have to pass as well. */
@@ -92,8 +94,10 @@ export interface PartResult {
   objections: Objection[];
   /** What came out with one version; none for a part that has nothing to do with a version. */
   result?: Verdict["result"];
-  /** How many browser tests had to pass. */
+  /** How many browser tests had to pass, without the following. */
   tests?: number;
+  /** Browser tests that fail before the repair as well. */
+  failsWithBoth?: string[];
 }
 
 /** What the second stage leaves for one base. */

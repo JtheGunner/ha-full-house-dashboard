@@ -23,6 +23,8 @@ export interface Subject {
   configuration?: string;
   /** Only for this dashboard: its browser tests are run, too. */
   hasBrowserTests?: boolean;
+  /** Only these of them, each as in `where` of a difference. */
+  onlyTests?: string[];
 }
 
 /**
@@ -103,6 +105,8 @@ export interface Comparison {
   unseen?: string[];
   /** Warnings of Home Assistant about the subject: breaks of a later version. */
   announced?: string[];
+  /** Browser tests that fail with both builds. They show nothing, neither a break nor that all is well. */
+  failsWithBoth?: string[];
 }
 
 /**
@@ -146,8 +150,10 @@ export interface Repair {
     build: string;
     looks?: Verdict["result"];
     browserTests?: Verdict["result"];
-    /** How many browser tests had to pass. */
+    /** How many browser tests had to pass, without those that fail before the repair as well. */
     count: number;
+    /** These fail before the repair as well, and show nothing. */
+    failsWithBoth?: string[];
   }[];
   /** Why it was turned down; a repair that loosens or deletes a test always is. */
   rejected?: string;
@@ -166,6 +172,8 @@ export interface Repair {
   }[];
   /** What is allowed, but has to be looked at by a person, such as a change of the test setup. */
   flags?: string[];
+  /** Every file that it changes. */
+  files?: string[];
   attempts?: number;
   /** What was done, in the words of Claude. Nothing that was checked. */
   description?: { title: string; explanation: string };

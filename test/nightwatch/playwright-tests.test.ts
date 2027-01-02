@@ -212,12 +212,14 @@ describe("the browser tests of the watch", () => {
   };
   const none = { ...passed, hasStarted: false, passed: [], problem: "no start" };
   const compareWith = (before: BrowserTestRun, after: BrowserTestRun) =>
-    compareBrowserTests("/repository", builds, "/results", async (_, build) =>
-      build.id === NEW.id ? after : before,
-    );
+    compareBrowserTests("/repository", builds, "/results", {
+      run: async (_, build) => (build.id === NEW.id ? after : before),
+    });
 
   it("name what fails only with the new one", async () => {
-    expect(await compareWith(passed, passed)).toEqual({ differences: [], failures: [] });
+    expect(await compareWith(passed, passed)).toEqual({
+      ...{ differences: [], failures: [], failsWithBoth: [] },
+    });
     const { differences, failures } = await compareWith(passed, failed);
     expect(differences).toMatchObject([{ kind: "test", aspect: "test", after: "no rooms" }]);
     expect(failures).toEqual([]);
@@ -225,9 +227,30 @@ describe("the browser tests of the watch", () => {
   });
 
   it("say nothing when they fail with the one before, too, or for a reason outside", async () => {
-    expect((await compareWith(failed, failed)).differences).toEqual([]);
+    // With another one that passes, so that it is not the computer.
+    const other = { ...test, title: "shows the lights" };
+    const mostly = { ...failed, passed: [other] };
+    const both = await compareWith(mostly, mostly);
+    expect(both).toMatchObject({ differences: [], failures: [] });
+    expect(both.failsWithBoth).toEqual(["home.spec.ts › shows the rooms (desktop)"]);
     const outside = await compareWith(passed, { ...none, isOutside: true });
     expect(outside.differences).toEqual([]);
     expect(outside.failures.join()).toContain("Browser tests");
+  });
+
+  it("are only those that are asked for", async () => {
+    const filters: string[][] = [];
+    const ask = (only: string[]) =>
+      compareBrowserTests("/repository", builds, "/results", {
+        only,
+        list: async () => [test, { ...test, title: "another" }],
+        run: async (_, __, { filter = [] }) => {
+          filters.push(filter);
+          return passed;
+        },
+      });
+    await ask(["home.spec.ts › shows the rooms (desktop)"]);
+    await ask([START]);
+    expect(filters).toEqual(Array(2).fill(["--project=desktop", "-g", "shows the rooms"]));
   });
 });

@@ -20,7 +20,7 @@ import {
   type Project,
   type Proposal,
 } from "./stages.ts";
-import type { Build, Repair } from "./types.ts";
+import type { Build, Cause, Repair } from "./types.ts";
 import { gitIn, supportedVersions } from "./worktrees.ts";
 
 /**
@@ -30,6 +30,8 @@ import { gitIn, supportedVersions } from "./worktrees.ts";
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const WATCH = fileURLToPath(new URL("./watch.ts", import.meta.url));
 const LIMITS = { seconds: 40 * 60, dollars: 5 };
+/** The job ends after three hours, and what it has found by then would be lost. */
+const SEARCH_SECONDS = 60 * 60;
 const BRANCH = "fix/night-watch";
 
 const project = async (): Promise<Project> => {
@@ -114,7 +116,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     const { compare, DASHBOARD } = await import("./watch.ts");
     const { judge } = await import("./judge.ts");
     const { mayRepair } = await import("./evidence.ts");
-    const { findCause } = await import("./cause.ts");
+    const { findCause, findingWithCause } = await import("./cause.ts");
     const { upstreamIn } = await import("./upstream.ts");
     const { watch: folder, work } = foldersIn(root);
     mkdirSync(folder, { recursive: true });
@@ -127,14 +129,18 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     say(verdict.explanation);
     const isBroken = mayRepair(verdict).length === 0;
     if (isBroken) {
-      const cause = await findCause(verdict, {
-        ...{ install: installBuild, compare, judge, subject: DASHBOARD },
-        ...{ folder: join(work, "cause"), upstream: upstreamIn(join(work, "upstream")) },
+      const search = (): Promise<Cause> =>
+        findCause(verdict, {
+          ...{ install: installBuild, compare, judge, subject: DASHBOARD },
+          ...{ folder: join(work, "cause"), upstream: upstreamIn(join(work, "upstream")) },
+          seconds: SEARCH_SECONDS,
+        });
+      await findingWithCause(verdict, search, (found) => {
+        const finding = JSON.stringify(cleanTexts(found), null, 2);
+        // Better now than in the job that reads it.
+        readFinding(finding, join(folder, "pictures"));
+        writeFileSync(join(folder, "finding.json"), finding);
       });
-      const finding = JSON.stringify(cleanTexts({ verdict, cause }), null, 2);
-      writeFileSync(join(folder, "finding.json"), finding);
-      // Better now than in the job that reads it.
-      readFinding(finding, join(folder, "pictures"));
     }
     tell("result", verdict.result);
     tell("broken", String(isBroken));
@@ -295,6 +301,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     const repair: Repair = {
       ...{ branch, commit, needsPerson },
       ...{ checkedWith: checked.checkedWith, details: checked.details, flags: checked.flags },
+      files: checked.files,
       ...{ seconds: proposal.seconds, dollars: proposal.dollars },
       ...(proposal.description && { description: proposal.description }),
       ...(needsPerson && { rejected: checked.objections.map(({ text }) => text).join("\n") }),
@@ -331,4 +338,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     say((error as Error).stack ?? String(error));
     process.exitCode = 1;
   }
+  // A search whose time was up has left a Home Assistant running, which ends with this process.
+  process.exit();
 }

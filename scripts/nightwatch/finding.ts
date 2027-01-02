@@ -89,7 +89,7 @@ const object =
 
 const VERSION = /^\d[\w.+-]{0,40}$/;
 const SHA = /^[0-9a-f]{7,64}$/;
-const BUILD = /^(\d{4}\.\d{1,2}\.\d+(b\d+)?|nightly-\d{8})(\+frontend-\d{8})?$/;
+const BUILD = /^(\d{4}\.\d{1,2}\.\d+(b\d+)?|nightly-\d{8})(\+frontend-\d{8}(\.\d+)?)?$/;
 export const REPOSITORIES = ["home-assistant/core", "home-assistant/frontend"];
 
 const buildCheck = object<Build>({
@@ -141,8 +141,9 @@ export function readFinding(
           ...{ subject: text(), before: buildCheck, after: buildCheck },
           differences: list(difference),
           ...{ failures: list(text()), unseen: list(text()), announced: list(text()) },
+          failsWithBoth: list(text()),
         },
-        ["failures", "unseen", "announced"],
+        ["failures", "unseen", "announced", "failsWithBoth"],
       ),
       result: oneOf("fine", "broken", "unclear"),
       reasons: list(difference),
