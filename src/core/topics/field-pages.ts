@@ -1,5 +1,5 @@
 /** What the pages Projects and Technology have in common. */
-import type { FullHouseConfig, PageField } from "../config";
+import type { FullHouseConfig, NamedTopic, PageField } from "../config";
 import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
 import { languageOf, t } from "../i18n";
@@ -29,7 +29,7 @@ export const fieldsOf = (topic: FieldTopic): PageField[] =>
 export const nameOfPageField = (
   hass: HomeAssistant,
   { topics }: FullHouseConfig,
-  name: PageField,
+  name: NamedTopic,
 ): string => topics?.names?.[name]?.trim() || t(hass, `field_${name}`);
 
 export function nameOfFieldTopic(

@@ -11,6 +11,7 @@ import {
 import { retryPictures } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
+import { isHiddenValue } from "../core/discovery/personal";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
@@ -60,7 +61,7 @@ const DECIDING = /^(light|switch|person|group|binary_sensor|device_tracker)\./;
 /**
  * What an entity decides: which lights and switches belong to a group, what a light can do, which
  * tells whether it may be the switch of a lamp, and which sources a person has. Those are the trackers of the person and what helpers combine, and the kind and address of the
- * trackers, by which a router is told. All of it can be edited at any time, and be reported late.
+ * trackers, by which a router is told, and which user a person is. All of it can be edited at any time, and be reported late.
  */
 const decisionOf = ({ attributes }: HassEntityState): string =>
   [
@@ -70,6 +71,7 @@ const decisionOf = ({ attributes }: HassEntityState): string =>
     attributes.device_trackers,
     attributes.source_type,
     attributes.mac,
+    attributes.user_id,
   ].join(";");
 
 /**
@@ -81,6 +83,7 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
     cached.entities !== hass.entities ||
     cached.devices !== hass.devices ||
     cached.areas !== hass.areas ||
+    cached.hass.user?.id !== hass.user?.id ||
     cached.relations !== relationsOf(hass)
   ) {
     return false;
@@ -93,6 +96,18 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
     const state = hass.states[id]!;
     return state === seen || decisionOf(state) === decisionOf(seen);
   });
+}
+
+/** Without what a device of a person shows, such as its camera, which is for its owner only. */
+function withoutHidden(hass: HomeAssistant, config: FullHouseConfig, home: Home): Home {
+  const discovery = discoveryOf(hass, config, home);
+  const isHidden = (id: string): boolean => isHiddenValue(hass, discovery, id);
+  if (!home.rooms.some(({ devices }) => devices.some(isHidden))) return home;
+  const rooms = home.rooms.map((room) => ({
+    ...room,
+    devices: room.devices.filter((id) => !isHidden(id)),
+  }));
+  return { ...home, rooms };
 }
 
 /**
@@ -108,7 +123,7 @@ export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
     return cached.home;
   }
   const relations = relationsOf(hass);
-  const home = buildHome(hass, config, relations);
+  const home = withoutHidden(hass, config, buildHome(hass, config, relations));
   const { entities, devices, areas, states } = hass;
   const ids = Object.keys(states);
   const deciding = ids
@@ -462,8 +477,9 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.locale !== now.locale ||
       old.language !== now.language ||
       old.themes !== now.themes ||
-      // Some cards are for administrators, and the user can arrive after the states.
+      // Some cards are for administrators or for one person, and the user can arrive after the states.
       old.user?.is_admin !== now.user?.is_admin ||
+      old.user?.id !== now.user?.id ||
       old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
       this.drawn !== home ||

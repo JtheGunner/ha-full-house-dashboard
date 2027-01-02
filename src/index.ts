@@ -1,4 +1,6 @@
 import { ActiveCard } from "./cards/active-card";
+import { ActivityCard } from "./cards/activity-card";
+import { ActivityPageCard } from "./cards/activity-page-card";
 import { ApplianceCard } from "./cards/appliance-card";
 import { CardEditor } from "./cards/editor/card-editor";
 import { DevicesCard } from "./cards/devices-card";
@@ -99,6 +101,8 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-topic-card": TopicCard,
   "fh-field-card": FieldCard,
   "fh-field-page-card": FieldPageCard,
+  "fh-activity-card": ActivityCard,
+  "fh-activity-page-card": ActivityPageCard,
   "fh-unassigned-card": UnassignedCard,
   "fh-unassigned-note-card": UnassignedNoteCard,
   "fh-household-card": HouseholdCard,

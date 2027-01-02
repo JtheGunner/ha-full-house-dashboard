@@ -1,7 +1,8 @@
 import { entityIdSet } from "../config";
 import type { Field, Source } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
-import { t } from "../i18n";
+import { hasPageValues, type PersonalDevice } from "../discovery/personal";
+import { languageOf, t, type LocaleKey } from "../i18n";
 import type { PairableLights } from "../light-pairs";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
 import { roomName } from "../topics/security";
@@ -14,6 +15,7 @@ import {
   nameOfField as fieldName,
   sourceSubject,
 } from "./field-choices";
+import { ownerText } from "./choices";
 import type { Context, FoundLine } from "./lines";
 import { pairSubject } from "./pair-choices";
 import { isBrowser, placeOfField } from "./places";
@@ -22,10 +24,79 @@ import { integrationName } from "./rest";
 import { namesOf, suggestionsOf } from "./suggestions";
 import { BROWSER_ICON, FIELDS, firstOf, measuresText, SOURCE_ICON } from "./words";
 
+/** What a device tells about its person, for a line that names no value. */
+const KINDS: Record<string, LocaleKey> = {
+  steps: "kind_steps",
+  floors: "kind_movement",
+  calories: "kind_movement",
+  minutes: "kind_movement",
+  distance: "kind_movement",
+  pulse: "kind_pulse",
+  sleep: "kind_sleep",
+  weight: "kind_weight",
+  ...{ glucose: "kind_body", body: "kind_body", breath: "kind_body", pressure: "kind_body" },
+};
+const KIND_ORDER: LocaleKey[] = [
+  ...(["kind_steps", "kind_movement", "kind_pulse", "kind_sleep", "kind_weight"] as const),
+  "kind_body",
+];
+
+function kindsText(hass: HomeAssistant, { values }: PersonalDevice): string {
+  const found = new Set(values.map(({ meaning }) => KINDS[meaning] ?? "kind_body"));
+  const names = KIND_ORDER.filter((key) => found.has(key)).map((key) => t(hass, key));
+  return new Intl.ListFormat(languageOf(hass), { type: "conjunction" }).format(names);
+}
+
+/** A device that tells about one person: what it tells, and whose it is or may be. */
+function personalLine(
+  { hass, discovery: { layout, presence } }: Context,
+  device: PersonalDevice,
+  key: string,
+): FoundLine {
+  const { owner, thing, id } = device;
+  const what = kindsText(hass, device);
+  const isShown = owner !== undefined;
+  const text = isShown
+    ? `${t(hass, "found_tells", { what })} · ${ownerText(hass, owner)}`
+    : t(hass, "found_tells_whose", { what });
+  const place = layout.hasActivity && hasPageValues(device) ? "activity" : "fields";
+  return {
+    key,
+    group: isShown ? "shown" : "suggested",
+    ...(isShown && { place, owner }),
+    name: nameOfDevice(hass, device.values[0]?.entities[0] ?? thing.facts[0]!.id),
+    text,
+    icon: device.isPhone ? "mdi:cellphone" : FIELDS.activity.icon,
+    // Never together: each is a question of its own.
+    kind: key,
+    things: "found_field_sources",
+    shared: text,
+    subject: {
+      type: "owner",
+      source: id,
+      ...{ ids: [], leads: [], leave: [] },
+      options: presence.persons.map((person) => ({
+        id: person.id,
+        name: friendlyName(hass.states[person.id], person.id),
+      })),
+    },
+    isPrivate: true,
+  };
+}
+
+/** Those of which it is known whose they are; the others are questions. */
+const personalLines = (context: Context): FoundLine[] =>
+  context.discovery.layout.isActivityHidden
+    ? []
+    : context.discovery.personal
+        .filter(({ owner }) => owner !== undefined)
+        .map((device) => personalLine(context, device, `source ${device.id}`));
+
 /** Everything about fields of life, and the browsers that are left out. */
 export function fieldLines(context: Context): FoundLine[] {
   return [
     ...suggestedLines(context),
+    ...personalLines(context),
     ...sourceLines(context),
     ...leftOutLines(context),
     ...browserLines(context),
@@ -86,7 +157,8 @@ function suggestedLines(context: Context): FoundLine[] {
   const { hass, discovery, offered, now } = context;
   const suggestions = suggestionsOf(hass, discovery, now, offered);
   for (const item of suggestions) for (const name of namesOf(item)) offered.set(name, item.key);
-  return suggestions.map(({ key, pair, field, sources }): FoundLine => {
+  return suggestions.map(({ key, device, pair, field, sources }): FoundLine => {
+    if (device) return personalLine(context, device, key);
     if (pair) return pairLine(context, key, pair);
     const text = field ? amountText(hass, field.sources) : reasonFor(hass, sources[0]!);
     return {
@@ -127,17 +199,16 @@ function amountText(hass: HomeAssistant, sources: Source[]): string {
   return integrations > 0 ? t(hass, "found_integrations", { count: integrations, things }) : things;
 }
 
-/** Each source of what is clear or accepted. */
+/** Each source of what is clear or accepted. What tells about a person has lines of its own. */
 function sourceLines(context: Context): FoundLine[] {
   const { hass, config, discovery } = context;
-  // Steps may be seen by everybody, also those of a watch that knows the pulse.
-  const isPrivate = (field: Field, source: Source): boolean =>
-    field.isPrivate ||
-    (field.name === "activity" ? source.isPrivate : isPrivateSource(discovery, source));
   const isHidden = ({ name }: Field): boolean =>
     config.topics?.hide?.some((topic) => topic === name) === true;
   return discovery.fields.fields
-    .filter((field) => ["clear", "accepted"].includes(field.status) && !isHidden(field))
+    .filter(
+      (field) =>
+        ["clear", "accepted"].includes(field.status) && !field.isPrivate && !isHidden(field),
+    )
     .flatMap((field) =>
       field.sources.map((source): FoundLine => {
         const { name, status } = field;
@@ -154,7 +225,7 @@ function sourceLines(context: Context): FoundLine[] {
           things: "found_field_sources",
           shared: text,
           subject: sourceSubject(source.id, name),
-          isPrivate: isPrivate(field, source),
+          isPrivate: isPrivateSource(discovery, source),
           hasIntegration: isIntegration(source),
         };
       }),

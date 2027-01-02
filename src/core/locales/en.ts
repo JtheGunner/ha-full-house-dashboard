@@ -390,10 +390,71 @@ export const en = {
   show_to_everyone: "Show to everybody",
   show_to_everyone_note:
     "Otherwise only administrators see these pages. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
+  // The page Activity: what a watch, a phone or a scale says about one person, up to
+  // `activity_note`. Steps are those that somebody walked.
+  steps_today: "Steps today",
+  // The same, last told at {time}, such as "08:15".
+  steps_today_at: "Steps today, as of {time}",
+  steps: "Steps",
+  none_today: "No values from today yet",
+  // Nothing can be read, and nobody knows whether there was anything today.
+  no_values_now: "No values at the moment",
+  age_unknown: "It is not known at the moment from when the values are",
+  // {when} is a time of today, or a day, such as "Monday", with or without a time.
+  last_synced: "Last synchronised: {when}",
+  last_new_value: "Last new value: {when}",
+  // In place of the text above, where nobody knows when it was.
+  long_unchanged: "No new value for a long time",
+  title_week: "The last seven days",
+  // What the numbers above the bars are, such as "9.1" for 9,100 steps.
+  steps_in_thousands: "Steps in thousands",
+  // Captions below a number, such as "4.6 km", "9" and "320 kcal".
+  distance: "Distance",
+  floors: { one: "Floor", other: "Floors" },
+  // Energy that the body used by moving.
+  calories_active: "Active",
+  title_sleep: "Sleep",
+  last_night: "Last night",
+  // How long somebody slept deeply, dreamed, slept lightly or lay awake.
+  sleep_deep: "Deep",
+  sleep_rem: "REM",
+  sleep_light: "Light",
+  sleep_awake: "Awake",
+  title_nights: "The last seven nights, in hours",
+  title_pulse: "Pulse",
+  title_weight: "Weight",
+  title_pulse_weight: "Pulse and weight",
+  resting_pulse: "Resting pulse",
+  pulse_range: "Between {low} and {high} in seven days",
+  // A heading above what a device has not told for days.
+  title_silent: "Without values for a while",
+  // In place of the content of the page.
+  only_for_person: "Only the person whom the values of this page are about can see them.",
+  // In the settings, below the name of the page.
+  activity_note:
+    "This page appears by itself, and only for the person whose watch, phone or scale it is. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
+  hide_weight: "Hide the weight",
+  config_owners: "needs entries such as the id of a device: person.ada",
+  // What a device tells, without any value. {what} is a list of the texts below.
+  found_tells: "Tells {what}",
+  found_tells_whose:
+    "Tells {what}. Whose is it? Only this person sees the values on the dashboard.",
+  kind_steps: "steps",
+  // Floors, distance and active time.
+  kind_movement: "other movement",
+  kind_pulse: "pulse",
+  kind_sleep: "sleep",
+  kind_weight: "weight",
+  // Such as body fat or blood pressure.
+  kind_body: "other values of the body",
+  // Whose a watch, a phone or a scale is.
+  found_owner: "Belongs to {name}",
+  found_owner_without_user: "{name} has no user in Home Assistant, so nobody sees the values",
   // Why a source is on the page that its heading names.
   found_by_values: "Recognised by its values",
   found_too_little: "Recognised, but too little for a page so far",
-  config_names: "needs entries such as development: Work, with the keys development and technology",
+  config_names:
+    "needs entries such as development: Work, with the keys activity, development and technology",
   no_danger: "No danger",
   danger_smoke: "Smoke",
   danger_carbon_monoxide: "Carbon monoxide",
@@ -878,7 +939,7 @@ export const en = {
     "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",
   config_light_pair_twice: "contains a light that is in another entry already",
   config_hints: "needs an entry leave_out",
-  config_topic: "can only contain today, household, development, technology and security",
+  config_topic: "can only contain today, household, activity, development, technology and security",
   config_bar: "needs entries such as hide or order",
   config_paths: "must be a list of paths such as topic-today",
   config_text: "needs a text",
