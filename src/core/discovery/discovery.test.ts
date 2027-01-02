@@ -139,6 +139,11 @@ describe("discoveryOf", () => {
       expect(sockets(socket("plug", "bath"))).toEqual([]);
     });
 
+    it("does not take a valve or a pump for watering that measures power for one", () => {
+      for (const id of ["water_valve", "irrigation_pump"])
+        expect(sockets([...washer, ...socket(id, "bath")])).toEqual([]);
+    });
+
     it("finds the power switch of a machine that measures no power", () => {
       const of = (id: string, key: string): FixtureEntity => ({ id, key, device: "washer" });
       const own = [of("switch.washer_power", "power"), of("switch.washer_dry", "super_dry")];
@@ -306,6 +311,16 @@ describe("discoveryOf", () => {
           "switch.inner",
         ]);
       });
+
+      it("protects a group that also has a valve, but not the valve", () =>
+        expect(
+          sockets([
+            ...home,
+            ...socket("water_valve", "bath"),
+            group("leaving", "switch.water_valve", "switch.plug"),
+            group("garden", "switch.water_valve"),
+          ]),
+        ).toEqual(["switch.plug", "switch.leaving"]));
 
       it("protects it while the group hides its members", () =>
         expect(sockets([...home, group("all", "switch.plug")], { hide: ["switch.plug"] })).toEqual([

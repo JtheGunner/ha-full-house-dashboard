@@ -66,6 +66,13 @@ describe("a machine behind a plug", () => {
     }
   });
 
+  it("is not asked about at a valve or the pump of a watering, which no machine is behind", () => {
+    for (const id of ["garden_valve", "irrigation_pump"]) {
+      store.relations = [found("machine", `sensor.${id}_power`, "dishwasher")];
+      expect(asked(homeWith(socket(id, "kitchen")))).toEqual([]);
+    }
+  });
+
   it("takes the switch from the card once it is confirmed, which can be taken back", () => {
     const yes = after("is_machine");
     expect(yes.config.topics).toEqual({ machines: { [PLUG]: "dishwasher" } });
@@ -108,6 +115,27 @@ describe("a machine behind a plug", () => {
     store.relations = [found("machine", "sensor.plug_power", "toaster")];
     nothing(home());
   });
+
+  it.each([["sensor.plug_power"], [PLUG]])(
+    "is no question once %s is hidden or of a person, also before a new calculation",
+    (id) => {
+      expect(asked(home())).toHaveLength(1);
+      expect(asked(home(), { ...configOf(), hide: [id] })).toEqual([]);
+      const there = home();
+      there.entities[id]!.hidden = true;
+      expect(asked(there)).toEqual([]);
+      const ofPerson = pageOf(home(), configOf({ owners: { plug: "person.anna" } }));
+      expect(ofPerson.discovery.plugs.open).toEqual([]);
+      const own = { ...home(), user: { id: "anna", is_admin: true } } as HomeAssistant;
+      own.states["person.anna"] = {
+        entity_id: "person.anna",
+        state: "home",
+        attributes: { user_id: "anna" },
+      } as unknown as HomeAssistant["states"][string];
+      const ofMe = pageOf(own, configOf({ owners: { plug: "person.anna" } }));
+      expect(ofMe.discovery.plugs.open).toEqual([]);
+    },
+  );
 
   it("is none when everything is left out, unless it was confirmed", () => {
     const { subject } = pageOf(home()).lines.find((line) => line.subject?.machine)!;
@@ -191,6 +219,9 @@ describe("a lamp and its switch, told by their past", () => {
     expect(told(home)).toEqual([["Arc lamp", "Gets its power from Relay"]]);
     expect(told({ ...home, user: { is_admin: false } })).toEqual([]);
     expect(told(home, { ...configOf(), hide: [relay.id] })).toEqual([]);
+    const { [relay.id]: entry, ...others } = home.entities;
+    const hiddenThere = { ...others, [relay.id]: { ...entry!, hidden: true } };
+    expect(told({ ...home, entities: hiddenThere })).toEqual([]);
     store.relations = [found("feeds", relay.id, lampId, false)];
     expect(told(home)).toEqual([]);
   });
@@ -200,6 +231,17 @@ describe("a lamp and its switch, told by their past", () => {
     expect(told(hall)).toEqual([]);
     for (const answer of [lampId, false as const])
       expect(told(hall, { ...configOf(), light_pairs: { [switchId]: answer } })).toEqual([]);
+  });
+
+  it("counts for nothing once one of them is hidden, also before a new calculation", () => {
+    const relay: FixtureEntity = { id: "switch.relay", device: "relay", area: "hall" };
+    const home = homeWith([...lampWithSwitch("hall"), relay]);
+    expect(asked(home)).toHaveLength(1);
+    // The past knows another switch for the lamp, so nothing is guessed.
+    store.relations = [found("feeds", relay.id, lampId)];
+    expect(asked(home)).toEqual([]);
+    home.entities[relay.id]!.hidden = true;
+    expect(asked(home)).toHaveLength(1);
   });
 
   it("wins over a guess that contradicts it", () => {

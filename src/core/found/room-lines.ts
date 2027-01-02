@@ -2,13 +2,15 @@
 import {
   acceptRoom,
   allowRoom,
+  askedRooms,
   assumedRooms,
   isRefused,
   refuseRoom,
-  storeRoom,
+  type AskedRoom,
   type AssumedRoom,
 } from "../assumed-rooms";
 import type { FullHouseConfig } from "../config";
+import { areasInOrder } from "../home-model";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import { relationsOf } from "../relations/store";
@@ -26,21 +28,30 @@ export interface RoomSubject {
   /** As in `AssumedRoom`. */
   besideId?: string;
   isQuestion?: true;
+  /** Instead of one room: the most likely ones, and all others. */
+  choice?: { likely: NamedArea[]; others: NamedArea[] };
+}
+
+interface NamedArea {
+  id: string;
+  name: string;
 }
 
 type RoomContext = Pick<Context, "hass" | "config" | "discovery">;
 
 export function roomLines(context: RoomContext): FoundLine[] {
   const { hass, config } = context;
-  const rooms = assumedRooms(hass, relationsOf(hass), config.hide).filter(
-    // What was found earlier can name a device that has an owner by now.
-    ({ entityId, besideId }) => ![entityId, besideId].some((id) => isWithheld(context, id)),
-  );
-  const assumed = new Set(rooms.map(({ deviceId }) => deviceId));
+  const relations = relationsOf(hass) ?? [];
+  // What was found earlier can name a device that is hidden or has an owner by now.
+  const isSilent = (id: string): boolean => isWithheld(context, id);
+  const rooms = assumedRooms(hass, relations, config.hide, isSilent);
+  const asked = askedRooms(hass, relations, rooms, isSilent);
+  const open = new Set([...rooms, ...asked].map(({ deviceId }) => deviceId));
   return [
     ...rooms.map((room) => assumedLine(context, room)),
+    ...asked.map((room) => askedLine(context, room)),
     ...Object.entries(config.assumed_rooms ?? {})
-      .filter(([deviceId]) => !assumed.has(deviceId))
+      .filter(([deviceId]) => !open.has(deviceId))
       .flatMap(([deviceId, answer]) => rememberedLine(context, deviceId, answer)),
   ];
 }
@@ -66,6 +77,35 @@ function assumedLine({ hass, config }: RoomContext, room: AssumedRoom): FoundLin
   };
 }
 
+const namedArea = (hass: HomeAssistant, config: FullHouseConfig, id: string): NamedArea => ({
+  id,
+  name: roomName(hass, config, id) ?? id,
+});
+
+const otherAreas = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  areaIds: readonly string[],
+): NamedArea[] =>
+  areasInOrder(hass, config)
+    .filter(({ area_id }) => !areaIds.includes(area_id))
+    .map(({ area_id }) => namedArea(hass, config, area_id));
+
+/** The past leaves several rooms open, so the user is asked which of them it is. */
+function askedLine({ hass, config }: RoomContext, room: AskedRoom): FoundLine {
+  const { deviceId, entityId, areaIds } = room;
+  const likely = areaIds.map((id) => namedArea(hass, config, id));
+  const others = otherAreas(hass, config, areaIds);
+  const isLeft = isRefused(config, deviceId);
+  const question = t(hass, "found_room_asked");
+  return {
+    ...roomLine(hass, { deviceId, choice: { likely, others } }, entityId),
+    group: isLeft ? "left_out" : "rooms",
+    text: isLeft ? t(hass, "found_room_refused") : question,
+    shared: question,
+  };
+}
+
 /** What the settings say of a device for which nothing is assumed now. */
 function rememberedLine(
   context: RoomContext,
@@ -88,9 +128,14 @@ function rememberedLine(
     shared: text,
   });
   if (answer === false) return [line({ deviceId }, "left_out", t(hass, "found_room_refused"))];
-  if (device.area_id !== answer) return [];
-  const room = roomName(hass, config, answer) ?? "";
-  return [line({ deviceId, areaId: answer }, "rooms", t(hass, "found_room_stored", { room }))];
+  if (!hass.areas[answer] || (device.area_id && device.area_id !== answer)) return [];
+  const { id, name } = namedArea(hass, config, answer);
+  const choice = { likely: [{ id, name }], others: otherAreas(hass, config, [id]) };
+  // Without an area a change has broken off, or somebody has taken it away, so it is open again.
+  const text = device.area_id
+    ? t(hass, "found_room_stored", { room: name })
+    : t(hass, "found_room_asked");
+  return [line({ deviceId, choice }, "rooms", text)];
 }
 
 /** What all lines about a room have. */
@@ -114,44 +159,94 @@ function roomLine(
 export function roomStateOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { deviceId, areaId }: RoomSubject,
+  { deviceId, areaId, choice }: RoomSubject,
+  /** Whether Home Assistant still has to show what this page has changed there. */
+  isMoving = false,
 ): LineState {
   const device = hass.devices[deviceId];
-  if (areaId && device?.area_id === areaId) return { is: "accepted" };
-  if (!device || (areaId && device.area_id)) return { is: "settled" };
+  const answer = config.assumed_rooms?.[deviceId];
+  const shownId = device?.area_id ?? undefined;
+  // Another area than the one that was chosen here is none of this page's business.
+  const isOfOthers = shownId !== undefined && !isMoving;
+  if (!device || ((choice || areaId) && isOfOthers && shownId !== answer)) return { is: "settled" };
+  if (choice) {
+    if (answer === false) return { is: "left_out" };
+    if (!answer) return { is: "shown" };
+    return shownId === answer
+      ? { is: "accepted", option: answer }
+      : { is: "shown", option: answer };
+  }
+  if (isMoving && answer === false) return { is: "left_out" };
+  if (areaId && shownId === areaId) return { is: "accepted" };
   if (isRefused(config, deviceId)) return { is: "left_out" };
-  const isWritten = areaId !== undefined && config.assumed_rooms?.[deviceId] === areaId;
-  return { is: "shown", ...(isWritten && { isWritten }) };
+  return { is: "shown" };
 }
 
 /**
  * Both answers stay where they are. Each also takes the other one back, in the settings of the
  * dashboard and in Home Assistant.
  */
-export function roomChoicesOf({ deviceId, areaId }: RoomSubject, state: LineState): Choice[] {
+export function roomChoicesOf(subject: RoomSubject, state: LineState): Choice[] {
+  const { deviceId, areaId, choice } = subject;
+  if (choice) return choicesAmong(deviceId, choice, state);
   if (!areaId) return askAgainChoices(state, (config) => allowRoom(config, deviceId));
-  const { is, isWritten } = state;
-  const isDisabled = is === "settled";
-  const isStored = is === "accepted";
   return [
     {
-      label: "store_room",
-      isPressed: isStored,
-      isDisabled,
-      apply: (hass) => storeRoom(hass, deviceId, areaId),
-      undo: (config) =>
-        is === "left_out" ? refuseRoom(config, deviceId) : allowRoom(config, deviceId),
-      change: (config) => acceptRoom(config, deviceId, areaId),
+      ...storeChoice(deviceId, areaId),
+      isPressed: state.is === "accepted",
+      isDisabled: state.is === "settled",
     },
-    {
-      label: "wrong_room",
-      isPressed: is === "left_out",
-      isDisabled,
-      ...((isStored || isWritten) && {
-        apply: (hass: HomeAssistant) => storeRoom(hass, deviceId, null),
-      }),
-      change: (config) => refuseRoom(config, deviceId),
-    },
+    noneChoice("wrong_room", deviceId, state),
+  ];
+}
+
+const storeChoice = (deviceId: string, areaId: string): Choice => ({
+  label: "store_room",
+  move: { deviceId, areaId },
+  change: (config) => acceptRoom(config, deviceId, areaId),
+});
+
+const noneChoice = (
+  label: "wrong_room" | "no_room",
+  deviceId: string,
+  { is }: LineState,
+): Choice => ({
+  label,
+  isPressed: is === "left_out",
+  isDisabled: is === "settled",
+  move: { deviceId, areaId: null },
+  change: (config) => refuseRoom(config, deviceId),
+});
+
+/** A button for each likely room, one that opens all others, and one for no room at all. */
+function choicesAmong(
+  deviceId: string,
+  { likely, others }: NonNullable<RoomSubject["choice"]>,
+  state: LineState,
+): Choice[] {
+  const isDisabled = state.is === "settled";
+  const storedId = state.is === "accepted" ? state.option : undefined;
+  const store = ({ id, name }: NamedArea): Choice => ({
+    ...storeChoice(deviceId, id),
+    text: name,
+    isPressed: storedId === id,
+    isDisabled,
+  });
+  return [
+    ...likely.map(store),
+    ...(others.length > 0
+      ? [
+          {
+            label: "other_room",
+            isPressed: others.some(({ id }) => id === storedId),
+            isDisabled,
+            asks: others.map(store),
+            asksFor: "rooms",
+            change: (config) => config,
+          } satisfies Choice,
+        ]
+      : []),
+    noneChoice("no_room", deviceId, state),
   ];
 }
 
@@ -160,13 +255,14 @@ export function roomText(
   hass: HomeAssistant,
   config: FullHouseConfig,
   subject: RoomSubject,
-  { is }: LineState,
+  { is, option }: LineState,
   isFile = false,
 ): string {
   if (is === "settled") return t(hass, "found_settled");
   if (is === "left_out") return t(hass, "found_room_refused");
-  const { areaId, besideId, isQuestion } = subject;
-  if (!areaId) return t(hass, "found_asks_again");
+  const { besideId, isQuestion, choice } = subject;
+  const areaId = subject.areaId ?? option;
+  if (!areaId) return t(hass, choice ? "found_room_asked" : "found_asks_again");
   const room = roomName(hass, config, areaId) ?? "";
   // Nothing is assumed of a room in question, also while Home Assistant does not show it yet.
   if (is !== "accepted" && isQuestion && besideId)

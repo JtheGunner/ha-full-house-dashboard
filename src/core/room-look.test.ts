@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { MODES, NASTY, pagesOf, randomColors } from "../../test/backgrounds";
 import type { Backgrounds } from "./background";
 import { groundsOver, type Layer, type Surfaces } from "./background-legible";
-import { BLACK, contrast, mix, parseColor, type Rgb } from "./color";
-import { roomStyle } from "./room-look";
+import { BLACK, contrast, mix, parseColor, type Rgb, WHITE } from "./color";
+import { MARK_PERCENT, roomStyle } from "./room-look";
 import { RoomCard } from "../cards/room-card";
 import { backgroundValues, surfacesOf } from "./background-paint";
 import { skyColors } from "./scenes";
+import { readThemeColor } from "./theme-colors";
 import { TIMES } from "./time-of-day";
-import { type Mode, ROOM_COLORS, STYLES } from "./tokens";
+import { type Mode, ROOM_COLORS, type StyleName, STYLES } from "./tokens";
 
 const value = (css: string, name: string): string =>
   new RegExp(`--fh-${name}: ([^;]+);`).exec(css)?.[1] ?? "";
@@ -91,6 +92,147 @@ describe("roomStyle", () => {
     expect(value(byTheme!, "text-on")).toBe("#15181c");
     for (const style of ["rooms", "sky", "focus"] as const)
       expect(roomStyle({ ...common, style, themeColor })).toBe(roomStyle({ ...common, style }));
+  });
+
+  describe("while somebody is there without a light", () => {
+    const occupied = (
+      style: StyleName,
+      mode: Mode,
+      color: string,
+      backgrounds?: Backgrounds,
+    ): string =>
+      roomStyle({ color, style, mode, isLit: false, isOccupied: true, lamps: [], backgrounds });
+    /** The tile on each of these surfaces, which shine through only in `sky`. */
+    const tilesOf = (css: string, surfaces: Rgb[]): Rgb[] => {
+      const surface = value(css, "surface-occupied");
+      const [, tint, percent] = /^color-mix\(in srgb, (#\w{6}) (\d+)%, var\(--fh-surface\)\)$/.exec(
+        surface,
+      ) ?? [undefined, surface, "100"];
+      return surfaces.map((ground) => mix(parseColor(tint!)!, Number(percent), ground));
+    };
+    const tokenOf = (style: StyleName, mode: Mode, name: string): string =>
+      (STYLES[style][mode] as Record<string, string>)[name]!;
+
+    function expectLegible(css: string, tiles: Rgb[], style: StyleName, mode: Mode, name: string) {
+      const token = (key: string): string => value(css, key) || tokenOf(style, mode, key);
+      const isGlass = style === "sky";
+      const text = parseColor(token("text").replace(/^#fff$/, "#ffffff"))!;
+      const icon = parseColor(value(css, "icon-rest"))!;
+      const disc = parseColor(value(css, "on-icon"))!;
+      for (const tile of tiles) {
+        const soft = isGlass ? mix(text, 88, tile) : parseColor(token("text-soft"))!;
+        const control = isGlass ? mix(text, 14, tile) : parseColor(token("control"))!;
+        const quiet = isGlass ? mix(text, 88, control) : soft;
+        if (style === "rooms") {
+          const mark = mix(icon, MARK_PERCENT, tile);
+          expect(contrast(text, mark), `text on the mark, ${name}`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(soft, mark), `soft text on the mark, ${name}`).toBeGreaterThanOrEqual(
+            4.5,
+          );
+        }
+        expect(contrast(text, tile), `text, ${name}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(soft, tile), `soft text, ${name}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(icon, tile), `icon, ${name}`).toBeGreaterThanOrEqual(3);
+        expect(contrast(quiet, control), `button, ${name}`).toBeGreaterThanOrEqual(3);
+      }
+      expect(contrast(disc, icon), `icon on its disc, ${name}`).toBeGreaterThanOrEqual(3);
+    }
+
+    it.each(MODES)("keeps lamplight and rooms legible on every colour, %s", (mode) => {
+      for (const style of ["lamplight", "rooms"] as const)
+        for (const color of [...ROOM_COLORS, ...extremes]) {
+          const css = occupied(style, mode, color);
+          const surface = parseColor(tokenOf(style, mode, "surface").replace("#fff", "#ffffff"))!;
+          expectLegible(css, tilesOf(css, [surface]), style, mode, `${style}, ${color}`);
+        }
+    });
+
+    it.each(MODES)("keeps sky legible at every time of day, %s", (mode) => {
+      const surfaces = surfacesOf("sky", mode, {}, false);
+      const cards = TIMES.flatMap((time) => skyColors(mode, time)).map(
+        (page) => groundsOver(page, surfaces)[1]!,
+      );
+      for (const color of [...ROOM_COLORS, ...extremes]) {
+        const css = occupied("sky", mode, color);
+        expectLegible(css, tilesOf(css, cards), "sky", mode, color);
+      }
+    });
+
+    it.each(MODES)("keeps sky legible in front of own colours, %s", (mode) => {
+      for (const colors of [...NASTY, ...randomColors(20)]) {
+        const values = backgroundValues({ colors }, "sky", mode, {})!;
+        const usual = surfacesOf("sky", mode, {}, false);
+        const glass = values.surface ? readThemeColor(values.surface)! : usual.rest;
+        const cards = pagesOf(values.background!).map(
+          (page) => groundsOver(page, { ...usual, rest: glass })[1]!,
+        );
+        for (const color of [...ROOM_COLORS, ...extremes]) {
+          const css = occupied("sky", mode, color, { sky: { colors } });
+          expectLegible(css, tilesOf(css, cards), "sky", mode, `${color} on ${colors.join(" ")}`);
+        }
+      }
+    });
+
+    it.each(MODES)("keeps sky legible in front of a picture, %s", (mode) => {
+      const own = { image: "/local/beach.jpg" };
+      const values = backgroundValues(own, "sky", mode, {}, { url: own.image, ratio: 1 })!;
+      const veil = Number(/rgba\(\d+, \d+, \d+, ([\d.]+)\)/.exec(values.background!)![1]);
+      const surfaces = surfacesOf("sky", mode, {}, true);
+      const rest = readThemeColor(values.surface!)!;
+      const cards = [BLACK, WHITE].map(
+        (pixel) => groundsOver(mix(surfaces.page, veil * 100, pixel), { ...surfaces, rest })[1]!,
+      );
+      for (const color of [...ROOM_COLORS, ...extremes]) {
+        const css = occupied("sky", mode, color, { sky: own });
+        expectLegible(css, tilesOf(css, cards), "sky", mode, color);
+      }
+    });
+
+    it.each(MODES)("is stronger than at rest and weaker than with a light in rooms, %s", (mode) => {
+      const base = parseColor(mode === "light" ? "#ffffff" : "#191c20")!;
+      const distance = (color: Rgb): number =>
+        Math.hypot(...color.map((channel, index) => channel - base[index]!));
+      for (const color of ROOM_COLORS) {
+        const common = { color, style: "rooms" as const, mode, lamps: [] };
+        const rest = roomStyle({ ...common, isLit: false });
+        const lit = roomStyle({ ...common, isLit: true });
+        const [atRest] = colorsIn(value(rest, "surface")).map(distance);
+        const [there] = colorsIn(value(occupied("rooms", mode, color), "surface-occupied")).map(
+          distance,
+        );
+        expect(there!, color).toBeGreaterThan(atRest! * 1.2);
+        for (const on of colorsIn(value(lit, "surface-on")).map(distance))
+          expect(there!, color).toBeLessThan(on * 0.9);
+      }
+    });
+
+    it("has the colour of the room, in every style that has one", () => {
+      for (const style of ["lamplight", "rooms", "sky"] as const)
+        for (const mode of MODES) {
+          const all = ROOM_COLORS.map((color) => occupied(style, mode, color));
+          for (const name of ["surface-occupied", "icon-rest"])
+            expect(new Set(all.map((css) => value(css, name))).size).toBe(ROOM_COLORS.length);
+        }
+    });
+
+    it("counts the mark of the tile as strong as it is", () => {
+      const css = String(RoomCard.styles).replace(/\s+/g, " ");
+      expect(css).toContain(`.surface.occupied .mark { opacity: ${MARK_PERCENT / 100}; }`);
+    });
+
+    it("looks as always with a light", () => {
+      for (const style of ["lamplight", "rooms", "sky"] as const) {
+        const lamps = [{ color: "#ffc05c", brightness: 50 }];
+        const common = {
+          color: ROOM_COLORS[0]!,
+          style,
+          mode: "light",
+          isLit: true,
+          lamps,
+        } as const;
+        expect(roomStyle({ ...common, isOccupied: true })).toBe(roomStyle(common));
+      }
+    });
   });
 
   it("leaves focus and theme as they are", () => {

@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -25,6 +25,14 @@ const STOP_TIMEOUT_MS = 20_000;
  * packages they do not start, and the tests see nothing but the invented home.
  */
 const ONLINE_PACKAGES = "gTTS,PyMetno,radios";
+
+/** What Home Assistant shows instead of our dashboard; the night watch also looks at other cards. */
+export interface Shown {
+  /** JavaScript file that is loaded as a resource. */
+  bundle?: string;
+  /** YAML that is added to `configuration.yaml`. */
+  configuration?: string;
+}
 
 export interface Server {
   url: string;
@@ -76,9 +84,8 @@ export function resolveVersion(requested: string | undefined): string {
  * Installs Home Assistant, unless there is an environment that is ready; it fetches the frontend its
  * version needs by itself when it starts.
  */
-export function install(version: string, root: string): void {
+export function install(version: string, root: string, ready = readyEnvironment()): void {
   const environment = join(root, "venv");
-  const ready = readyEnvironment();
   if (ready) return symlinkSync(ready, environment);
   uv(["venv", "--quiet", "--python", PYTHON, environment]);
   uv(["pip", "install", "--quiet", "--python", environment, `homeassistant==${version}`]);
@@ -96,14 +103,18 @@ function writeHttpSettings(config: string, port: number): void {
   writeFileSync(join(config, ".storage/http"), JSON.stringify(stored), { mode: 0o600 });
 }
 
-function prepareConfig(root: string, port: number): string {
+function prepareConfig(root: string, port: number, shown: Shown): string {
+  const { bundle = join(REPOSITORY, "dist", BUILT_FILE), configuration = "" } = shown;
+  const file = basename(bundle);
   const config = join(root, "config");
   mkdirSync(join(config, "www"), { recursive: true });
-  cpSync(join(REPOSITORY, "test/e2e/configuration.yaml"), join(config, "configuration.yaml"));
+  const yaml = readFileSync(join(REPOSITORY, "test/e2e/configuration.yaml"), "utf8");
+  const adapted = `${yaml.replace(BUILT_FILE, file)}${configuration}\n`;
+  writeFileSync(join(config, "configuration.yaml"), adapted);
   cpSync(join(REPOSITORY, "dev/custom_components"), join(config, "custom_components"), {
     recursive: true,
   });
-  cpSync(join(REPOSITORY, "dist", BUILT_FILE), join(config, "www", BUILT_FILE));
+  cpSync(bundle, join(config, "www", file));
   writeHttpSettings(config, port);
   return config;
 }
@@ -142,9 +153,9 @@ async function waitUntilReachable(url: string, child: ChildProcess): Promise<voi
 }
 
 /** Starts Home Assistant, reachable from this computer only, and resolves once it answers. */
-export async function start(root: string, logFile: string): Promise<Server> {
+export async function start(root: string, logFile: string, shown: Shown = {}): Promise<Server> {
   const port = await freePort();
-  const config = prepareConfig(root, port);
+  const config = prepareConfig(root, port, shown);
   const url = `http://${HOST}:${port}`;
   const log = openSync(logFile, "w");
   const child = spawn(
@@ -154,7 +165,9 @@ export async function start(root: string, logFile: string): Promise<Server> {
   );
   closeSync(log);
   // Whatever ends the tests, no Home Assistant stays behind.
-  process.once("exit", () => child.kill("SIGKILL"));
+  const kill = (): boolean => child.kill("SIGKILL");
+  process.once("exit", kill);
+  child.once("exit", () => process.off("exit", kill));
   await new Promise((resolve, reject) => child.once("spawn", resolve).once("error", reject));
   try {
     await waitUntilReachable(url, child);

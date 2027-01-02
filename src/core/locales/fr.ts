@@ -654,6 +654,10 @@ export const fr: Locale = {
     "L'historique laisse supposer où se trouvent ces appareils ; dans Home Assistant, ils n'avaient pas de pièce. Ce que vous n'y enregistrez pas n'est connu que de ce tableau de bord. Une ligne avec « Peut-être » est une question et ne compte qu'une fois la pièce enregistrée.",
   found_room_reason: "{room}, car cela correspond à {device}",
   found_room_maybe: "Peut-être {room} : cela semble correspondre à {device}",
+  found_room_asked:
+    "Dans quelle pièce se trouve-t-il ? Votre réponse est enregistrée dans Home Assistant.",
+  other_room: "Autre pièce",
+  no_room: "Aucune pièce",
   store_room: "Enregistrer dans Home Assistant",
   wrong_room: "Pas là",
   found_room_stored: "Enregistré dans Home Assistant : {room}",

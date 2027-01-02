@@ -1,0 +1,471 @@
+# What has to be set up before the first run is in docs/night-watch.md. It is started by hand alone; a schedule
+# is added once it has proven itself.
+name: Night watch
+
+on:
+  workflow_dispatch:
+    inputs:
+      first-run:
+        description: There was no run before, so nothing was spent yet
+        type: boolean
+        default: false
+
+# Nothing without being asked for: each job names what it needs.
+permissions: {}
+
+concurrency:
+  # Two runs at once could spend more than the month has left.
+  group: night-watch
+  cancel-in-progress: false
+
+env:
+  # The same place in every job: what they hand over names files in it. Each job has a folder of its own there
+  # and is read from that one alone. Outside of the home folder, which only its own user may read.
+  FOLDER: /tmp/night-watch
+
+jobs:
+  # Runs our own code and the Home Assistant of last night. No secrets. What it finds is as good as that
+  # Home Assistant: it could write a finding of its own, which at worst costs an attempt.
+  watch:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    outputs:
+      broken: ${{ steps.watch.outputs.broken }}
+      seal: ${{ steps.watch.outputs.seal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.1"
+          checksum: "90b2f223fb69d19db49e117da601f64978593417988530aa733d456141b4bcbb"
+          enable-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      # As in browser-tests.yaml, but for the whole system: each run of the tests gets a home folder of its own.
+      - name: Use the font of a phone where ours has no letters
+        run: |
+          sudo apt-get install --yes fonts-roboto
+          sudo cp test/e2e/fonts.conf /etc/fonts/local.conf
+          fc-match system-ui:bold | tee /dev/stderr | grep --quiet Roboto
+      - run: npm run build
+      - id: watch
+        run: node scripts/nightwatch/stage.ts watch "$FOLDER"
+        env:
+          # Only to download the public builds of Home Assistant, which GitHub gives to nobody unnamed.
+          GH_TOKEN: ${{ github.token }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: watch
+          path: |
+            ${{ env.FOLDER }}/watch/verdict.json
+            ${{ env.FOLDER }}/watch/finding.json
+            ${{ env.FOLDER }}/watch/pictures/**/*.png
+          retention-days: 30
+
+  # Claude works here. The only job with its key, which Claude itself never gets: a proxy that runs as another
+  # user adds it. Claude works as a third user, without `sudo`: even out of its sandbox it could read neither
+  # the memory of the proxy nor that of the program which runs this job and knows the key, too. Nothing can be
+  # written from here; what Claude changes leaves as a patch. Home Assistant is neither installed nor started,
+  # for its packages could look for the key: Claude gets its source to read.
+  propose:
+    needs: watch
+    if: needs.watch.outputs.broken == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: night-watch
+    permissions:
+      contents: read
+      # To read what the runs of this month have cost.
+      actions: read
+    outputs:
+      seal: ${{ steps.scan.outputs.seal }}
+    env:
+      WATCH_SEAL: ${{ needs.watch.outputs.seal }}
+    steps:
+      # First of all. A run without the key has spent nothing, and the next one knows that.
+      - name: Look whether there is a key
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::The environment night-watch has no secret ANTHROPIC_API_KEY. Nothing was spent. Add it and start again, with first-run ticked as long as no run has worked with the key."
+            exit 1
+          fi
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Install the sandbox
+        run: |
+          sudo apt-get install --yes bubblewrap socat
+          # Ubuntu lets only chosen programs make one.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          # Whoever reaches Docker can read everything on the computer.
+          sudo systemctl stop docker.socket docker.service
+      - name: Install Claude Code
+        run: npm ci --ignore-scripts --prefix scripts/nightwatch/claude-code
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - name: Fetch the sources and read what was spent
+        run: |
+          node scripts/nightwatch/stage.ts sources "$FOLDER"
+          node scripts/nightwatch/stage.ts costs "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIRST_RUN: ${{ inputs.first-run }}
+      # Before Claude starts: whatever runs after it, or has the key, lies where only root can write.
+      - name: Keep what runs later out of reach
+        run: |
+          sudo mkdir /usr/lib/night-watch
+          sudo cp "$(command -v node)" /usr/lib/night-watch/node
+          git archive HEAD scripts package.json | sudo tar --extract --no-same-owner --directory=/usr/lib/night-watch
+      - name: Give Claude a user of its own
+        run: |
+          # A system user: it gets no numbers of other users, under which its programs could run as well.
+          sudo useradd --system --create-home --shell /usr/sbin/nologin night-watch-claude
+          sudo cp --recursive . /home/night-watch-claude/repository
+          sudo chown --recursive night-watch-claude: /home/night-watch-claude
+          sudo install --directory --owner=night-watch-claude "$FOLDER/claude"
+          chmod --recursive a+rX "$FOLDER/watch" "$FOLDER/sources" "$FOLDER/costs"
+          chmod 700 "$HOME"
+          # The runner comes with folders that everybody may write to, and programs in them.
+          sudo find / -xdev -ignore_readdir_race \( -type d -o -type f \) -perm -0002 ! -perm -1000 -exec chmod o-w {} +
+      - name: Make up the word that the proxy asks for
+        id: word
+        run: |
+          word=$(openssl rand -hex 32)
+          echo "::add-mask::$word"
+          echo "word=$word" >> "$GITHUB_OUTPUT"
+      # `costs.ts` knows this step by its name: a run in which it did not succeed has spent nothing.
+      - name: Start the proxy that has the key
+        id: proxy
+        run: |
+          sudo useradd --system --shell /usr/sbin/nologin night-watch-proxy
+          # Through a pipe: arguments and variables of a program can be looked up. The number is the limit in
+          # dollars. The log belongs to the user of the job.
+          # shellcheck disable=SC2024
+          printf '%s\n%s\n' "$ANTHROPIC_API_KEY" "$WORD" |
+            sudo --user=night-watch-proxy /usr/lib/night-watch/node \
+              /usr/lib/night-watch/scripts/nightwatch/key-proxy.ts 5 > "$FOLDER/proxy.log" 2>&1 &
+          curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 \
+            --header "x-api-key: $WORD" http://127.0.0.1:8787/spent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WORD: ${{ steps.word.outputs.word }}
+      - name: Let Claude repair it
+        run: |
+          repository=/home/night-watch-claude/repository
+          claude=$repository/scripts/nightwatch/claude-code/node_modules/@anthropic-ai/claude-code-linux-x64
+          # In a group of its own, so that all of it can be ended, and without a way to other rights. The word
+          # goes through a pipe: everybody may look up the variables of such a unit.
+          # shellcheck disable=SC2016,SC2024
+          printf '%s\n' "$NIGHT_WATCH_PROXY_WORD" |
+            sudo systemd-run --unit=night-watch-claude --uid=night-watch-claude --gid=night-watch-claude \
+              --pipe --wait --collect --quiet \
+              --property=KillMode=control-group --property=TimeoutStopSec=10 \
+              --property=NoNewPrivileges=yes \
+              --working-directory="$repository" --setenv=HOME=/home/night-watch-claude \
+              --setenv="PATH=$claude:$PATH" --setenv="NIGHT_WATCH_PROXY=$NIGHT_WATCH_PROXY" \
+              --setenv="WATCH_SEAL=$WATCH_SEAL" \
+              bash -c 'read -r NIGHT_WATCH_PROXY_WORD && export NIGHT_WATCH_PROXY_WORD &&
+                exec node scripts/nightwatch/stage.ts propose "$1" < /dev/null' - "$FOLDER" \
+              > "$FOLDER/propose.log" 2>&1
+        env:
+          NIGHT_WATCH_PROXY: http://127.0.0.1:8787
+          NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
+      # What that user left is nobody's word: `take.ts` writes down the costs that the proxy has counted.
+      - name: End what Claude has started, and take what it left
+        id: take
+        if: always() && steps.proxy.outcome == 'success'
+        timeout-minutes: 5
+        run: |
+          # Nor can it plan anything for later.
+          sudo chage --expiredate 0 night-watch-claude
+          # The whole group, whatever user a program in it says that it is.
+          unit=night-watch-claude.service
+          sudo systemctl kill --signal=KILL "$unit" 2> /dev/null || true
+          sudo systemctl stop "$unit" 2> /dev/null || true
+          is_left() {
+            [ -e "/sys/fs/cgroup/system.slice/$unit" ] || pgrep --uid night-watch-claude > /dev/null
+          }
+          for _ in 1 2 3 4 5; do is_left || break; sleep 1; done
+          if is_left; then
+            echo "::error::Something that Claude has started still runs. Nothing is taken."
+            exit 1
+          fi
+          /usr/lib/night-watch/node /usr/lib/night-watch/scripts/nightwatch/stage.ts take "$FOLDER"
+        env:
+          NIGHT_WATCH_PROXY: http://127.0.0.1:8787
+          NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
+      # Also shows the logs of Claude and of the proxy. Without it nothing leaves this job, not even the costs:
+      # the next run then spends nothing until a person has looked.
+      - name: Look for the key in what leaves
+        id: scan
+        if: always() && steps.take.outcome == 'success'
+        run: /usr/lib/night-watch/node /usr/lib/night-watch/scripts/nightwatch/stage.ts scan "$FOLDER"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # The next run takes only the record that this job names in its log, which no other job can write to.
+      - name: Hand over the costs
+        id: costs
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: night-watch-costs
+          path: ${{ env.FOLDER }}/costs/runs.jsonl
+          retention-days: 90
+          if-no-files-found: error
+      - name: Name the costs
+        if: always() && steps.costs.outcome == 'success'
+        run: echo "night-watch-costs $DIGEST"
+        env:
+          DIGEST: ${{ steps.costs.outputs.artifact-digest }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proposal
+          path: |
+            ${{ env.FOLDER }}/proposal/proposal.json
+            ${{ env.FOLDER }}/proposal/proposal.patch
+          if-no-files-found: error
+          retention-days: 30
+
+  # Makes the patch that is checked, with the built file in it. Runs neither the repair nor Home Assistant, so
+  # that nothing of them can change what is handed over. No secrets.
+  assemble:
+    needs: [watch, propose]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      usable: ${{ steps.assemble.outputs.usable }}
+      sha256: ${{ steps.assemble.outputs.sha256 }}
+      seal: ${{ steps.assemble.outputs.seal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Install the sandbox
+        run: |
+          sudo apt-get install --yes bubblewrap
+          # Ubuntu lets only chosen programs make one.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposal
+          path: ${{ env.FOLDER }}/proposal
+      - id: assemble
+        run: node scripts/nightwatch/stage.ts assemble "$FOLDER"
+        env:
+          WATCH_SEAL: ${{ needs.watch.outputs.seal }}
+          PROPOSAL_SEAL: ${{ needs.propose.outputs.seal }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assembled
+          path: |
+            ${{ env.FOLDER }}/assembled/assembled.json
+            ${{ env.FOLDER }}/assembled/assembled.patch
+          if-no-files-found: error
+          retention-days: 30
+
+  # Runs what Claude wrote, in the sandbox, and Home Assistant. No secrets, and no token in the step that does
+  # it. It can leave nothing but a result. That one could be false: code can deceive the tests it runs in.
+  test:
+    needs: [watch, assemble]
+    if: needs.assemble.outputs.usable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # `partsOf` in scripts/nightwatch/conclude.ts, for three versions.
+        part:
+          - checks
+          - looks-1
+          - tests-1-1
+          - tests-1-2
+          - tests-1-3
+          - tests-1-4
+          - looks-2
+          - tests-2-1
+          - tests-2-2
+          - tests-2-3
+          - tests-2-4
+          - looks-3
+          - tests-3-1
+          - tests-3-2
+          - tests-3-3
+          - tests-3-4
+    env:
+      PART: ${{ matrix.part }}
+      WATCH_SEAL: ${{ needs.watch.outputs.seal }}
+      ASSEMBLED_SEAL: ${{ needs.assemble.outputs.seal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.1"
+          checksum: "90b2f223fb69d19db49e117da601f64978593417988530aa733d456141b4bcbb"
+          enable-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      # As in browser-tests.yaml, but for the whole system: each run of the tests gets a home folder of its own.
+      - name: Use the font of a phone where ours has no letters
+        run: |
+          sudo apt-get install --yes fonts-roboto
+          sudo cp test/e2e/fonts.conf /etc/fonts/local.conf
+          fc-match system-ui:bold | tee /dev/stderr | grep --quiet Roboto
+      - name: Install the sandbox
+        run: |
+          sudo apt-get install --yes bubblewrap
+          # Ubuntu lets only chosen programs make one.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assembled
+          path: ${{ env.FOLDER }}/assembled
+      - run: node scripts/nightwatch/stage.ts install "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node scripts/nightwatch/stage.ts part "$FOLDER"
+      - name: Hand over the result
+        id: result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result-${{ matrix.part }}
+          path: ${{ env.FOLDER }}/result/result.json
+          if-no-files-found: error
+          retention-days: 30
+      # Only the result that this job names in its log counts for its part.
+      - name: Name the result
+        run: echo "night-watch-result $DIGEST"
+        env:
+          DIGEST: ${{ steps.result.outputs.artifact-digest }}
+
+  # Puts the results together. Runs nothing of others, and a part without a result turns the repair down.
+  conclude:
+    needs: [assemble, test]
+    if: ${{ !cancelled() && needs.assemble.outputs.usable == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # To read the results, and which job has made each of them.
+      actions: read
+    outputs:
+      usable: ${{ steps.conclude.outputs.usable }}
+      seal: ${{ steps.conclude.outputs.seal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assembled
+          path: ${{ env.FOLDER }}/assembled
+      - id: conclude
+        run: node scripts/nightwatch/stage.ts conclude "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSEMBLED_SEAL: ${{ needs.assemble.outputs.seal }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checked
+          path: |
+            ${{ env.FOLDER }}/checked/checked.json
+            ${{ env.FOLDER }}/checked/checked.patch
+          if-no-files-found: error
+          retention-days: 30
+
+  # May write, so it runs nothing of the patch. It makes sure itself that the patch is the one that was
+  # assembled and changes only what it may, and opens a pull request as a draft. The owner decides about it.
+  publish:
+    needs: [watch, propose, assemble, conclude]
+    if: ${{ !cancelled() && needs.conclude.outputs.usable == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      # As on the main branch, for the program that reads the changes. No scripts, and no token yet.
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposal
+          path: ${{ env.FOLDER }}/proposal
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: checked
+          path: ${{ env.FOLDER }}/checked
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          node scripts/nightwatch/stage.ts publish "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # By way of GitHub and not of the files, from jobs that run no code of others.
+          CHECKED_SHA256: ${{ needs.assemble.outputs.sha256 }}
+          WATCH_SEAL: ${{ needs.watch.outputs.seal }}
+          PROPOSAL_SEAL: ${{ needs.propose.outputs.seal }}
+          CHECKED_SEAL: ${{ needs.conclude.outputs.seal }}

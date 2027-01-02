@@ -6,7 +6,7 @@ const KEY = "full-house-relations";
 /** When a calculation began that has not ended yet. */
 const STARTED_KEY = "full-house-relations-started";
 /** To be raised when the rules find something else, so that nobody keeps what the old ones found. */
-const ALGORITHM = 5;
+const ALGORITHM = 6;
 const NAMES: Record<RelationName, true> = {
   same_room: true,
   feeds: true,
@@ -28,16 +28,20 @@ export interface Found {
 export const signatureOf = (entities: Recorded[]): string[] =>
   entities.map(({ id, kind, device }) => [id, kind, device ?? ""].join(" "));
 
+const isTexts = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+
 function isRelation(value: unknown): value is Relation {
   if (!isRecord(value)) return false;
-  const { relation, a, b, confidence, shown } = value;
+  const { relation, a, b, confidence, shown, candidates } = value;
   return (
     typeof relation === "string" &&
     Object.hasOwn(NAMES, relation) &&
     typeof a === "string" &&
     typeof b === "string" &&
     typeof confidence === "number" &&
-    typeof shown === "boolean"
+    typeof shown === "boolean" &&
+    (candidates === undefined || isTexts(candidates))
   );
 }
 
@@ -48,8 +52,7 @@ export function readFound(): Found | undefined {
     if (!isRecord(kept) || kept.algorithm !== ALGORITHM) return undefined;
     const { relations, entities, calculatedAt } = kept;
     if (!Array.isArray(relations) || !relations.every(isRelation)) return undefined;
-    if (!Array.isArray(entities) || !entities.every((id) => typeof id === "string"))
-      return undefined;
+    if (!isTexts(entities)) return undefined;
     // A clock that was wrong must not keep it for ever.
     if (typeof calculatedAt !== "number" || calculatedAt > Date.now()) return undefined;
     return {
@@ -65,14 +68,17 @@ export function readFound(): Found | undefined {
 
 /** Without a place to keep it, it is calculated anew the next time. */
 export function keepFound(found: Found): void {
-  const relations = found.relations.map(({ relation, a, b, confidence, shown, isSure }) => ({
-    relation,
-    a,
-    b,
-    confidence,
-    shown,
-    ...(isSure && { isSure }),
-  }));
+  const relations = found.relations.map(
+    ({ relation, a, b, confidence, shown, isSure, candidates }) => ({
+      relation,
+      a,
+      b,
+      confidence,
+      shown,
+      ...(isSure && { isSure }),
+      ...(candidates && { candidates }),
+    }),
+  );
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...found, relations, algorithm: ALGORITHM }));
   } catch (error) {

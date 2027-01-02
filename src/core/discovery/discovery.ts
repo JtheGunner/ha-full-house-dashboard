@@ -3,6 +3,7 @@ import { groupMembers } from "../groups";
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { browsersOf, screenLights, type Home } from "../home-model";
 import { pairableIn, type PairableLights } from "../light-pairs";
+import { isValveSwitch } from "../press";
 import { domainOf } from "../state";
 import { relationsOf } from "../relations/store";
 import type { HomeAssistant } from "../types";
@@ -163,7 +164,13 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const recognised = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
   const near = socketsOf(hass, inventory, recognised, topics);
-  const direct = [...new Set([...near, ...confirmedPlugs(config)])];
+  // A valve asks before it opens and closes at once, the other way round than a socket. A group that
+  // the user called one has a machine as well.
+  const isValveItself = (id: string): boolean =>
+    groupMembers(hass, id) === undefined && isValveSwitch(hass, id);
+  const direct = [...new Set([...near, ...confirmedPlugs(config)])].filter(
+    (id) => !isValveItself(id),
+  );
   const guarded = direct.filter((id) => !switchable.has(id));
   const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
   const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>
@@ -182,14 +189,22 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const personal = personalDevicesOf(hass, inventory, fields, topics);
   const privateOwners = privateOwnersOf(hass, inventory, fields, topics);
   const rated = seenOf(recognised, (id) => !isHiddenValue(hass, { privateOwners }, id));
-  const relations = relationsOf(hass);
+  // What is hidden or of a person by now tells nothing any more, and is not asked about.
+  const isOpen = (id: string): boolean =>
+    visible.has(id) &&
+    !privateOwners.all.has(id) &&
+    !privateOwners.all.has(hass.entities[id]?.device_id ?? id);
+  const relations = relationsOf(hass)?.filter(
+    // Behind a plug is a kind of machine, and no entity.
+    ({ relation, a, b }) => isOpen(a) && (relation === "machine" || isOpen(b)),
+  );
   // What is protected anyway, or has its switch by choice, needs no answer.
   const behind = machinesBehind(hass, relations).filter(
     ({ switchId }) =>
-      visible.has(switchId) &&
+      isOpen(switchId) &&
       !near.includes(switchId) &&
-      !switchable.has(switchId) &&
-      !isHiddenValue(hass, { privateOwners }, switchId),
+      !isValveItself(switchId) &&
+      !switchable.has(switchId),
   );
   const answerOf = ({ switchId }: MachineBehind) => topics?.machines?.[switchId];
   return {

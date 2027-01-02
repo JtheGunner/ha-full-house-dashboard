@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { HomeAssistantClient } from "./client";
-import { resetDashboard } from "./dashboards";
+import { HomeAssistantClient } from "./client.ts";
+import { resetDashboard } from "./dashboards.ts";
 
 interface Tokens {
   access_token: string;
@@ -85,8 +85,16 @@ function browserLogin(url: string, clientId: string, tokens: Tokens): object {
   return { cookies: [], origins: [{ origin: url, localStorage }] };
 }
 
-/** Prepares a fresh Home Assistant, writes the login for the browser and returns the token. */
-export async function setUp(url: string, dashboards: string[], loginFile: string): Promise<string> {
+/**
+ * Prepares a fresh Home Assistant, writes the login for the browser and returns the token. Each
+ * dashboard gets its content from `fill`, by default the automatic one of ours.
+ */
+export async function setUp(
+  url: string,
+  dashboards: string[],
+  loginFile: string,
+  fill: (client: HomeAssistantClient, path: string) => Promise<unknown> = resetDashboard,
+): Promise<string> {
   const clientId = `${url}/`;
   const tokens = await createAdmin(url, clientId);
   const client = await HomeAssistantClient.connect(url, tokens.access_token);
@@ -95,7 +103,7 @@ export async function setUp(url: string, dashboards: string[], loginFile: string
     await waitForHome(client);
     for (const path of dashboards) {
       await client.call("lovelace/dashboards/create", { url_path: path, title: path });
-      await resetDashboard(client, path);
+      await fill(client, path);
     }
   } finally {
     client.close();

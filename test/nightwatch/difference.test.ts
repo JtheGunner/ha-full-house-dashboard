@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import { differencesBetween, identityOf } from "../../scripts/nightwatch/difference";
+import { item, look, recording, REST } from "./recordings";
+
+const PATH = "a-card/span";
+
+const aspects = (...both: Parameters<typeof differencesBetween>): (string | undefined)[] =>
+  differencesBetween(...both).map(({ aspect }) => aspect);
+
+describe("two looks", () => {
+  const before = recording([item(PATH)]);
+  const changed = (changes: Parameters<typeof item>[1]) => recording([item(PATH, changes)]);
+
+  it("do not differ when nothing changed", () => {
+    expect(differencesBetween(before, before)).toEqual([]);
+  });
+
+  it.each([
+    ["invisible", { visible: false }],
+    ["empty", { painted: false }],
+    ["cut", { shown: 0.5 }],
+    ["covered", { covered: true }],
+    ["unreadable", { contrast: 1.3 }],
+    ["unstyled", { font: "Times" }],
+    ["colour", { colour: "rgb(90, 90, 90)" }],
+    ["text", { text: "undefined" }],
+    ["size", { box: [10, 10, 300, 20] }],
+  ] as const)("tell that something is %s", (aspect, changes) => {
+    expect(aspects(before, changed(changes as Parameters<typeof item>[1]))).toEqual([aspect]);
+  });
+
+  it("name an element the browser does not know any more once, without what was in it", () => {
+    const button = (defined: boolean) => item("a-card/ha-button", { defined, kind: "part" });
+    const old = recording([button(true), item("a-card/ha-button>/span")]);
+    const now = recording([button(false)]);
+    expect(differencesBetween(old, now)).toMatchObject([
+      { kind: "missing", aspect: "element", where: `a-card/ha-button (${REST})` },
+    ]);
+  });
+
+  it("do not count times, dates and what changes by itself", () => {
+    const since = (text: string) => recording([item(PATH, { text })]);
+    expect(aspects(since("5 minutes ago"), since("1 hour ago"))).toEqual([]);
+    expect(aspects(since("12:30"), since("12:31"))).toEqual([]);
+    const restless = recording([item(PATH, { text: "3" })], {
+      unsteady: { [REST]: [`${PATH} text`] },
+    });
+    expect(aspects(restless, since("4"))).toEqual([]);
+  });
+
+  it("tell a colour of the subject, and one whose variable is gone, from one of Home Assistant", () => {
+    const red = { colour: "rgb(200, 0, 0)" };
+    const grey = changed({ colour: "rgb(90, 90, 90)" });
+    expect(aspects(changed({ ...red, ownColour: true }), grey)).toEqual(["own-colour"]);
+    const old = changed(red);
+    old.available.variables = ["--state-light-color"];
+    expect(aspects(old, grey)).toEqual(["hint", "unstyled"]);
+  });
+
+  it("tell things that lie on each other or changed places, but no shift", () => {
+    const two = (left: number, top: number) =>
+      recording([item("a-card/span"), item("a-card/span2", { box: [left, top, 100, 20] })]);
+    expect(aspects(two(120, 10), two(140, 14))).toEqual([]);
+    expect(aspects(two(120, 10), two(10, 40))).toEqual(["moved"]);
+    expect(aspects(two(120, 10), two(40, 12))).toEqual(["overlap"]);
+  });
+
+  it("show a new error card", () => {
+    const now = recording([item(PATH)]);
+    now.looks[REST]!.errorCards = ["Configuration error"];
+    expect(aspects(before, now)).toEqual(["card"]);
+  });
+});
+
+describe("two reactions", () => {
+  const PRESS = "desktop: press on a-card/button";
+  const reacting = (effects: string[], where = PRESS) =>
+    recording([], { reactions: { [where]: effects } });
+
+  it("do not differ when on became off, or only colours differ", () => {
+    const on = reacting(["calls light.turn_on light.desk", "changes a colour"]);
+    expect(aspects(on, reacting(["calls light.turn_off light.desk"]))).toEqual([]);
+  });
+
+  it("tell a press that does nothing, less, something else or more", () => {
+    const dialog = reacting(["opens a dialog"]);
+    expect(aspects(dialog, reacting([]))).toEqual(["lost"]);
+    expect(aspects(dialog, reacting(["goes to /x"]))).toEqual(["changed"]);
+    expect(aspects(dialog, reacting(["opens a dialog", "goes to /x"]))).toEqual(["added"]);
+  });
+
+  it("are judged the same on the dashboard made by hand", () => {
+    const where = "desktop, by hand: press on a-card/button";
+    const press = reacting(["calls light.toggle light.desk", "changes a colour"], where);
+    expect(aspects(press, reacting([], where))).toEqual(["lost"]);
+    expect(aspects(press, reacting(["calls light.toggle light.desk"], where))).toEqual([]);
+  });
+
+  it("tell a card that no longer follows the state", () => {
+    const where = "desktop: light.desk becomes off";
+    const both = ["changes a colour", "changes a text"];
+    expect(aspects(reacting(both, where), reacting(["changes a text"], where))).toEqual(["lost"]);
+  });
+
+  it("do not compare a double press that does what one press does", () => {
+    const double = "desktop: double press on a-card/button";
+    const old = recording([], {
+      reactions: { [PRESS]: ["opens a dialog"], [double]: ["opens a dialog"] },
+    });
+    const now = recording([], { reactions: { [PRESS]: ["opens a dialog"], [double]: [] } });
+    expect(aspects(old, now)).toEqual([]);
+  });
+
+  it("count the fields of a form that can be used", () => {
+    const form = (...works: boolean[]) =>
+      recording([], {
+        reactions: Object.fromEntries(
+          works.map((isWorking, index) => [
+            `desktop: editor of custom:a-card: form field ${index}`,
+            isWorking ? ["changes the configuration"] : [],
+          ]),
+        ),
+      });
+    expect(differencesBetween(form(true, true, true), form(true, false, false))).toMatchObject([
+      { aspect: "field", measured: { before: 3, after: 1 } },
+    ]);
+  });
+
+  it("tell a menu that is no longer hidden", () => {
+    const hiding = (isHidden: boolean) =>
+      recording([], {
+        around: { desktop: ["ha-sidebar"] },
+        looks: { [REST]: look([], { around: isHidden ? [] : ["ha-sidebar"] }) },
+      });
+    expect(aspects(hiding(true), hiding(false))).toEqual(["lost"]);
+  });
+});
+
+describe("what is missing or wrong", () => {
+  it("is what was there before", () => {
+    const old = recording([]);
+    old.available = { ...old.available, commands: ["a/b", "c/d"], services: ["light.toggle"] };
+    const now = recording([]);
+    now.available = { ...now.available, commands: ["a/b"] };
+    expect(differencesBetween(old, now).map(({ where }) => where)).toEqual([
+      "command c/d",
+      "service light.toggle",
+    ]);
+  });
+
+  it("are new errors, and those of Home Assistant alone are told apart", () => {
+    const problem = (text: string, isOwn: boolean) => ({
+      aspect: "exception" as const,
+      text,
+      isOwn,
+    });
+    const old = recording([], { problems: [problem("old", true)] });
+    const now = recording([], {
+      problems: [problem("old", true), problem("new", true), problem("else", false)],
+    });
+    expect(aspects(old, now)).toEqual(["exception", "other"]);
+  });
+});
+
+it("recognizes a difference on the other screen", () => {
+  const difference = { kind: "look", aspect: "gone", before: "", after: "" } as const;
+  expect(identityOf({ ...difference, where: "a-card (phone at rest)" })).toBe(
+    identityOf({ ...difference, where: "a-card (desktop at rest)" }),
+  );
+});
