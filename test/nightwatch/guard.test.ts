@@ -358,7 +358,10 @@ describe("a repair is let through when it", () => {
     const after = `${before}\nexport const write = () => store(process.env.PORT);`;
     expect(guard([change(path, before, after)])).toEqual({
       rejections: [],
-      flags: [expect.stringContaining("setup of the tests")],
+      flags: [
+        expect.stringContaining("setup of the tests"),
+        `${path}:3 reaches for the computer it runs on: store(process.env.PORT)`,
+      ],
     });
     const slower = before.replace("180_000", "600_000");
     expect(guard([change(path, before, slower)]).rejections.join()).toContain("START_TIMEOUT_MS");
@@ -370,5 +373,60 @@ describe("a repair is let through when it", () => {
       change("dist/ha-full-house-dashboard.js", "a", "b?.c"),
     ]);
     expect(review).toEqual({ rejections: [], flags: ["No test was added for the change"] });
+  });
+});
+
+describe("what could do harm is shown to a person, with its line", () => {
+  const before = `
+export function open(hass) {
+  const shown = localStorage.getItem("shown");
+  return hass.show(shown);
+}`;
+  const flagsFor = (path: string, from: string, to: string): string =>
+    guard([change(path, before, before.replace(from, to))]).flags.join("\n");
+
+  it.each([
+    ["a request", 'fetch("/api/x");'],
+    ["a hidden request", 'globalThis["fe" + "tch"]("/api/x");'],
+    ["a request by another name", "const all = window; all[name]();"],
+    ["an escaped name", 'f\\u0065tch("/api/x");'],
+    ["a picture as a request", "new Image().src = address;"],
+    ["a beacon", "navigator.sendBeacon(address, text);"],
+    ["a socket", "new WebSocket(address);"],
+    ["the sign-in", "send(localStorage.hassTokens);"],
+    ["the sign-in of hass", "send(hass.auth.data);"],
+    ["a cookie", "send(document.cookie);"],
+    ["another use of the storage", 'localStorage.setItem("a", "b");'],
+    ["something later", "setTimeout(go, 86_400_000);"],
+    ["something again and again", "setInterval(go, 1000);"],
+    ["something at a certain time", "if (Date.now() > 1_800_000_000_000) go();"],
+    ["code from elsewhere", "import(address);"],
+    ["code in a text", "eval(text);"],
+    ["code in a text, in another way", 'new Function("return 1")();'],
+    ["code in a text, by the constructor", 'open.constructor("return 1")();'],
+    ["a hidden text", 'go(atob("aGFsbG8="));'],
+    ["another address", 'go("https://example.com/a");'],
+    ["another page", "location.href = address;"],
+    ["raw HTML", "box.innerHTML = text;"],
+  ])("such as %s", (_, code) => {
+    const flags = flagsFor(SOURCE, "return hass", `${code}\n  return hass`);
+    expect(flags).toContain(`${SOURCE}:4`);
+    // In a test it runs as well.
+    expect(flagsFor("src/a.test.ts", "return hass", `${code}\n  return hass`)).toContain(":4");
+  });
+
+  it("such as what was there and now does something else", () => {
+    expect(flagsFor(SOURCE, 'getItem("shown")', "getItem(name)")).toContain(`${SOURCE}:3`);
+  });
+
+  it("such as the computer it runs on, in a test", () => {
+    const test = `import { rmSync } from "node:fs";\n${before}`;
+    expect(guard([change("src/a.test.ts", before, test)]).flags.join()).toContain("node:fs");
+  });
+
+  it("but not what was there before", () => {
+    const moved = before.replace("return", "\n\n  return");
+    const flags = guard([change(SOURCE, before, moved)]).flags;
+    expect(flags).toEqual(["No test was added for the change"]);
   });
 });

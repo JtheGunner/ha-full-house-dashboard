@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { newPlaces } from "./harm.ts";
 import {
   namesOf,
   OUTSIDE,
@@ -461,6 +462,10 @@ export function guard(changes: ChangedFile[], allowed: AllowedFiles = OWN_FILES)
   }
   const tests = reviewTests(changes, allowed.runners);
   const sources = reviewSources(changes);
+  for (const { path, before = "", after = "" } of changes)
+    if (CODE.test(path) && !BUILT.test(path))
+      for (const { line, what, code } of newPlaces(path, before, after))
+        flags.push(`${path}:${line} ${what}: ${code}`);
   const hasSource = changes.some(({ path }) => /^src\//.test(path));
   const hasTest = changes.some(({ path }) => isTest(path));
   if (hasSource && !hasTest) flags.push("No test was added for the change");
