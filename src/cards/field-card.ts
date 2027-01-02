@@ -4,12 +4,8 @@ import { fieldTileFor, type FieldTile, type FieldTopic } from "../core/discovery
 import { EveryMinute } from "../core/every-minute";
 import { loadedNames } from "../core/integration-names";
 import { TOPIC_PATHS } from "../core/navigate";
-import {
-  FIELD_TOPIC_ICONS,
-  FIELD_TOPICS,
-  maySeeFieldTopics,
-  nameOfFieldTopic,
-} from "../core/topics/field-pages";
+import { nameOfPage } from "../core/page-names";
+import { FIELD_TOPIC_ICONS, FIELD_TOPICS, maySeeFieldTopics } from "../core/topics/field-pages";
 import { fieldSummary, watchedOfField } from "../core/topics/field-summary";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -68,7 +64,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
       <span class="icon"><ha-icon .icon=${FIELD_TOPIC_ICONS[config.topic]}></ha-icon></span>
       ${this.pageButton(
         TOPIC_PATHS[config.topic],
-        html`<span class="name">${nameOfFieldTopic(hass, this.dashboard, config.topic)}</span>
+        html`<span class="name">${nameOfPage(hass, this.dashboard, config.topic)}</span>
           <span class="figure">${figure}</span>
           <span class="label">${line}</span>`,
       )}

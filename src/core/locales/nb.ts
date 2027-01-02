@@ -218,7 +218,12 @@ export const nb: Locale = {
   pair_same: "Velg to forskjellige lys.",
   pair_taken: "En av de to er allerede koblet sammen. Koble fra det paret først.",
   pair_other_area: "Begge må være i samme område, eller ingen av dem i noe.",
-  pages_note: "Dine egne sider. Menylinjen nederst viser dem også.",
+  pages_note:
+    "Alle sidene på dette dashbordet. Noen dukker opp av seg selv når det er nok til dem; uten et eget navn beholder de det vanlige. Øyet skjuler bare en side på menylinjen nederst.",
+  pages_note_by_hand:
+    "Sidene på dette dashbordet. Et nytt navn gjelder for fliser og menylinjen nederst; tittelen øverst på en side er et kort som du endrer selv. Øyet skjuler bare en side på menylinjen.",
+  pages_note_without_bar:
+    "Sidene på dette dashbordet. Et nytt navn gjelder for flisene deres; tittelen øverst på en side er et kort som du endrer selv.",
   add_page: "Legg til side",
   new_page: "Ny side",
   sections_note: "Denne siden består av seksjoner. Endre innholdet i koden for dashbordet.",
@@ -231,11 +236,7 @@ export const nb: Locale = {
   no_form: "Skjemaet er ikke tilgjengelig her. Endre innstillingene i koden for dashbordet.",
   not_applied: "Den siste endringen gjelder ikke ennå: {details}",
   pages: "Sider",
-  bar: "Menylinje",
   bar_home: "Start",
-  bar_note:
-    "Menylinjen nederst bytter mellom disse sidene. «Start» er alltid først. En skjult side mangler bare på menylinjen.",
-  bar_empty: "Menylinjen vises så snart det finnes en side i tillegg til «Start».",
   default_order: "Standardrekkefølge",
   program: "Program",
   phase: "Fase",
@@ -325,14 +326,13 @@ export const nb: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Denne siden er for administratorer. De kan vise den for alle i innstillingene for dashbordet.",
-  field_pages_note:
-    "Disse sidene dukker opp av seg selv når det er nok til dem. Uten et eget navn beholder de det vanlige.",
   show_to_everyone: "Vis for alle",
   show_to_everyone_note:
-    "Ellers ser bare administratorer disse sidene. Det holder dashbordet ryddig og er ingen beskyttelse: alle brukere av Home Assistant kan fortsatt lese verdiene.",
+    "Gjelder for Prosjekter og Teknologi samlet. Ellers ser bare administratorer disse sidene. Det holder dashbordet ryddig og er ingen beskyttelse: alle brukere av Home Assistant kan fortsatt lese verdiene.",
   found_by_values: "Gjenkjent på verdiene",
   found_too_little: "Gjenkjent, men foreløpig for lite til en side",
-  config_names: "må ha oppføringer som development: Arbeid, med nøklene development og technology",
+  config_names:
+    "må ha oppføringer som development: Arbeid, med nøklene today, household, security, development og technology",
   no_danger: "Ingen fare",
   danger_smoke: "Røyk",
   danger_carbon_monoxide: "Karbonmonoksid",
@@ -481,11 +481,11 @@ export const nb: Locale = {
   found_note_by_hand:
     "Dette er hva det automatiske utvalget finner. Du kan rette på det, og valget ditt gjelder med en gang for kortene på dashbordet ditt. Nye fliser, kort og sider dukker ikke lenger opp av seg selv, fordi du nå redigerer det for hånd.",
   found_no_tile:
-    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der.",
+    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra {security} eller {household} som alltid viser dem. Det som har et rom, blir værende der.",
   found_no_tile_but_header:
-    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der. Toppteksten sier fra når disse enhetene trenger deg.",
+    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra {security} eller {household} som alltid viser dem. Det som har et rom, blir værende der. Toppteksten sier fra når disse enhetene trenger deg.",
   found_no_tile_but_header_and_hints:
-    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der. Toppteksten og kortet med meldinger sier fra når disse enhetene trenger deg.",
+    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra {security} eller {household} som alltid viser dem. Det som har et rom, blir værende der. Toppteksten og kortet med meldinger sier fra når disse enhetene trenger deg.",
   found_alone:
     "En enslig enhet får ikke sitt eget emne. Den blir værende i rommet sitt, og på startsiden står det når den trenger deg.",
   found_nothing:
@@ -568,7 +568,7 @@ export const nb: Locale = {
     "Er dette en husholdningsmaskin, for eksempel en vaskemaskin? Det kan også være en skriver eller en datamaskin.",
   found_by_user: "Utelatt av deg",
   found_default_list:
-    "Home Assistant oppretter denne listen selv. Den vises under I dag så snart det finnes en kalender eller en annen liste.",
+    "Home Assistant oppretter denne listen selv. Den vises under {today} så snart det finnes en kalender eller en annen liste.",
   found_today_gone: "Dashbordet ditt har ikke lenger noe kort for i dag",
   found_too_many: "Denne tjenesten har flere enn {count} av dem, og bare de første {count} vises",
   found_counting: "Ukenumre og lignende er utelatt",

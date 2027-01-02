@@ -210,7 +210,12 @@ export const zhHans: Locale = {
   pair_same: "请选择两个不同的灯。",
   pair_taken: "其中一个已被关联。请先解除那一对。",
   pair_other_area: "两者必须位于同一区域，或都不属于任何区域。",
-  pages_note: "您自己的页面。底部的导航栏也会显示它们。",
+  pages_note:
+    "此仪表盘的所有页面。内容足够时，部分页面会自动出现；未填写名称时使用默认名称。眼睛图标只会在底部的导航栏中隐藏页面。",
+  pages_note_by_hand:
+    "此仪表盘的页面。新名称适用于磁贴和底部的导航栏；页面顶部的标题是一张卡片，需要您自行更改。眼睛图标只会在导航栏中隐藏页面。",
+  pages_note_without_bar:
+    "此仪表盘的页面。新名称适用于这些页面的磁贴；页面顶部的标题是一张卡片，需要您自行更改。",
   add_page: "添加页面",
   new_page: "新页面",
   sections_note: "此页面由多个部分组成。请在仪表盘的代码中更改其内容。",
@@ -222,11 +227,7 @@ export const zhHans: Locale = {
   no_form: "表单在此处不可用。请在仪表盘的代码中更改设置。",
   not_applied: "最近一次更改尚未生效：{details}",
   pages: "页面",
-  bar: "导航栏",
   bar_home: "首页",
-  bar_note:
-    "底部的导航栏可在这些页面之间切换。“首页”始终排在第一位。隐藏的页面只是不出现在导航栏中。",
-  bar_empty: "除“首页”外还有其他页面时，导航栏就会出现。",
   default_order: "默认顺序",
   program: "程序",
   phase: "阶段",
@@ -315,13 +316,13 @@ export const zhHans: Locale = {
   count_storages: { other: "{count} 个存储" },
   need_of: "{need}：{name}",
   admins_only: "此页面供管理员使用。管理员可以在仪表盘设置中向所有人显示。",
-  field_pages_note: "内容足够时，这些页面会自动出现。未填写名称时使用默认名称。",
   show_to_everyone: "向所有人显示",
   show_to_everyone_note:
-    "否则只有管理员能看到这些页面。这只是为了让仪表盘保持简洁，并非保护措施：Home Assistant 的每个用户仍可读取这些数值。",
+    "同时适用于“项目”和“技术”。否则只有管理员能看到这些页面。这只是为了让仪表盘保持简洁，并非保护措施：Home Assistant 的每个用户仍可读取这些数值。",
   found_by_values: "根据数值识别",
   found_too_little: "已识别，但内容还不足以单独成页",
-  config_names: "需要 development: 工作 等条目，键为 development 和 technology",
+  config_names:
+    "需要 development: 工作 等条目，键为 today、household、security、development 和 technology",
   no_danger: "没有危险",
   danger_smoke: "烟雾",
   danger_carbon_monoxide: "一氧化碳",
@@ -466,11 +467,11 @@ export const zhHans: Locale = {
   found_note_by_hand:
     "这是自动选择的结果。您可以进行更正，您的选择会立即对仪表盘上已有的卡片生效。由于您现在手动编辑仪表盘，新的磁贴、卡片和页面不再自动出现。",
   found_no_tile:
-    "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“安全”或“家务”列表。已有房间的设备仍保留在其房间中。",
+    "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“{security}”或“{household}”列表。已有房间的设备仍保留在其房间中。",
   found_no_tile_but_header:
-    "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“安全”或“家务”列表。已有房间的设备仍保留在其房间中。这些设备需要处理时，页头卡片会提示您。",
+    "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“{security}”或“{household}”列表。已有房间的设备仍保留在其房间中。这些设备需要处理时，页头卡片会提示您。",
   found_no_tile_but_header_and_hints:
-    "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“安全”或“家务”列表。已有房间的设备仍保留在其房间中。这些设备需要处理时，页头卡片和提醒卡片会提示您。",
+    "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“{security}”或“{household}”列表。已有房间的设备仍保留在其房间中。这些设备需要处理时，页头卡片和提醒卡片会提示您。",
   found_alone: "单台设备不会有自己的类别。它会保留在其房间中，需要处理时，首页会提示您。",
   found_nothing: "尚未发现适合各类别的内容。洗衣机、窗户、植物、日历等会自动出现在这里。",
   found_suggested: "可能有用",
@@ -542,7 +543,7 @@ export const zhHans: Locale = {
   found_ask_program: "这是洗衣机之类的家用电器吗？它也可能是打印机或电脑。",
   found_by_user: "由您排除",
   found_default_list:
-    "此清单由 Home Assistant 自动创建。一旦有了日历或其他清单，它就会出现在“今天”中。",
+    "此清单由 Home Assistant 自动创建。一旦有了日历或其他清单，它就会出现在“{today}”中。",
   found_today_gone: "您的仪表盘上已没有今天的卡片",
   found_too_many: "此服务中这类内容超过 {count} 个，仅显示前 {count} 个",
   found_counting: "已排除周数等内容",
