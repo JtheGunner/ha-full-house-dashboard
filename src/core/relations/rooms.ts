@@ -19,6 +19,13 @@ const MIN_TIMES_ON = 20;
 /** With fewer sensors in known areas, the right area may be one that no sensor tells of. */
 const MOST_PLACED = 0.75;
 
+/**
+ * How many areas a question offers. In 13 homes whose sensors nearly all had an area, the right one
+ * was among three for 97 of 100 sensors that could not be placed (seven days); with three quarters
+ * of them for 92, and with half of them only for 83.
+ */
+const CANDIDATES = 3;
+
 const SENSES: readonly string[] = ["motion", "occupancy"];
 
 interface Sensor {
@@ -149,7 +156,13 @@ function roomOf(index: number, sensors: readonly Sensor[], evidence: Matrix): Re
   if (area === null && first && second && hasMostPlaced(sensors)) {
     const evidenceWith = (members: readonly number[]) => members.map((other) => row[other]!);
     const likelihood = likelihoodOfArea(evidenceWith(first.members), evidenceWith(second.members));
-    return relationWith(first.nearest, likelihood, isSureOfArea(likelihood));
+    const isSure = isSureOfArea(likelihood);
+    return {
+      ...relationWith(first.nearest, likelihood, isSure),
+      ...(!isSure && {
+        candidates: areas.slice(0, CANDIDATES).map(({ nearest }) => sensors[nearest]!.id),
+      }),
+    };
   }
 
   const nearest = nearestOf(others);

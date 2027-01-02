@@ -15,7 +15,7 @@ export const isIntegration = ({ id, platform }: Source): boolean => id === platf
 export const isPrivateSource = ({ privateOwners: { all } }: Discovery, source: Source): boolean =>
   source.isPrivate || (!isIntegration(source) && source.things.some(({ id }) => all.has(id)));
 
-/** Hidden, or of a person: nothing about such a thing is said, not even to its owner. */
+/** Hidden here or in Home Assistant, or of a person: nothing about such a thing is said, not even to its owner. */
 export function isWithheld(
   {
     hass,
@@ -24,8 +24,10 @@ export function isWithheld(
   }: { hass: HomeAssistant; config: FullHouseConfig; discovery: Discovery },
   entityId: string,
 ): boolean {
-  const device = hass.entities[entityId]?.device_id ?? entityId;
+  const entry = hass.entities[entityId];
+  const device = entry?.device_id ?? entityId;
   return (
+    entry?.hidden === true ||
     entityIdSet(config.hide).has(entityId) ||
     privateOwners.all.has(entityId) ||
     privateOwners.all.has(device)

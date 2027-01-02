@@ -413,9 +413,11 @@ A device without a room in Home Assistant can still show where it is: a sensor t
 - **Enter in Home Assistant** writes the area into the device registry of Home Assistant, so that it counts everywhere, also outside this dashboard. The dashboard remembers the area under `assumed_rooms`.
 - **Not there** makes the dashboard assume no room for the device, and stores `false`.
 
+Where the past of a motion or presence sensor leaves several rooms open, the line asks **Which room is it in?** instead, with the three most likely rooms, **Another room** for all others and **No room**. It does so only while at least three quarters of these sensors have an area, because with fewer the right room is often missing. A press on a room enters it in Home Assistant at once and can be changed or taken back with another answer at any time. **No room** stores `false`; when you open the page the next time the question is under **Left out**, as long as its past still leaves several rooms open.
+
 A device with several parts that can be in different rooms is not shown in a room by itself, but only asked about: one with several lights or switches, such as a relay with two channels, or with several sensors of one kind (motion, presence, contact, light or power), such as an alarm panel with its detectors. The same is true of a device that only goes with such a part, unless that part has an area of its own.
 
-To take an accepted room back, press **Not there** on its line. It stays under **Room suggested** while Home Assistant has exactly that area for the device, and this removes the area from the registry again. An area that somebody has set to another one is never touched. A refused room is under **Left out**, where you can enter it after all. Once the dashboard no longer has a reason for the room, the line offers **Ask again**, which forgets the refusal. A refused machine behind a plug is brought back in the same way.
+To take an accepted room back, press **Not there** on its line. It stays under **Room suggested** while Home Assistant has exactly that area for the device, and this removes the area from the registry again. When you open the page the next time, the line has its room, **Another room** and **No room** instead. If Home Assistant has no area for the device any more, for example because the connection broke while you changed the room, the line asks for the room again. An area that somebody else has set is never touched. A refused room is under **Left out**, where you can enter it after all. Once the dashboard no longer has a reason for the room, the line offers **Ask again**, which forgets the refusal. A refused machine behind a plug is brought back in the same way.
 
 ```yaml
 assumed_rooms:
@@ -778,6 +780,8 @@ Hold a button of a room tile for half a second to open its popup, also where a t
 The automatic buttons are one per kind of thing, such as light, media or cover, and more of a kind if space is left.
 
 A room with a presence sensor shows with its icon whether somebody is there: on a filled disc for occupied, plain for empty, in a dashed circle for not reachable. Several sensors count as one. This is no button, and it is there only with automatic buttons: with `buttons` or `hide_buttons` it is missing. To see the presence among your own buttons, add the sensor to `buttons`; "Use automatic selection as a start" in the editor does so.
+
+While somebody is there and no light is on, the whole tile also has a soft tint and a fine ring, with own or hidden buttons too. With a light on, it looks like every lit room. A sensor that is not reachable highlights nothing.
 
 `tap_action` is written as in other Home Assistant cards. `more-info` opens the popup of this dashboard; on the room tile it lists the devices of the room. Home Assistant runs the other actions, with its own confirmation and error messages.
 

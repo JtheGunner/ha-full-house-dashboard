@@ -17,6 +17,20 @@ const TOLERANCE_PX = 1;
 const presenceIn = (page: Page, room: string): Locator =>
   page.locator("fh-room-card", { hasText: room }).getByRole("img");
 
+const surfaceOf = (page: Page, room: string): Locator =>
+  page.locator("fh-room-card", { hasText: room }).locator(".surface");
+
+/** What the tile of a small room looks like, and where its parts are. */
+const tileOf = (page: Page) =>
+  surfaceOf(page, "Eingang").evaluate((surface) => {
+    const { backgroundColor, boxShadow } = getComputedStyle(surface);
+    const places = [surface, ...surface.querySelectorAll("*")].map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x, y, width, height].map(Math.round).join(" ");
+    });
+    return { background: backgroundColor, ring: boxShadow.includes("0px 1.5px"), places };
+  });
+
 /** Sets the state of both sensors as an integration would. */
 async function report(state: (room: keyof typeof SENSORS) => string): Promise<void> {
   const { E2E_URL: url, E2E_TOKEN: token } = process.env;
@@ -84,6 +98,11 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
         ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
       );
       expect(moved, `cards that moved with ${state}`).toEqual([]);
+      // With a light the tile looks as always; without one it stands out while somebody is there.
+      await expect(surfaceOf(page, "Wohnzimmer")).toHaveClass("surface on");
+      await expect(surfaceOf(page, "Eingang")).toHaveClass(
+        state === "on" ? "surface occupied" : /^surface\s*$/,
+      );
       for (const room of ROOMS) {
         const place = await presenceIn(page, room).evaluate((element) => {
           const card = (element.getRootNode() as ShadowRoot).host.getBoundingClientRect();
@@ -105,6 +124,37 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
       }
     }
     expect([...places], "places of the presence within a tile").toHaveLength(1);
+  });
+
+for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
+  test(`a tile with own or hidden buttons stands out without moving in the style ${style}`, async ({
+    page,
+    dashboard,
+    homeAssistant,
+  }) => {
+    const room = { type: "custom:fh-room-card", room: "eingang", dashboard: { style } };
+    for (const extra of [{ buttons: ["light.entrance_ceiling"] }, { hide_buttons: true }]) {
+      await report(() => "off");
+      await savePlainDashboard(homeAssistant, dashboard.slice(1), [{ ...room, ...extra }]);
+      await page.goto(`${dashboard}/plain`);
+      await expect(surfaceOf(page, "Eingang")).toBeVisible();
+      await expect(page.locator("fh-room-card")).toHaveAttribute("look", style);
+      await page.evaluate(() => document.fonts.ready);
+      await (await watchLayout(page)).finish();
+      const empty = await tileOf(page);
+      expect(empty.ring).toBe(false);
+
+      await report(() => "on");
+      await expect(presenceIn(page, "Eingang")).toHaveAccessibleName(
+        `${en.chip_presence}: ${en.presence_on}`,
+      );
+      await expect(async () => {
+        const occupied = await tileOf(page);
+        expect(occupied.ring).toBe(true);
+        expect(occupied.background).not.toBe(empty.background);
+        expect(occupied.places).toEqual(empty.places);
+      }).toPass();
+    }
   });
 
 test("the presence and the temperature fit on narrow tiles", async ({

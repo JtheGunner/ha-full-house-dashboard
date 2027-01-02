@@ -1,4 +1,4 @@
-import { GROUNDS, LIGHT_GROUNDS } from "./accent";
+import { GROUNDS, groundsAtRest, LIGHT_GROUNDS } from "./accent";
 import type { Backgrounds } from "./background";
 import { ownGrounds } from "./background-paint";
 import {
@@ -15,7 +15,8 @@ import {
   WHITE,
 } from "./color";
 import { type Lamp, lampLight } from "./lamp-light";
-import { declarations, type Mode, type StyleName } from "./tokens";
+import { occupiedTint } from "./occupied";
+import { declarations, type Mode, type StyleName, STYLES, type Tokens } from "./tokens";
 
 interface RoomLook {
   /** The colour of the room. */
@@ -23,6 +24,8 @@ interface RoomLook {
   style: StyleName;
   mode: Mode;
   isLit: boolean;
+  /** Somebody is there, which only shows without a light. */
+  isOccupied?: boolean;
   /** One for each light of the room, nothing for one that is off. */
   lamps: (Lamp | undefined)[];
   /** In `lamplight`, all lamps shine in this colour instead of their own. */
@@ -36,9 +39,11 @@ const GRAPHIC_RATIO = 3;
 
 /** `rooms`: how many percent of the room's colour are on the tile; a lit one goes from one to the other. */
 const TINTS = {
-  light: { base: "#ffffff", rest: 13, lit: [30, 42] },
-  dark: { base: "#191c20", rest: 20, lit: [46, 36] },
+  light: { base: "#ffffff", rest: 13, occupied: 18, lit: [30, 42] },
+  dark: { base: "#191c20", rest: 20, occupied: 26, lit: [46, 36] },
 } as const;
+/** `rooms`: how strong the large icon is while somebody is there, in percent; as in `room-card.ts`. */
+export const MARK_PERCENT = 18;
 const LIT_BASE = { light: "#ffffff", dark: "#23262c" };
 const TEXTS = {
   light: { text: "#15181c", soft: "#4b535d" },
@@ -55,17 +60,33 @@ const iconValues = (name: "icon-rest" | "icon-on", color: string): Record<string
   "on-icon": toCss(textOn(parseColor(color)!)),
 });
 
-function tinted(color: Rgb, mode: Mode, isLit: boolean): string {
+function tinted(color: Rgb, mode: Mode, isLit: boolean, isOccupied: boolean): string {
   const { text, soft } = TEXTS[mode];
-  const { base, rest, lit } = TINTS[mode];
+  const { base, rest, occupied, lit } = TINTS[mode];
   // A loud colour gives way until the quieter text is legible on it.
   const ground = (percent: number, on: string): Rgb =>
     legible(mix(color, percent, parseColor(on)!), parseColor(soft)!, TEXT_RATIO);
+  if (!isLit && isOccupied) {
+    const surface = ground(occupied, base);
+    const icon = onAll(color, [surface], GRAPHIC_RATIO);
+    // On a narrow tile, text lies on the mark as well.
+    const grounds = [surface, mix(parseColor(icon)!, MARK_PERCENT, surface)];
+    const written = (own: string): string => onAll(parseColor(own)!, grounds, TEXT_RATIO);
+    return declarations({
+      "surface-occupied": toCss(surface),
+      text: written(text),
+      "text-soft": written(soft),
+      "accent-text": written(text),
+      ...iconValues("icon-rest", icon),
+    });
+  }
   if (!isLit) {
     const surface = ground(rest, base);
-    const values = { surface: toCss(surface), text, "text-soft": soft, "accent-text": text };
     return declarations({
-      ...values,
+      surface: toCss(surface),
+      text,
+      "text-soft": soft,
+      "accent-text": text,
       ...iconValues("icon-rest", onAll(color, [surface], GRAPHIC_RATIO)),
     });
   }
@@ -88,7 +109,8 @@ const GLOW_FADE = 0.35;
 const ON_GLOW = { light: { text: INK, soft: 82 }, dark: { text: WHITE, soft: 92 } };
 
 /** A little more than text needs: the worst card alone does not always make the worst mixture. */
-const SAFE_RATIO = TEXT_RATIO + 0.05;
+const RESERVE = 0.05;
+const SAFE_RATIO = TEXT_RATIO + RESERVE;
 
 /** As much of the colour as leaves soft text legible on the way there, because contrast can dip. */
 function glowPercent(color: Rgb, grounds: Rgb[], mode: Mode): number {
@@ -126,12 +148,42 @@ function glowing(color: Rgb, mode: Mode, backgrounds: Backgrounds | undefined): 
   });
 }
 
+/** `sky`: how much of the text colour is in soft text on a card at rest, in percent. */
+const SOFT_AT_REST = 88;
+
+/** `lamplight` and `sky`: a tint on whatever surface the tile has at rest. */
+function occupied(
+  color: Rgb,
+  style: "lamplight" | "sky",
+  mode: Mode,
+  backgrounds: Backgrounds | undefined,
+): string {
+  const quiet = parseColor((STYLES[style][mode] as Tokens)["text-soft"]!);
+  const { text } = ON_GLOW[mode];
+  const isGlass = style === "sky";
+  const grounds = isGlass ? groundsAtRest(style, mode, backgrounds) : [TINTS[mode].base];
+  const tint = occupiedTint({
+    color,
+    grounds: grounds.map((ground) => parseColor(ground)!),
+    // The quiet text has the least contrast, so the other one is legible, too.
+    texts: [(tile) => quiet ?? mix(text, SOFT_AT_REST, tile)],
+    ...(isGlass && { reserve: RESERVE }),
+    mode,
+  });
+  return declarations({
+    "surface-occupied": `color-mix(in srgb, ${toCss(tint.color)} ${tint.percent}%, var(--fh-surface))`,
+    ...iconValues("icon-rest", toCss(tint.icon)),
+  });
+}
+
 /** Sets the colours of a room tile, in the styles where a room has some. */
 export function roomStyle(look: RoomLook): string {
-  const { color, style, mode, isLit, lamps, themeColor, backgrounds } = look;
+  const { color, style, mode, isLit, isOccupied = false, lamps, themeColor, backgrounds } = look;
   const wanted = parseColor(color);
   if (!wanted) return "";
-  if (style === "rooms") return tinted(wanted, mode, isLit);
+  if (style === "rooms") return tinted(wanted, mode, isLit, isOccupied);
+  if (isOccupied && !isLit && (style === "lamplight" || style === "sky"))
+    return occupied(wanted, style, mode, backgrounds);
   if (style === "sky") return isLit ? glowing(wanted, mode, backgrounds) : "";
   if (style !== "lamplight") return "";
   if (!isLit)
