@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { stopWithUs } from "./stopping.ts";
 
 export interface CommandOptions {
   folder?: string;
@@ -73,13 +74,19 @@ export const run: Run = ([program, ...args], options = {}) =>
           killer = setTimeout(() => end("SIGKILL"), TIME_TO_END_MS);
         }, seconds * 1000)
       : undefined;
-    const stopWithUs = (): void => end("SIGKILL");
-    process.once("exit", stopWithUs);
+    const takeBack = stopWithUs(() => end("SIGKILL"));
 
     const output = { stdout: "", stderr: "" };
     child.stdout.setEncoding("utf8").on("data", (text: string) => (output.stdout += text));
     child.stderr.setEncoding("utf8").on("data", (text: string) => (output.stderr += text));
-    child.once("error", reject);
+    child.once("error", (error) => {
+      // One that never began does not end either.
+      if (child.pid === undefined) {
+        clearTimeout(timer);
+        takeBack();
+      }
+      reject(error);
+    });
     child.once("exit", () => {
       end("SIGKILL");
       setTimeout(() => {
@@ -90,7 +97,7 @@ export const run: Run = ([program, ...args], options = {}) =>
     child.once("close", (code, signal) => {
       clearTimeout(timer);
       clearTimeout(killer);
-      process.off("exit", stopWithUs);
+      takeBack();
       resolve({ code: code ?? 1, ...output, isTimedOut, ...(signal && { signal }) });
     });
     // It may end without reading what it gets.

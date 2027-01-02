@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { contradictionOf, plainEnvironment } from "./command.ts";
 import { jobsWith, unconfined, type RunJob } from "./confined-run.ts";
 import { BROWSERS, confine, endLeftovers, type Confine } from "./sandbox.ts";
+import { stopWithUs } from "./stopping.ts";
 import type { Build, Difference, Verdict } from "./types.ts";
 
 export interface BrowserTest {
@@ -377,12 +378,12 @@ export async function startBrowser(
     stdio: ["ignore", "pipe", "inherit"],
   });
   const stop = (): void => {
-    process.off("exit", stop);
+    takeBack();
     child.kill("SIGKILL");
     endLeftovers(folder);
     rmSync(parent, { recursive: true, force: true });
   };
-  process.once("exit", stop);
+  const takeBack = stopWithUs(stop);
   const url = await new Promise<string>((found, reject) => {
     child.once("error", reject).once("exit", () => reject(new Error("The browser did not start")));
     child.stdout.setEncoding("utf8").on("data", (text: string) => {
