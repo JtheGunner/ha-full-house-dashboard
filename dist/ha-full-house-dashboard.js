@@ -39369,6 +39369,10 @@ var gF = 720, _F = {
         .found-link .pane-title {
           margin-bottom: 4px;
         }
+        .found {
+          background: var(--fh-surface);
+          box-shadow: var(--fh-shadow);
+        }
       }
       @container (min-width: 720px) {
         @media (hover: hover) {
@@ -39592,7 +39596,7 @@ var gF = 720, _F = {
 		t && (t.scrollTop = 0);
 	}
 	onToggle(e, t) {
-		t ? this.activeGroup = e : this.isWide && e === this.activeId() && this.ensureOpen(e);
+		t ? this.isWide || (this.activeGroup = e) : this.isWide && e === this.activeId() && this.ensureOpen(e);
 	}
 	onNavKey(e, t) {
 		if (t.length === 0) return;

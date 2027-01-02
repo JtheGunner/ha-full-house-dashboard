@@ -360,6 +360,10 @@ export class SettingsEditor extends LitElement {
         .found-link .pane-title {
           margin-bottom: 4px;
         }
+        .found {
+          background: var(--fh-surface);
+          box-shadow: var(--fh-shadow);
+        }
       }
       @container (min-width: 720px) {
         @media (hover: hover) {
@@ -685,8 +689,9 @@ export class SettingsEditor extends LitElement {
   }
 
   private onToggle(id: GroupId, isOpen: boolean): void {
-    if (isOpen) this.activeGroup = id;
-    else if (this.isWide && id === this.activeId()) this.ensureOpen(id);
+    if (isOpen) {
+      if (!this.isWide) this.activeGroup = id;
+    } else if (this.isWide && id === this.activeId()) this.ensureOpen(id);
   }
 
   private onNavKey(event: KeyboardEvent, groups: GroupEntry[]): void {

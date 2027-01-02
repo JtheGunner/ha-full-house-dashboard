@@ -1109,4 +1109,30 @@ describe("category navigation", () => {
       globalThis.ResizeObserver = realObserver;
     }
   });
+
+  it("ignores queued details toggle events in wide mode so activeGroup cannot snap back", async () => {
+    const realObserver = globalThis.ResizeObserver;
+    let notify: ResizeObserverCallback | undefined;
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        notify = callback;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    try {
+      const element = await editor();
+      notify!([{ contentRect: { width: 800 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await settled(element);
+      await press(element, '[data-tab="moment"]');
+      const rooms = find<HTMLDetailsElement>(element, '[data-group="rooms"]');
+      rooms.open = true;
+      rooms.dispatchEvent(new Event("toggle"));
+      await settled(element);
+      expect(selectedTab(element).dataset.tab).toBe("moment");
+    } finally {
+      globalThis.ResizeObserver = realObserver;
+    }
+  });
 });
