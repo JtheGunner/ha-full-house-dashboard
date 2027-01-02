@@ -574,7 +574,7 @@ Do not test in a real home by copying files into its configuration folder.
 
 - **Licences:** HACS installs the built file alone. So the build copies `THIRD-PARTY-NOTICES.md` to the top of it. Whoever adds a dependency that ends up in the bundle adds its licence there.
 - **HACS:** `.github/workflows/hacs.yaml` checks the repository. HACS also requires a description and topics on GitHub; without them the check fails. In a private copy of the repository the check is skipped, because HACS cannot see it.
-- **Pictures in the README** (`docs/images/`) show the invented home with English names, in a copy outside the repository. No picture of a real home.
+- **Pictures in the README** (`docs/images/`) show the invented home with English names, in a copy outside the repository. They show an evening, with somebody in the entrance and no light there. The clock of the browser has to run for the popups, or their history stays empty. No picture of a real home.
 
 ## Public repository
 
