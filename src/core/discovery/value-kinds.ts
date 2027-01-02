@@ -233,6 +233,10 @@ const PULSE_OR_BREATH = /(^|_)(heart|hrv|respiratory|respiration|breathing|breat
 /** A state in words or a length; the light in a "sleeping room" has another class. */
 const SLEEP_CLASSES = ["", "enum", "duration", "timestamp"];
 
+/** With these, an id speaks of a body, also where every id of the device begins with the same. */
+const SURELY_OF_BODY =
+  /^(heart|hrv|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/;
+
 /** Whether what feels people says that one of them sleeps, or how they breathe. */
 function tellsSleeper(fact: Fact, beside: readonly Fact[]): boolean {
   // Few values have such a word; only for those the whole device is looked at.
@@ -240,7 +244,7 @@ function tellsSleeper(fact: Fact, beside: readonly Fact[]): boolean {
   if (!PULSE_OR_BREATH.test(first) && !SLEEP.test(first)) return false;
   if (!feelsPeople(beside)) return false;
   // Without a device of several parts, the id is all there is.
-  const words = fact.key || wordsOfId(fact, beside) || first;
+  const words = fact.key || wordsOfId(fact, beside, SURELY_OF_BODY) || first;
   if (PULSE_OR_BREATH.test(words)) return true;
   return SLEEP_CLASSES.includes(fact.deviceClass) && SLEEP.test(words) && !OWN_SLEEP.test(words);
 }
@@ -265,7 +269,8 @@ function isOfBody(fact: Fact, beside: readonly Fact[]): boolean {
   if (!mayBeOfBody(fact)) return false;
   // What an integration names only in the id counts as well, but "steps" may be those of a house.
   // Only an id with such a word is compared with the others, because a device can have thousands.
-  const inId = !fact.key && MAY_BE_OF_BODY.test(fact.id) ? wordsOfId(fact, beside) : "";
+  const inId =
+    !fact.key && MAY_BE_OF_BODY.test(fact.id) ? wordsOfId(fact, beside, SURELY_OF_BODY) : "";
   const named = fact.key || inId.replace(/(^|_)steps(?=_|$)/, "");
   const words = new Set(named.split("_"));
   if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;

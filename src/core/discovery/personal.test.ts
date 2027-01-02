@@ -337,6 +337,13 @@ describe("a device that is not one of a person", () => {
     const of = (id: string, unit = ""): Fact => fact("", unit, "", { id: `sensor.${id}` });
     const band = [of("band_blood_oxygen", "%"), of("band_signal", "dBm"), of("band_body_fat", "%")];
     expect(band.map((value) => isHiddenAlone(value, band))).toEqual([true, false, true]);
+    const heart = [of("heart_rate"), of("heart_rate_variability")];
+    expect(heart.map((value) => isHiddenAlone(value, heart))).toEqual([true, true]);
+    const cuff = [of("blood_pressure"), of("blood_pressure_time")];
+    expect(cuff.map((value) => isHiddenAlone(value, cuff))).toEqual([true, true]);
+    const radar = fact("occupancy", "", "occupancy", { domain: "binary_sensor" });
+    const night = [of("sleep_stage"), of("sleep_score"), radar];
+    expect(night.map((value) => isHiddenAlone(value, night))).toEqual([true, true, false]);
     const house = [of("blood_bank_lamp"), of("blood_bank_steps")];
     expect(house.map((value) => isHiddenAlone(value, house))).toEqual([false, false]);
   });

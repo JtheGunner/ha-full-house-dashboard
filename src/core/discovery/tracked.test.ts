@@ -89,5 +89,13 @@ describe("a device without keys", () => {
   it("is none because of its name", () => {
     const phone = named("device_tracker.cat_phone", "sensor.cat_phone_battery battery %");
     expect(trackedKindOf(phone)).toBeUndefined();
+    const pet = named("device_tracker.my_cat", "sensor.my_cat_battery battery %");
+    expect(trackedKindOf(pet)).toBeUndefined();
+  });
+
+  it("is none when it is a phone, whatever it knows", () => {
+    const phone = device("device_tracker.pet", "sensor.odometer distance km");
+    expect(trackedKindOf(phone)).toBe("vehicle");
+    expect(trackedKindOf(phone.map((it) => ({ ...it, platform: "mobile_app" })))).toBeUndefined();
   });
 });

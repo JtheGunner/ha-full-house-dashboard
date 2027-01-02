@@ -21657,10 +21657,13 @@ function kd({ facts: e }) {
 	};
 }
 // src/core/discovery/id-words.ts
-function Ad({ id: e }, t) {
-	let n = jd(e), r = t.filter((t) => t.id !== e).map((e) => jd(e.id)), i = (e) => r.filter((t) => t.slice(0, e + 1).join("_") === n.slice(0, e + 1).join("_")).length * 2 >= Math.max(r.length, 1), a = 0;
-	for (; a < n.length - 1 && i(a);) a++;
-	return a === 0 ? "" : n.slice(a).join("_");
+function Ad({ id: e }, t, n) {
+	let r = jd(e), i = t.filter((t) => t.id !== e).map((e) => jd(e.id).join("_")), a = (e) => r.slice(e).join("_"), o = (e) => {
+		let t = r.slice(0, e).join("_"), n = i.filter((e) => `${e}_`.startsWith(`${t}_`));
+		return n.length > 0 && n.length * 2 >= i.length;
+	}, s = 0;
+	for (; s < r.length && !n?.test(a(s)) && o(s + 1);) s++;
+	return s === 0 && !n?.test(a(0)) ? "" : a(s);
 }
 var jd, Md = e((() => {
 	jd = (e) => e.slice(e.indexOf(".") + 1).split("_");
@@ -21672,6 +21675,7 @@ function Nd(e) {
 	}) : e;
 }
 function Pd(e) {
+	if (e.some(({ platform: e }) => e === "mobile_app")) return;
 	let t = Nd(e);
 	if (t.some(({ key: e }) => ff.test(e))) return (
 	// src/core/discovery/tracked.ts
@@ -22294,27 +22298,27 @@ function eh({ options: e }) {
 	].some((e) => t.has(e));
 }
 function th(e, t) {
-	if (!Fh.includes(e.domain) || ["problem", "battery"].includes(e.deviceClass) || !Lh(e)) return !1;
-	let n = !e.key && Ih.test(e.id) ? Ad(e, t) : "", r = e.key || n.replace(/(^|_)steps(?=_|$)/, ""), i = new Set(r.split("_"));
+	if (!Ih.includes(e.domain) || ["problem", "battery"].includes(e.deviceClass) || !Rh(e)) return !1;
+	let n = !e.key && Lh.test(e.id) ? Ad(e, t, Fh) : "", r = e.key || n.replace(/(^|_)steps(?=_|$)/, ""), i = new Set(r.split("_"));
 	return e.unit === "bpm" || i.has("heart") || eh(e) ? !0 : (e.domain === "event" && jh.test(e.key) && !Mh.test(e.key) || kh.some((t) => t(i, e)) || function(e, t) {
 		let n = e.key || e.id.slice(e.domain.length + 1);
 		if (!Nh.test(n) && !jh.test(n) || !Ah(t)) return !1;
-		let r = e.key || Ad(e, t) || n;
+		let r = e.key || Ad(e, t, Fh) || n;
 		return Nh.test(r) ? !0 : Ph.includes(e.deviceClass) && jh.test(r) && !Mh.test(r);
 	}(e, t)) && !Eh(t);
 }
 function nh(e, t) {
 	return th(e, t) || function(e, t) {
-		if (!Fh.includes(e.domain) || e.category) return !1;
+		if (!Ih.includes(e.domain) || e.category) return !1;
 		let n = function(e) {
-			if (tg.has(e)) return tg.get(e);
-			let t = e.filter((t) => th(t, e) && Rh(t)), n = Ah(e) || Eh(e) || e.some(({ domain: e }) => e === "device_tracker"), r = t.length > 0 && !n ? new Set(t.flatMap(eg)) : void 0;
-			return tg.set(e, r), r;
+			if (ng.has(e)) return ng.get(e);
+			let t = e.filter((t) => th(t, e) && zh(t)), n = Ah(e) || Eh(e) || e.some(({ domain: e }) => e === "device_tracker"), r = t.length > 0 && !n ? new Set(t.flatMap(tg)) : void 0;
+			return ng.set(e, r), r;
 		}(t);
-		return n ? e.domain === "event" || e.deviceClass === "enum" || ng.test(e.key) || eg(e).some((e) => n.has(e)) : !1;
+		return n ? e.domain === "event" || e.deviceClass === "enum" || rg.test(e.key) || tg(e).some((e) => n.has(e)) : !1;
 	}(e, t);
 }
-var rh, ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, _h, vh, yh, bh, xh, Sh, Ch, wh, Th, Eh, Dh, Oh, kh, Ah, jh, Mh, Nh, Ph, Fh, Ih, Lh, Rh, zh, eg, tg, ng, rg = e((() => {
+var rh, ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, _h, vh, yh, bh, xh, Sh, Ch, wh, Th, Eh, Dh, Oh, kh, Ah, jh, Mh, Nh, Ph, Fh, Ih, Lh, Rh, zh, eg, tg, ng, rg, ig = e((() => {
 	Md(), mu(), El(), rh = [
 		"steps",
 		"distance",
@@ -22445,11 +22449,11 @@ var rh, ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, _h, vh, yh, bh, xh, 
 		"enum",
 		"duration",
 		"timestamp"
-	], Fh = [...jl, "event"], Ih = /heart|hrv|respir|breath|blood|systolic|diastolic|body|skin|steps|sleep|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea/, Lh = ({ key: e, id: t, unit: n, deviceClass: r, options: i }) => Ih.test(e || t) || [
+	], Fh = /^(heart|hrv|sleep|asleep|awake|snoring|apnea|respir[a-z]*|breath[a-z]*|systolic|diastolic|blood_(pressure|oxygen|sugar|glucose)|body_(temperature|fat)|skin_temperature)(_|$)/, Ih = [...jl, "event"], Lh = /heart|hrv|respir|breath|blood|systolic|diastolic|body|skin|steps|sleep|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea/, Rh = ({ key: e, id: t, unit: n, deviceClass: r, options: i }) => Lh.test(e || t) || [
 		"bpm",
 		"steps",
 		"mmHg"
-	].includes(n) || r === "blood_glucose_concentration" || i.length > 0, Rh = (e) => e.unit !== "steps" && !e.key.split("_").includes("steps") && (e.unit !== "bpm" || e.key.split("_").includes("heart")), zh = [
+	].includes(n) || r === "blood_glucose_concentration" || i.length > 0, zh = (e) => e.unit !== "steps" && !e.key.split("_").includes("steps") && (e.unit !== "bpm" || e.key.split("_").includes("heart")), eg = [
 		"average",
 		"current",
 		"last",
@@ -22457,9 +22461,9 @@ var rh, ih, ah, oh, sh, ch, lh, uh, dh, fh, ph, mh, hh, gh, _h, vh, yh, bh, xh, 
 		"state",
 		"status",
 		"value"
-	], eg = ({ key: e }) => e.split("_").filter((e) => e !== "" && !zh.includes(e)), tg = /* @__PURE__ */ new WeakMap(), ng = /(^|_)(alarm|wake|wakeup)(_|$)/;
+	], tg = ({ key: e }) => e.split("_").filter((e) => e !== "" && !eg.includes(e)), ng = /* @__PURE__ */ new WeakMap(), rg = /(^|_)(alarm|wake|wakeup)(_|$)/;
 }));
-function ig(e) {
+function ag(e) {
 	let t = (t) => (e.readings ?? []).filter((e) => (
 	// src/core/room-groups.ts
 	function(e) {
@@ -22501,18 +22505,18 @@ function ig(e) {
 		}
 	].filter(({ entities: e }) => e.length > 0);
 }
-var ag = e((() => {
+var og = e((() => {
 	N();
 }));
 // src/core/everyday-values.ts
-function og(e, { entity_id: t, device_id: n, translation_key: r }) {
+function sg(e, { entity_id: t, device_id: n, translation_key: r }) {
 	if (r) return {
 		words: r,
 		isNamed: !1
 	};
 	let i = t.slice(t.indexOf(".") + 1), a = n ? e.devices[n] : void 0;
 	for (let e of [a?.name, a?.name_by_user]) {
-		let t = e && `${mg(e)}_`;
+		let t = e && `${hg(e)}_`;
 		if (t && i.startsWith(t)) return {
 			words: i.slice(t.length),
 			isNamed: !1
@@ -22523,64 +22527,64 @@ function og(e, { entity_id: t, device_id: n, translation_key: r }) {
 		isNamed: !0
 	};
 }
-function sg(e, t) {
+function cg(e, t) {
 	let { device_class: n, unit_of_measurement: r } = e.states[t.entity_id].attributes;
 	return {
 		id: t.entity_id,
 		domain: k(t.entity_id),
-		deviceClass: pg(n),
-		unit: pg(r),
-		...og(e, t),
+		deviceClass: mg(n),
+		unit: mg(r),
+		...sg(e, t),
 		category: t.entity_category ?? ""
 	};
 }
-function cg({ unit: e, words: t }) {
-	if (Pg.includes(e)) return "usage";
-	if (Fg.test(e)) return "flow";
+function lg({ unit: e, words: t }) {
+	if (Fg.includes(e)) return "usage";
+	if (Ig.test(e)) return "flow";
 	if (e === "Ah") return "energy_storage";
-	if (Lg.includes(e)) return "pollutant";
+	if (Rg.includes(e)) return "pollutant";
 	if (/\/\s?[kM]?Wh$/.test(e) && !/^k?g/.test(e)) return "price";
 	if (/^uv/i.test(e) || H("uv_index").test(t)) return "uv";
 	if (e === "pH" || !e && H("ph").test(t)) return "ph";
-	if (Og.test(t)) return "air_quality";
-	if (Rg.test(t) && !Mg.test(t) && !/Wh|^[dhs]$|min/.test(e)) return "pollutant";
-	if (Ig.test(t) && (e === "" || e === "%")) return "flow";
-	if (e === "%") return kg.test(t) ? "position" : Mg.test(t) ? "supply" : Ng.test(t) ? void 0 : Ag.test(t) ? "level" : jg.test(t) ? "supply" : void 0;
-	if (!e) return Eg.test(t) ? "status" : "report";
-}
-function lg(e) {
-	let { domain: t, deviceClass: n, words: r } = e;
-	if (!(t !== "sensor" || e.category === "config" || vg(e))) {
-		if (n === "enum") return Og.test(r) ? "air_quality" : r_.test(r) && !/charg/.test(r) ? void 0 : Eg.test(r) && !Tg.test(r) ? "status" : Dg.test(r) ? "mode" : "report";
-		if (n === "battery") return "charge";
-		if (n === "volume" && e.unit.endsWith("³")) return "usage";
-		if (!n_(e)) return bg.has(n) ? n : e.unit || !n ? cg(e) : void 0;
-	}
+	if (kg.test(t)) return "air_quality";
+	if (zg.test(t) && !Ng.test(t) && !/Wh|^[dhs]$|min/.test(e)) return "pollutant";
+	if (Lg.test(t) && (e === "" || e === "%")) return "flow";
+	if (e === "%") return Ag.test(t) ? "position" : Ng.test(t) ? "supply" : Pg.test(t) ? void 0 : jg.test(t) ? "level" : Mg.test(t) ? "supply" : void 0;
+	if (!e) return Dg.test(t) ? "status" : "report";
 }
 function ug(e) {
-	let t = l_.get(e);
+	let { domain: t, deviceClass: n, words: r } = e;
+	if (!(t !== "sensor" || e.category === "config" || yg(e))) {
+		if (n === "enum") return kg.test(r) ? "air_quality" : i_.test(r) && !/charg/.test(r) ? void 0 : Dg.test(r) && !Eg.test(r) ? "status" : Og.test(r) ? "mode" : "report";
+		if (n === "battery") return "charge";
+		if (n === "volume" && e.unit.endsWith("³")) return "usage";
+		if (!r_(e)) return xg.has(n) ? n : e.unit || !n ? lg(e) : void 0;
+	}
+}
+function dg(e) {
+	let t = u_.get(e);
 	if (t !== void 0) return t;
-	let n = dg(e);
-	return l_.set(e, n), n;
+	let n = fg(e);
+	return u_.set(e, n), n;
 }
-function dg({ words: e, domain: t, deviceClass: n }) {
-	let r = c_(a_, e);
-	return t === "button" ? r - +!!s_.test(e) : zg.includes(n) ? r + c_(o_, e) - (e === n ? 2 : 0) : r;
+function fg({ words: e, domain: t, deviceClass: n }) {
+	let r = l_(o_, e);
+	return t === "button" ? r - +!!c_.test(e) : e_.includes(n) ? r + l_(s_, e) - (e === n ? 2 : 0) : r;
 }
-function fg(e) {
+function pg(e) {
 	let { domain: t, deviceClass: n, category: r, words: i } = e, a = r === "";
-	if (t === "binary_sensor") return n === "battery" ? void 0 : ["problem", "moisture"].includes(n) || D_.test(i) ? 4 : a ? E_.includes(n) ? 9 : 22 : n === "connectivity" ? 60 : void 0;
+	if (t === "binary_sensor") return n === "battery" ? void 0 : ["problem", "moisture"].includes(n) || O_.test(i) ? 4 : a ? D_.includes(n) ? 9 : 22 : n === "connectivity" ? 60 : void 0;
 	if (t === "sensor") {
-		let t = lg(e);
-		return t === "charge" ? 1 : t === "status" ? a ? 2 : 3 : t === "report" ? a ? 14 : void 0 : t === void 0 ? O_.test(i) ? a ? 8 : 19 : a ? vg(e) ? 50 : 24 : void 0 : (a ? 4 : 20) + i_(t) / 4;
+		let t = ug(e);
+		return t === "charge" ? 1 : t === "status" ? a ? 2 : 3 : t === "report" ? a ? 14 : void 0 : t === void 0 ? k_.test(i) ? a ? 8 : 19 : a ? yg(e) ? 50 : 24 : void 0 : (a ? 4 : 20) + a_(t) / 4;
 	}
 	if (t === "device_tracker") return 21;
 	if (t === "event") return a ? 26 : void 0;
-	let o = C_.indexOf(t);
-	if (r !== "diagnostic") return r === "config" ? o >= 0 && T_(e) ? 32 + o / 20 : void 0 : (vg(e) && !T_(e) ? 40 : 10) + (o < 0 ? C_.length : o) / 4;
+	let o = w_.indexOf(t);
+	if (r !== "diagnostic") return r === "config" ? o >= 0 && E_(e) ? 32 + o / 20 : void 0 : (yg(e) && !E_(e) ? 40 : 10) + (o < 0 ? w_.length : o) / 4;
 }
-var pg, mg, H, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, jg, Mg, Ng, Pg, Fg, Ig, Lg, Rg, zg, e_, t_, n_, r_, i_, a_, o_, s_, c_, l_, u_, d_, f_, p_, m_, h_, g_, __, v_, y_, b_, x_, S_, C_, w_, T_, E_, D_, O_, k_, A_, j_, M_, N_ = e((() => {
-	N(), pg = (e) => typeof e == "string" ? e : "", mg = (e) => e.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""), H = (e) => RegExp(`(^|_)(${e})(?=_|$)`), hg = H("internal|controller|cpu|gpu|chip|processor|camera_sensor|device_temp(erature)?|system_temp(erature)?|rated|nominal|max|min|maximum|minimum|limit|alarm|threshold|offset|setpoint|target|preset_temperature|wi_?fi|wlan|rssi|signal|uptime|firmware|version|language|led|indicator|display|throughput|cloud|remote_control|headphones|calibration|standby|interval|hook|flip|mirror|package|core|cell|ct|tds|power_status|power_supply"), gg = H("cpu|gpu|chip|processor|device_temp(erature)?|system_temp(erature)?|wi_?fi|wlan|rssi|uptime|firmware|throughput|calibration"), _g = /internal(?=_temperature)/, vg = ({ words: e, id: t, isNamed: n }) => (n ? gg : hg).test(/probe/.test(t) ? e.replace(_g, "") : e), yg = [
+var mg, hg, H, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, jg, Mg, Ng, Pg, Fg, Ig, Lg, Rg, zg, e_, t_, n_, r_, i_, a_, o_, s_, c_, l_, u_, d_, f_, p_, m_, h_, g_, __, v_, y_, b_, x_, S_, C_, w_, T_, E_, D_, O_, k_, A_, j_, M_, N_, P_ = e((() => {
+	N(), mg = (e) => typeof e == "string" ? e : "", hg = (e) => e.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""), H = (e) => RegExp(`(^|_)(${e})(?=_|$)`), gg = H("internal|controller|cpu|gpu|chip|processor|camera_sensor|device_temp(erature)?|system_temp(erature)?|rated|nominal|max|min|maximum|minimum|limit|alarm|threshold|offset|setpoint|target|preset_temperature|wi_?fi|wlan|rssi|signal|uptime|firmware|version|language|led|indicator|display|throughput|cloud|remote_control|headphones|calibration|standby|interval|hook|flip|mirror|package|core|cell|ct|tds|power_status|power_supply"), _g = H("cpu|gpu|chip|processor|device_temp(erature)?|system_temp(erature)?|wi_?fi|wlan|rssi|uptime|firmware|throughput|calibration"), vg = /internal(?=_temperature)/, yg = ({ words: e, id: t, isNamed: n }) => (n ? _g : gg).test(/probe/.test(t) ? e.replace(vg, "") : e), bg = [
 		["charge"],
 		["level"],
 		["volume_storage", "volume"],
@@ -22626,13 +22630,13 @@ var pg, mg, H, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, j
 		["current"],
 		["price"],
 		["report"]
-	], bg = new Map(yg.flatMap((e, t) => e.map((e) => [e, t]))), xg = [
+	], xg = new Map(bg.flatMap((e, t) => e.map((e) => [e, t]))), Sg = [
 		"supply",
 		"wind_direction",
 		"current",
 		"price",
 		"report"
-	], Sg = (e) => xg.includes(e), Cg = [
+	], Cg = (e) => Sg.includes(e), wg = [
 		"charge",
 		"level",
 		"volume_storage",
@@ -22644,13 +22648,13 @@ var pg, mg, H, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, j
 		"pm25",
 		"pollutant",
 		"ph"
-	], wg = (e) => Cg.includes(e), Tg = H("tomorrow|yesterday"), Eg = H("status|state|phase|activity|advice"), Dg = H("mode|program|operation"), Og = H("air_quality|air_quality_index|aqi|iaq|caqi"), kg = H("position|opening|tilt"), Ag = H("level|content|fuel|tank|salt"), jg = H("remaining|life|left|toner|ink|drum|cartridge|filter|brush|paper|rinse_aid|detergent|level|salt|tank"), Mg = H("life|toner|ink|drum|cartridge|filter|brush|paper|belt|rinse_aid|detergent"), Ng = H("brightness|volume|noise|sound|fan|light|speed|load|battery"), Pg = [
+	], Tg = (e) => wg.includes(e), Eg = H("tomorrow|yesterday"), Dg = H("status|state|phase|activity|advice"), Og = H("mode|program|operation"), kg = H("air_quality|air_quality_index|aqi|iaq|caqi"), Ag = H("position|opening|tilt"), jg = H("level|content|fuel|tank|salt"), Mg = H("remaining|life|left|toner|ink|drum|cartridge|filter|brush|paper|rinse_aid|detergent|level|salt|tank"), Ng = H("life|toner|ink|drum|cartridge|filter|brush|paper|belt|rinse_aid|detergent"), Pg = H("brightness|volume|noise|sound|fan|light|speed|load|battery"), Fg = [
 		"m³",
 		"ft³",
 		"CCF",
 		"L",
 		"gal"
-	], Fg = /^(m?l|m³|m3|ft³|ft3|gal)\/(s|sec|min|h|hr|d)$/i, Ig = H("flow|flow_rate|airflow|air_flow|water_flow"), Lg = [
+	], Ig = /^(m?l|m³|m3|ft³|ft3|gal)\/(s|sec|min|h|hr|d)$/i, Lg = H("flow|flow_rate|airflow|air_flow|water_flow"), Rg = [
 		"Bq/m³",
 		"pCi/L",
 		"mg/m³",
@@ -22671,13 +22675,13 @@ var pg, mg, H, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, j
 		"µSv/h",
 		"nSv/h",
 		"CPM"
-	], Rg = H("voc|tvoc|vocs|nox|co2|radon|dust|particles?|particulate|pm1|pm2_5|pm25|pm4|pm10|hcho|formaldehyde|allergens?|radiation"), zg = [
+	], zg = H("voc|tvoc|vocs|nox|co2|radon|dust|particles?|particulate|pm1|pm2_5|pm25|pm4|pm10|hcho|formaldehyde|allergens?|radiation"), e_ = [
 		"power",
 		"energy",
 		"water",
 		"gas",
 		"volume_flow_rate"
-	], e_ = H("demand|average|forecast|capacity|available_(dis)?charg(e|ing)_(power|energy)"), t_ = H("peak"), n_ = ({ deviceClass: e, words: t, id: n }) => zg.includes(e) && (e_.test(t) || ["power", "volume_flow_rate"].includes(e) && t_.test(`${t}_${n}`)), r_ = H("battery|pack|pin"), i_ = (e) => bg.get(e) ?? yg.length, a_ = [
+	], t_ = H("demand|average|forecast|capacity|available_(dis)?charg(e|ing)_(power|energy)"), n_ = H("peak"), r_ = ({ deviceClass: e, words: t, id: n }) => e_.includes(e) && (t_.test(t) || ["power", "volume_flow_rate"].includes(e) && n_.test(`${t}_${n}`)), i_ = H("battery|pack|pin"), a_ = (e) => xg.get(e) ?? bg.length, o_ = [
 		[H("machine_state|appliance_state|operating_state|charging_state|charging_status"), -2],
 		[H("charge_status|plant|heat_pump|device_state|content|internal"), -2],
 		[H("today|daily|day|24h|24_hrs|sum_rain_24"), -2],
@@ -22689,7 +22693,7 @@ var pg, mg, H, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, j
 		[H("sleep|shift|driving|cooling|ac_in"), 2],
 		[H("pause|end|clear|reset|restart|identify|resume"), 2],
 		[H("export|exported|feed|returned|self|absolute"), 3]
-	], o_ = [
+	], s_ = [
 		[/^charge_power$/, -2],
 		[H("session"), -2],
 		[H("instantaneous|real|all"), -1],
@@ -22699,25 +22703,25 @@ var pg, mg, H, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, j
 		[H("month|monthly|week|weekly|year|yearly|hour|minute|lifetime|bill|quarter"), 1],
 		[H("tariff|t\\d+|peak|power_energy|difference|saved|off_grid|grid_off|bypass"), 2],
 		[H("reverse|supplied|injection"), 3]
-	], s_ = H("power|toggle_power|on"), c_ = (e, t) => e.reduce((e, [n, r]) => e + (n.test(t) ? r : 0), 0), l_ = /* @__PURE__ */ new WeakMap(), u_ = (e, t) => Number(e.category !== "") - Number(t.category !== "") || ug(e) - ug(t) || e.words.length - t.words.length || e.id.length - t.id.length || e.id.localeCompare(t.id), d_ = H("water|tank|probe|outdoor|outside|exterior|supply|return|flow|inlet|outlet|brine|oven|cavity|dew|dew_?point|heat_index|wind_chill|apparent|feels|battery|motor|coil|freezer|fridge|refrigerator|cabin|grill|food|boiler|dhw|pool|spa|cpu|soil|floor|exhaust|extract"), f_ = [
+	], c_ = H("power|toggle_power|on"), l_ = (e, t) => e.reduce((e, [n, r]) => e + (n.test(t) ? r : 0), 0), u_ = /* @__PURE__ */ new WeakMap(), d_ = (e, t) => Number(e.category !== "") - Number(t.category !== "") || dg(e) - dg(t) || e.words.length - t.words.length || e.id.length - t.id.length || e.id.localeCompare(t.id), f_ = H("water|tank|probe|outdoor|outside|exterior|supply|return|flow|inlet|outlet|brine|oven|cavity|dew|dew_?point|heat_index|wind_chill|apparent|feels|battery|motor|coil|freezer|fridge|refrigerator|cabin|grill|food|boiler|dhw|pool|spa|cpu|soil|floor|exhaust|extract"), p_ = [
 		"power",
 		"energy",
 		"energy_storage",
 		"apparent_power",
 		"ph",
 		"current"
-	], p_ = ["data_size", "data_rate"], m_ = H("uptime|wan|lan|modem|cpu|memory|ports?|operator"), h_ = [
+	], m_ = ["data_size", "data_rate"], h_ = H("uptime|wan|lan|modem|cpu|memory|ports?|operator"), g_ = [
 		"light",
 		"switch",
 		"water_heater",
 		"vacuum",
 		"lawn_mower",
 		"media_player"
-	], g_ = ({ domain: e, deviceClass: t, category: n, words: r }) => m_.test(r) || [...f_, ...p_].includes(t) || h_.includes(e) && !n, __ = (e) => e.some(({ deviceClass: e }) => e === "humidity") ? [] : e.filter(g_), v_ = (e, t) => !vg(e) && !d_.test(e.words) && !t.some(({ id: t }) => t !== e.id), y_ = H("room|water|tank|tip|live|probe|boiler|cabin|indoor|outdoor|outside|target|pool|dhw|ambient"), b_ = (e, t) => e.deviceClass === "temperature" && !y_.test(e.words) && t.some(({ deviceClass: e }) => [
+	], __ = ({ domain: e, deviceClass: t, category: n, words: r }) => h_.test(r) || [...p_, ...m_].includes(t) || g_.includes(e) && !n, v_ = (e) => e.some(({ deviceClass: e }) => e === "humidity") ? [] : e.filter(__), y_ = (e, t) => !yg(e) && !f_.test(e.words) && !t.some(({ id: t }) => t !== e.id), b_ = H("room|water|tank|tip|live|probe|boiler|cabin|indoor|outdoor|outside|target|pool|dhw|ambient"), x_ = (e, t) => e.deviceClass === "temperature" && !b_.test(e.words) && t.some(({ deviceClass: e }) => [
 		"power",
 		"current",
 		"energy_storage"
-	].includes(e)), x_ = H("power|switch|relay|outlet|socket|plug|load|filtration|pump|camera_on"), S_ = ({ words: e, id: t }) => x_.test(e) || e === t.slice(t.indexOf(".") + 1), C_ = [
+	].includes(e)), S_ = H("power|switch|relay|outlet|socket|plug|load|filtration|pump|camera_on"), C_ = ({ words: e, id: t }) => S_.test(e) || e === t.slice(t.indexOf(".") + 1), w_ = [
 		"lock",
 		"valve",
 		"cover",
@@ -22735,7 +22739,7 @@ var pg, mg, H, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, j
 		"camera",
 		"time",
 		"text"
-	], w_ = H("power|target_temp(erature)?|fan|fan_mode|speed|preset|mode|program|child_lock|guest|shutter|boost|eco|alarms_enabled"), T_ = ({ words: e }) => w_.test(e), E_ = [
+	], T_ = H("power|target_temp(erature)?|fan|fan_mode|speed|preset|mode|program|child_lock|guest|shutter|boost|eco|alarms_enabled"), E_ = ({ words: e }) => T_.test(e), D_ = [
 		"door",
 		"window",
 		"opening",
@@ -22743,47 +22747,47 @@ var pg, mg, H, hg, gg, _g, vg, yg, bg, xg, Sg, Cg, wg, Tg, Eg, Dg, Og, kg, Ag, j
 		"lock",
 		"occupancy",
 		"presence"
-	], D_ = H("leak|fault|error|problem"), O_ = H("load|usage|used|error|app"), k_ = 16, A_ = 2, j_ = [
-		...C_,
+	], O_ = H("leak|fault|error|problem"), k_ = H("load|usage|used|error|app"), A_ = 16, j_ = 2, M_ = [
+		...w_,
 		"date",
 		"datetime",
 		"update",
 		"scene",
 		"remote"
-	], M_ = (e) => e.category === "config" ? j_.includes(e.domain) : e.domain === "sensor" && lg(e) !== void 0;
+	], N_ = (e) => e.category === "config" ? M_.includes(e.domain) : e.domain === "sensor" && ug(e) !== void 0;
 }));
 // src/core/room-readings.ts
-function P_(e) {
-	let t = e.some(({ deviceClass: e, words: t }) => n1.includes(e) || e === "distance" && r1.test(t)), n = /* @__PURE__ */ new Map(), r = [];
+function F_(e) {
+	let t = e.some(({ deviceClass: e, words: t }) => r1.includes(e) || e === "distance" && i1.test(t)), n = /* @__PURE__ */ new Map(), r = [];
 	for (let i of e) {
-		let a = lg(i);
-		if (a === void 0 || a === "charge" && !t || b_(i, e)) continue;
-		if (Sg(a)) {
+		let a = ug(i);
+		if (a === void 0 || a === "charge" && !t || x_(i, e)) continue;
+		if (Cg(a)) {
 			r.push(i);
 			continue;
 		}
-		let o = i_(a), s = n.get(o);
-		(!s || u_(i, s) < 0) && n.set(o, i);
+		let o = a_(a), s = n.get(o);
+		(!s || d_(i, s) < 0) && n.set(o, i);
 	}
-	let i = [...n.values()].find(({ words: e }) => u1.test(e));
-	return i ? [i.id] : (n.has(i_("charge")) && n.delete(i_("energy_storage")), n.size === 0 ? r.sort((e, t) => i_(lg(e)) - i_(lg(t)) || u_(e, t)).slice(0, 1).map(({ id: e }) => e) : [...n].sort(([e], [t]) => e - t).slice(0, I_).map(([, { id: e }]) => e));
+	let i = [...n.values()].find(({ words: e }) => d1.test(e));
+	return i ? [i.id] : (n.has(a_("charge")) && n.delete(a_("energy_storage")), n.size === 0 ? r.sort((e, t) => a_(ug(e)) - a_(ug(t)) || d_(e, t)).slice(0, 1).map(({ id: e }) => e) : [...n].sort(([e], [t]) => e - t).slice(0, L_).map(([, { id: e }]) => e));
 }
-function F_(e, t, { isOnlyCharge: n, hasDetector: r }) {
-	let i = t.map((t) => sg(e, t)).filter(({ category: e, deviceClass: t }) => t === "battery" ? !r : !e), a = P_(i);
+function I_(e, t, { isOnlyCharge: n, hasDetector: r }) {
+	let i = t.map((t) => cg(e, t)).filter(({ category: e, deviceClass: t }) => t === "battery" ? !r : !e), a = F_(i);
 	return i.some((e) => {
-		let t = a.includes(e.id) ? lg(e) : void 0;
-		return t === void 0 ? !1 : n ? t === "charge" : wg(t);
+		let t = a.includes(e.id) ? ug(e) : void 0;
+		return t === void 0 ? !1 : n ? t === "charge" : Tg(t);
 	}) ? a : [];
 }
-var I_, L_, R_, z_, e1, t1, n1, r1, i1, a1, o1, s1, c1, l1, u1, d1, f1, p1, m1, h1 = e((() => {
-	N_(), rg(), N(), I_ = 3, L_ = ["weight", "blood_glucose_concentration"], R_ = ["bpm", "steps"], z_ = (e) => e.domain === "sensor" && (L_.includes(e.deviceClass) || R_.includes(e.unit) || Oh(e.deviceClass, e.unit, e.words)), e1 = [
+var L_, R_, z_, e1, t1, n1, r1, i1, a1, o1, s1, c1, l1, u1, d1, f1, p1, m1, h1 = e((() => {
+	P_(), mf(), ig(), N(), L_ = 3, R_ = ["weight", "blood_glucose_concentration"], z_ = ["bpm", "steps"], e1 = (e) => e.domain === "sensor" && (R_.includes(e.deviceClass) || z_.includes(e.unit) || Oh(e.deviceClass, e.unit, e.words)), t1 = [
 		"button",
 		"scene",
 		"select",
 		"number",
 		"remote",
 		"input_button"
-	], t1 = [
+	], n1 = [
 		"running",
 		"problem",
 		"safety",
@@ -22796,37 +22800,37 @@ var I_, L_, R_, z_, e1, t1, n1, r1, i1, a1, o1, s1, c1, l1, u1, d1, f1, p1, m1, 
 		"plug",
 		"moving",
 		"power"
-	], n1 = [
+	], r1 = [
 		"power",
 		"energy",
 		"energy_storage",
 		"current"
-	], r1 = /(^|_)range(_|$)/, i1 = /(^|_)(mute|offset|standby|setpoint|interval|delay|min|max|minimum|maximum)(_|$)/, a1 = [
+	], i1 = /(^|_)range(_|$)/, a1 = /(^|_)(mute|offset|standby|setpoint|interval|delay|min|max|minimum|maximum)(_|$)/, o1 = [
 		"switch",
 		"number",
 		"select"
-	], o1 = (e, t) => {
+	], s1 = (e, t) => {
 		let [n, ...r] = t;
 		if (!n || r.length > 0 || !e.states[n.entity_id]) return !1;
-		let { domain: i, words: a, isNamed: o } = sg(e, n);
-		return a1.includes(i) && !o && i1.test(a);
-	}, s1 = [
+		let { domain: i, words: a, isNamed: o } = cg(e, n);
+		return o1.includes(i) && !o && a1.test(a);
+	}, c1 = [
 		"switch",
 		"select",
 		"number",
 		"button",
 		"time"
-	], c1 = [
+	], l1 = [
 		"restart",
 		"update",
 		"identify"
-	], l1 = /(^|_)(power|fan_mode|camera_shutter)$/, u1 = /(^|_)(machine|operation|appliance|job)_state$/, d1 = [
+	], u1 = /(^|_)(power|fan_mode|camera_shutter)$/, d1 = /(^|_)(machine|operation|appliance|job)_state$/, f1 = [
 		"temperature",
 		"humidity",
 		"atmospheric_pressure",
 		"pressure",
 		"illuminance"
-	], f1 = ["lawn_mower", "vacuum"], p1 = "mobile_app", m1 = (e, t) => !t.some(({ entity_id: e }) => f1.includes(k(e))) && t.some(({ entity_id: t, platform: n }) => n === p1 || k(t) === "device_tracker" && e.states[t]?.attributes.source_type !== "router");
+	], p1 = ["lawn_mower", "vacuum"], m1 = (e, t) => !t.some(({ entity_id: e }) => p1.includes(k(e))) && t.some(({ entity_id: t, platform: n }) => n === "mobile_app" || k(t) === "device_tracker" && e.states[t]?.attributes.source_type !== "router");
 }));
 // src/core/discovery/technical.ts
 function g1(e) {
@@ -23063,11 +23067,11 @@ function s0(e, t, { sources: n = {}, fields: r = {} } = {}) {
 	}, e)?.field), o = t.filter((e, t) => {
 		let n = a[t];
 		return n !== void 0 && c0.includes(n) && r[n] !== "leave_out";
-	}), s = a.some((e) => e !== void 0) ? o : t.filter((e, t) => !i[t].category && l0.includes(i[t].deviceClass)), c = P_(s.map((t) => sg(e, t)));
+	}), s = a.some((e) => e !== void 0) ? o : t.filter((e, t) => !i[t].category && l0.includes(i[t].deviceClass)), c = F_(s.map((t) => cg(e, t)));
 	return c.length > 0 ? c : s.slice(0, 1).map(({ entity_id: e }) => e);
 }
 var c0, l0, u0, d0, f0 = e((() => {
-	Lm(), Od(), mu(), o0(), N_(), h1(), c0 = ["energy", "environment"], l0 = ["temperature", "humidity"], u0 = (e, t) => t.map((t, n) => Ed(e, t.entity_id, t, void 0, n)), d0 = ({ platform: e }) => Object.hasOwn(Fm, e) && Fm[e] === "none";
+	Lm(), Od(), mu(), o0(), P_(), h1(), c0 = ["energy", "environment"], l0 = ["temperature", "humidity"], u0 = (e, t) => t.map((t, n) => Ed(e, t.entity_id, t, void 0, n)), d0 = ({ platform: e }) => Object.hasOwn(Fm, e) && Fm[e] === "none";
 }));
 // src/core/home-model.ts
 function p0(e, t) {
@@ -23105,7 +23109,7 @@ function _0(e, t, n) {
 }
 function v0(e, t, n) {
 	let r = n.filter((t) => e.states[t]);
-	return ig({
+	return ag({
 		lights: _0(e, I0(r, "light"), t.lightPairs).lights,
 		climates: k0.flatMap((e) => I0(r, e)),
 		covers: I0(r, "cover"),
@@ -23142,7 +23146,7 @@ function w0(e, t, n) {
 	return t.rooms.find((e) => e.id === r);
 }
 var T0, E0, D0, O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv = e((() => {
-	sb(), z(), Nm(), Lm(), Od(), rg(), O(), n8(), ag(), N_(), h1(), f0(), N(), F(), T0 = [
+	sb(), z(), Nm(), Lm(), Od(), ig(), O(), n8(), og(), P_(), h1(), f0(), N(), F(), T0 = [
 		"window",
 		"door",
 		"garage_door",
@@ -23305,7 +23309,7 @@ var T0, E0, D0, O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv =
 			let r = (e) => this.hass.entities[e]?.device_id ?? e, i = /* @__PURE__ */ new Map();
 			for (let e of t) {
 				let t = r(e);
-				k(e) === "light" && vg(this.entity(e)) || i.set(t, (i.get(t) ?? /* @__PURE__ */ new Set()).add(k(e)));
+				k(e) === "light" && yg(this.entity(e)) || i.set(t, (i.get(t) ?? /* @__PURE__ */ new Set()).add(k(e)));
 			}
 			let a = new Set(n.map(r)), o = /* @__PURE__ */ new Map();
 			for (let t of e) {
@@ -23332,41 +23336,41 @@ var T0, E0, D0, O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv =
 			});
 		}
 		valuesBeside(e, t, n) {
-			return t ? F_(this.hass, e, {
+			return t ? I_(this.hass, e, {
 				isOnlyCharge: !R0(t),
 				hasDetector: t.has("binary_sensor")
 			}) : n ? function(e, t) {
-				let n = t.map((t) => sg(e, t)).filter(({ category: e }) => !e), r = n.some(({ deviceClass: e }) => e === "humidity"), i = n.filter(({ deviceClass: e }) => !d1.includes(e) || e === "illuminance" && !r), a = P_(i);
+				let n = t.map((t) => cg(e, t)).filter(({ category: e }) => !e), r = n.some(({ deviceClass: e }) => e === "humidity"), i = n.filter(({ deviceClass: e }) => !f1.includes(e) || e === "illuminance" && !r), a = F_(i);
 				if (a.length > 0) return a;
 				let [o] = i.filter(({ deviceClass: e }) => e === "safety");
 				return o ? [o.id] : [];
 			}(this.hass, e) : function(e, t) {
-				if (o1(e, t)) return [];
-				let n = t.map((t) => sg(e, t)), r = n.some(({ domain: e, category: t }) => e === "button" && !t);
-				if (n.some((e) => !e.category && z_(e)) && !r) return [];
-				let i = n.filter((e) => !z_(e)), a = i.filter(({ category: e }) => !e);
-				if (a.some(({ deviceClass: e }) => p_.includes(e))) return [];
-				let o = a.filter(({ domain: e }) => e === "event").sort(u_), s = a.some((e) => lg(e) !== void 0) ? P_(i.filter(({ category: e, deviceClass: t }) => !e || t === "battery")) : [], c = i.some((e) => e.id === s[0] && Sg(lg(e))), l = o.some(({ deviceClass: e }) => e);
+				if (s1(e, t)) return [];
+				let n = t.map((t) => cg(e, t)), r = n.some(({ domain: e, category: t }) => e === "button" && !t);
+				if (n.some((e) => !e.category && e1(e)) && !r) return [];
+				let i = n.filter((e) => !e1(e)), a = i.filter(({ category: e }) => !e);
+				if (a.some(({ deviceClass: e }) => m_.includes(e))) return [];
+				let o = a.filter(({ domain: e }) => e === "event").sort(d_), s = a.some((e) => ug(e) !== void 0) ? F_(i.filter(({ category: e, deviceClass: t }) => !e || t === "battery")) : [], c = i.some((e) => e.id === s[0] && Cg(ug(e))), l = o.some(({ deviceClass: e }) => e);
 				if (s.length > 0 && !(c && l)) return s;
 				if (l) return [o[0].id];
-				for (let e of e1) {
-					let [t] = a.filter((t) => t.domain === e && (!vg(t) || T_(t))).sort(u_);
+				for (let e of t1) {
+					let [t] = a.filter((t) => t.domain === e && (!yg(t) || E_(t))).sort(d_);
 					if (t) return [t.id];
 				}
 				if (o.length > 0) return [o[0].id];
-				let u = (e) => t1.indexOf(e.deviceClass), d = a.filter((e) => !vg(e) && e.domain === "binary_sensor" && (!e.deviceClass || t1.includes(e.deviceClass))).sort((e, t) => u(e) - u(t) || u_(e, t));
+				let u = (e) => n1.indexOf(e.deviceClass), d = a.filter((e) => !yg(e) && e.domain === "binary_sensor" && (!e.deviceClass || n1.includes(e.deviceClass))).sort((e, t) => u(e) - u(t) || d_(e, t));
 				if (d.length > 0) return [d[0].id];
-				let f = i.filter(({ category: e }) => e === "diagnostic"), p = P_(f.filter((e) => lg(e) !== "report"));
+				let f = i.filter(({ category: e }) => e === "diagnostic"), p = F_(f.filter((e) => ug(e) !== "report"));
 				if (p.length > 0) return p;
-				let m = f.filter(({ deviceClass: e, words: t }) => e === "problem" && jg.test(t)), h = i.filter(({ category: e, domain: t }) => e !== "diagnostic" && s1.includes(t)), [g] = [h.filter(({ words: e }) => l1.test(e)), m].find((e) => e.length > 0)?.sort(u_) ?? [];
+				let m = f.filter(({ deviceClass: e, words: t }) => e === "problem" && Mg.test(t)), h = i.filter(({ category: e, domain: t }) => e !== "diagnostic" && c1.includes(t)), [g] = [h.filter(({ words: e }) => u1.test(e)), m].find((e) => e.length > 0)?.sort(d_) ?? [];
 				if (g) return [g.id];
-				let _ = h.filter(({ deviceClass: e }) => !c1.includes(e)), v = (e) => Number(T_(e)), [ee] = _.sort((e, t) => v(t) - v(e) || u_(e, t));
+				let _ = h.filter(({ deviceClass: e }) => !l1.includes(e)), v = (e) => Number(E_(e)), [ee] = _.sort((e, t) => v(t) - v(e) || d_(e, t));
 				return ee && _.length > 1 ? [ee.id] : [];
 			}(this.hass, e);
 		}
 		withoutExtraSwitches(e, t) {
 			let n = (e) => this.hass.entities[e]?.device_id, r = new Set(t.map(n));
-			return e.filter((e) => k(e) !== "switch" || !r.has(n(e)) || S_(this.entity(e)));
+			return e.filter((e) => k(e) !== "switch" || !r.has(n(e)) || C_(this.entity(e)));
 		}
 		withoutHidden(e) {
 			return e.filter(({ entity_id: e }) => !this.hiddenIds.has(e));
@@ -23386,11 +23390,11 @@ var T0, E0, D0, O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv =
 			return this.applianceWith(e)?.kind === "cooler" || wm(t);
 		}
 		devices(e) {
-			let t = e.filter((e) => O0.includes(k(e))), n = new Set(t.filter((e) => k(e) === "camera" && this.belongsToOther(e, ["camera", "light"]))), r = e.filter((e) => k(e) === "switch" && !this.belongsToLeadingDevice(e) && !this.applianceWith(e) && !o1(this.hass, this.byDevice.get(this.hass.entities[e]?.device_id ?? "") ?? []) && !this.siblings(e).some((e) => D0.includes(this.classOf(e))));
+			let t = e.filter((e) => O0.includes(k(e))), n = new Set(t.filter((e) => k(e) === "camera" && this.belongsToOther(e, ["camera", "light"]))), r = e.filter((e) => k(e) === "switch" && !this.belongsToLeadingDevice(e) && !this.applianceWith(e) && !s1(this.hass, this.byDevice.get(this.hass.entities[e]?.device_id ?? "") ?? []) && !this.siblings(e).some((e) => D0.includes(this.classOf(e))));
 			return [...t.filter((e) => !n.has(e)), ...this.withoutSettings(r)];
 		}
 		withoutSettings(e) {
-			let t = (e) => vg(this.entity(e)), n = new Set(e.filter((e) => !t(e)).map((e) => this.hass.entities[e]?.device_id));
+			let t = (e) => yg(this.entity(e)), n = new Set(e.filter((e) => !t(e)).map((e) => this.hass.entities[e]?.device_id));
 			return e.filter((e) => !t(e) || !n.has(this.hass.entities[e]?.device_id));
 		}
 		presence(e) {
@@ -23410,7 +23414,7 @@ var T0, E0, D0, O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv =
 			};
 		}
 		air(e, t, n, r) {
-			let i = n.filter((e) => ["temperature", "humidity"].includes(this.classOf(e)) && !this.isOfService(e) && !this.hasOnDevice(e, "plant", (e) => this.isPlantReading(e)) && !this.isOfBody(e)), a = i.filter((e) => this.classOf(e) === "temperature" && this.isOfAir(e)).sort((e, t) => u_(this.entity(e), this.entity(t))), o = a.find((e) => this.hasOnDevice(e, "humidity", (e) => this.classOf(e) === "humidity"));
+			let i = n.filter((e) => ["temperature", "humidity"].includes(this.classOf(e)) && !this.isOfService(e) && !this.hasOnDevice(e, "plant", (e) => this.isPlantReading(e)) && !this.isOfBody(e)), a = i.filter((e) => this.classOf(e) === "temperature" && this.isOfAir(e)).sort((e, t) => d_(this.entity(e), this.entity(t))), o = a.find((e) => this.hasOnDevice(e, "humidity", (e) => this.classOf(e) === "humidity"));
 			return {
 				temperature: e ?? o ?? r.find((e) => typeof this.hass.states[e]?.attributes.current_temperature == "number") ?? a[0],
 				humidity: t ?? i.find((e) => this.classOf(e) === "humidity" && this.isOfAir(e))
@@ -23459,11 +23463,11 @@ var T0, E0, D0, O0, k0, A0, j0, M0, N0, P0, F0, I0, L0, R0, z0, ev, tv, nv, rv =
 			return !!t && this.hass.devices[t]?.entry_type === "service";
 		}
 		entity(e) {
-			return sg(this.hass, this.hass.entities[e]);
+			return cg(this.hass, this.hass.entities[e]);
 		}
 		isOfAir(e) {
-			let t = this.hass.entities[e]?.device_id ?? e, n = this.warmOn.get(t) ?? __((this.byDevice.get(t) ?? []).filter((e) => this.hass.states[e.entity_id]).map((e) => sg(this.hass, e)));
-			return this.warmOn.set(t, n), v_(this.entity(e), n);
+			let t = this.hass.entities[e]?.device_id ?? e, n = this.warmOn.get(t) ?? v_((this.byDevice.get(t) ?? []).filter((e) => this.hass.states[e.entity_id]).map((e) => cg(this.hass, e)));
+			return this.warmOn.set(t, n), y_(this.entity(e), n);
 		}
 		isOfBody(e) {
 			let t = this.hass.entities[e]?.translation_key?.split("_") ?? [];
@@ -25152,7 +25156,7 @@ var D8, O8, k8, A8, j8, M8, N8, P8, F8 = e((() => {
 // src/core/discovery/dates.ts
 function I8(e, t) {
 	let n = e.entities[t];
-	return n && e.states[t] ? sg(e, n).words : t.slice(t.indexOf(".") + 1);
+	return n && e.states[t] ? cg(e, n).words : t.slice(t.indexOf(".") + 1);
 }
 function L8(e, { things: t }) {
 	return t.flatMap((t) => {
@@ -25191,7 +25195,7 @@ function L8(e, { things: t }) {
 	});
 }
 var R8, z8, ex, tx, nx, rx, ix, ax, ox, sx, cx, lx, ux, dx = e((() => {
-	N_(), R8 = (e) => RegExp(`(^|_)(${e})(?=_|$)`), z8 = R8("waste|garbage|trash|rubbish|refuse|recycl(e|ing|ables?)|bins?"), ex = R8("paper|cardboard|organics?|bio|compost|food|plastics?|glass|metals?|textiles?|garden|green|residuals?|landfill|packag(es|ing)|christmas_trees?"), tx = R8("collections?|pickups?|pick_up"), nx = R8("last|previous|emptied|cleaned|since|created|updated?"), rx = R8("types?|kinds?"), ix = ["vacuum", "lawn_mower"], ax = R8("departures?\\d*"), ox = R8("arrivals?\\d*"), sx = /(^|_)(line|route)(_(number|name|public))*$/, cx = /(^|_)(destination|direction|headsign)(_name)?$/, lx = ({ deviceClass: e }) => e === "timestamp", ux = (e) => e.deviceClass === "date" || lx(e) || e.options.includes("tomorrow");
+	P_(), R8 = (e) => RegExp(`(^|_)(${e})(?=_|$)`), z8 = R8("waste|garbage|trash|rubbish|refuse|recycl(e|ing|ables?)|bins?"), ex = R8("paper|cardboard|organics?|bio|compost|food|plastics?|glass|metals?|textiles?|garden|green|residuals?|landfill|packag(es|ing)|christmas_trees?"), tx = R8("collections?|pickups?|pick_up"), nx = R8("last|previous|emptied|cleaned|since|created|updated?"), rx = R8("types?|kinds?"), ix = ["vacuum", "lawn_mower"], ax = R8("departures?\\d*"), ox = R8("arrivals?\\d*"), sx = /(^|_)(line|route)(_(number|name|public))*$/, cx = /(^|_)(destination|direction|headsign)(_name)?$/, lx = ({ deviceClass: e }) => e === "timestamp", ux = (e) => e.deviceClass === "date" || lx(e) || e.options.includes("tomorrow");
 }));
 // src/core/discovery/notes.ts
 function fx(e, { hide: t = [], leave_out: n } = {}, r = () => () => !0) {
@@ -25206,7 +25210,7 @@ function fx(e, { hide: t = [], leave_out: n } = {}, r = () => () => !0) {
 function px(e, { values: t }, n, r) {
 	let i = new Map(t.flatMap(({ meaning: e, entities: t }) => t.map((t) => [t, e]))), a = n.facts.filter((e) => i.has(e.id) && r(e, n));
 	if (a.length === 0) return;
-	let o = (e) => a.filter(({ id: t }) => i.get(t) === e), s = o("warning"), c = [...o("price")].sort((e, t) => xx(e) - xx(t)), l = e === "media" ? a.filter(({ key: e }) => vx.test(e)) : [], u = l.length > 0 ? l : c.slice(0, 1), d = a.filter((e) => !s.includes(e) && !c.includes(e)), f = l.length > 0 ? [] : P_(d.map(bx)), p = [...u.map(({ id: e }) => e), ...f], m = [.../* @__PURE__ */ new Set([...p, ...[...s, ...a].map(({ id: e }) => e)])];
+	let o = (e) => a.filter(({ id: t }) => i.get(t) === e), s = o("warning"), c = [...o("price")].sort((e, t) => xx(e) - xx(t)), l = e === "media" ? a.filter(({ key: e }) => vx.test(e)) : [], u = l.length > 0 ? l : c.slice(0, 1), d = a.filter((e) => !s.includes(e) && !c.includes(e)), f = l.length > 0 ? [] : F_(d.map(bx)), p = [...u.map(({ id: e }) => e), ...f], m = [.../* @__PURE__ */ new Set([...p, ...[...s, ...a].map(({ id: e }) => e)])];
 	return {
 		thing: n,
 		field: e,
@@ -25570,7 +25574,7 @@ function e5({ thing: e, facts: t }) {
 	};
 }
 var t5, n5, r5, i5, a5, o5, s5, c5, W, l5, u5, d5, f5, p5, m5, h5, g5, _5, v5, y5, b5, x5, S5, C5, w5, T5, E5, D5, O5, k5, A5, j5, M5, N5, P5, F5, I5, L5, R5, z5, e7, t7, n7, r7, i7, a7, o7, s7, c7, l7, u7, d7, f7, p7, m7 = e((() => {
-	z(), mu(), o0(), rg(), Sx(), n5 = t5 = 3, r5 = ({ topic: e, notes: t = [] }) => e !== "good_to_know" || t.length >= n5, i5 = (e) => [...e.notes.length > 0 ? [{
+	z(), mu(), o0(), ig(), Sx(), n5 = t5 = 3, r5 = ({ topic: e, notes: t = [] }) => e !== "good_to_know" || t.length >= n5, i5 = (e) => [...e.notes.length > 0 ? [{
 		topic: "good_to_know",
 		notes: e.notes
 	}] : [], ...wx(e)], a5 = /* @__PURE__ */ new WeakMap(), o5 = ({ projects: e, others: t }) => e.length + t.length, s5 = ({ key: e }) => new Set(e.toLowerCase().split("_")), c5 = (e) => e.map((e) => ({
@@ -26040,7 +26044,7 @@ function A7(e, t, n) {
 	r ? r.push(n) : e.set(t, [n]);
 }
 var j7, M7, N7, P7, F7, I7, L7, R7, z7, e9, t9, n9, r9, i9, a9, o9, s9, c9, l9, u9, d9, f9, p9, m9, h9, g9, _9 = e((() => {
-	rv(), F8(), m7(), Lm(), Od(), mu(), o0(), rg(), j7 = [
+	rv(), F8(), m7(), Lm(), Od(), mu(), o0(), ig(), j7 = [
 		"program",
 		"cleans",
 		"wears",
@@ -26360,7 +26364,7 @@ function OS(e, t) {
 	return (t) => !a && i.has(t) && !TS(e, t);
 }
 var kS, AS, jS, MS, NS, PS, FS, IS, LS, RS, zS = e((() => {
-	z(), rv(), h1(), N(), Nm(), _9(), Od(), yS(), rg(), kS = ({ facts: e }) => e.some(({ domain: e }) => e === "device_tracker"), AS = ({ kinds: e }) => Object.keys(e).some((e) => e === "steps" || !(_h(e) || e === "sleep_start" || e === "sleep_end")), jS = (e) => [.../* @__PURE__ */ new Set([...t9(e), ...Object.values(e.kinds).flat()])], MS = [
+	z(), rv(), h1(), N(), Nm(), _9(), Od(), yS(), ig(), kS = ({ facts: e }) => e.some(({ domain: e }) => e === "device_tracker"), AS = ({ kinds: e }) => Object.keys(e).some((e) => e === "steps" || !(_h(e) || e === "sleep_start" || e === "sleep_end")), jS = (e) => [.../* @__PURE__ */ new Set([...t9(e), ...Object.values(e.kinds).flat()])], MS = [
 		"battery",
 		"battery_charging",
 		"connectivity",
@@ -30736,7 +30740,7 @@ function ML(e, t, n, r, { hasWeight: i = !0 } = {}) {
 	};
 }
 var NL, PL, FL, IL, LL, RL, zL, eR, tR, nR, rR, iR, aR, oR, sR, cR, lR, uR, dR, fR, pR = e((() => {
-	zS(), rg(), N(), iM(), bL(), NL = (e, { personal: t, layout: n }) => n.isActivityHidden ? [] : t.filter(({ owner: t }) => wS(e, t)), PL = "mdi:walk", FL = (e, t) => NL(e, t).some(AS), IL = (e) => e.flatMap(({ kinds: e, syncs: t }) => [...Object.values(e).flat(), ...t]), LL = (e) => e.flatMap(({ kinds: e }) => Object.keys(e).filter((e) => !["sleep_start", "awake"].includes(e)).filter((t) => t !== "pulse" || !e.resting_pulse).flatMap((t) => t === "steps" ? e[t] : e[t].slice(0, 1))), RL = 3e5, zL = 72e5, eR = br.min, tR = 432e5, nR = .1, rR = (e, t) => Date.parse(e.states[t]?.last_changed ?? ""), iR = ({ hass: e }, t) => q(e, new Date(t)), aR = (e, t, n) => Number.isFinite(t) ? iR(e, t) >= n : void 0, oR = (e, t) => {
+	zS(), ig(), N(), iM(), bL(), NL = (e, { personal: t, layout: n }) => n.isActivityHidden ? [] : t.filter(({ owner: t }) => wS(e, t)), PL = "mdi:walk", FL = (e, t) => NL(e, t).some(AS), IL = (e) => e.flatMap(({ kinds: e, syncs: t }) => [...Object.values(e).flat(), ...t]), LL = (e) => e.flatMap(({ kinds: e }) => Object.keys(e).filter((e) => !["sleep_start", "awake"].includes(e)).filter((t) => t !== "pulse" || !e.resting_pulse).flatMap((t) => t === "steps" ? e[t] : e[t].slice(0, 1))), RL = 3e5, zL = 72e5, eR = br.min, tR = 432e5, nR = .1, rR = (e, t) => Date.parse(e.states[t]?.last_changed ?? ""), iR = ({ hass: e }, t) => q(e, new Date(t)), aR = (e, t, n) => Number.isFinite(t) ? iR(e, t) >= n : void 0, oR = (e, t) => {
 		let n = e.states[t]?.attributes.unit_of_measurement;
 		return typeof n == "string" ? n : "";
 	}, sR = (e, t) => ({
@@ -31316,7 +31320,7 @@ function yz(e, t) {
 				path: _u(n.id),
 				icon: n.icon,
 				header: { room: n.id },
-				sections: oz(e, t, ig(n))
+				sections: oz(e, t, ag(n))
 			});
 		}(t, e, n)),
 		...pz(t, e, r)
@@ -31373,7 +31377,7 @@ function yz(e, t) {
 	};
 }
 var bz, xz, Sz, Cz = e((() => {
-	Q(), OR(), z(), pw(), O(), jR(), vu(), lA(), ag(), cT(), gz(), lz(), bz = (e) => (e.views ?? []).map((e, t) => ({
+	Q(), OR(), z(), pw(), O(), jR(), vu(), lA(), og(), cT(), gz(), lz(), bz = (e) => (e.views ?? []).map((e, t) => ({
 		background: eA,
 		...e.sections && { type: "sections" },
 		...e,
@@ -32589,7 +32593,7 @@ function EV(e, { sockets: t, fieldItems: n }) {
 	return e.devices.filter((e) => kV.test(e) && !t.has(e) && !r.has(e));
 }
 var DV, OV, kV, AV, jV, MV, NV, PV, FV = e((() => {
-	S(), kk(), pi(), CB(), jB(), sb(), _8(), z(), pw(), rv(), O(), vu(), n8(), ag(), _V(), yV(), F(), N(), jw(), Q(), Az(), TV(), DV = 3, OV = 5, kV = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./, AV = (e, t) => rw(t).filter((t) => aw(t) === e.id), jV = (e) => [
+	S(), kk(), pi(), CB(), jB(), sb(), _8(), z(), pw(), rv(), O(), vu(), n8(), og(), _V(), yV(), F(), N(), jw(), Q(), Az(), TV(), DV = 3, OV = 5, kV = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./, AV = (e, t) => rw(t).filter((t) => aw(t) === e.id), jV = (e) => [
 		e.lights,
 		e.media,
 		e.climates,
@@ -33030,7 +33034,7 @@ var DV, OV, kV, AV, jV, MV, NV, PV, FV = e((() => {
 			(typeof n == "object" ? n.hasRoomPage(t.id) : this.ownDashboard !== void 0) ? hu(this, _u(t.id)) : this.listDevices(e, t);
 		}
 		listDevices(e, t) {
-			let n = ig(t).map(({ title: t, entities: n }) => ({
+			let n = ag(t).map(({ title: t, entities: n }) => ({
 				title: D(e, t),
 				entities: n
 			})), r = n.flatMap((e) => e.entities);
@@ -35003,7 +35007,7 @@ var lW = class extends Z {
     </div>`;
 	}
 };
-dk(), S(), _8(), z(), pw(), O(), n8(), ag(), Q(), Az(), TV();
+dk(), S(), _8(), z(), pw(), O(), n8(), og(), Q(), Az(), TV();
 var uW = 4, dW = class extends Z {
 	static {
 		this.styles = [
@@ -35024,7 +35028,7 @@ var uW = 4, dW = class extends Z {
 		return { entities: ((t ? [
 			t.lights,
 			t.devices,
-			...ig(t).map((e) => e.entities)
+			...ag(t).map((e) => e.entities)
 		] : []).find((e) => e.length > 0) ?? [SV(e)].filter((e) => e !== void 0)).slice(0, uW) };
 	}
 	static getConfigElement() {
@@ -35329,7 +35333,7 @@ function pG(e) {
 		isPause: !1
 	};
 }
-S(), pi(), CB(), z(), gw(), _8(), xC(), O(), n8(), ag(), N(), F(), Q(), TV();
+S(), pi(), CB(), z(), gw(), _8(), xC(), O(), n8(), og(), N(), F(), Q(), TV();
 var mG = [
 	"select",
 	"input_select",
@@ -35486,7 +35490,7 @@ var mG = [
 		super(), this.pending = new zW(this), new hw(this);
 	}
 	static getStubConfig(e) {
-		let t = xV(e), [n = SV(e) ?? ""] = [...t.flatMap((e) => [...e.lights, ...e.devices]), ...t.flatMap(ig).flatMap((e) => e.entities)];
+		let t = xV(e), [n = SV(e) ?? ""] = [...t.flatMap((e) => [...e.lights, ...e.devices]), ...t.flatMap(ag).flatMap((e) => e.entities)];
 		return { entity: n };
 	}
 	static getConfigElement() {
@@ -36645,7 +36649,7 @@ function xq(e) {
 	}
 	return t;
 }
-_9(), Lm(), rg(), N();
+_9(), Lm(), ig(), N();
 var Sq = ["energy", "environment"], Cq = ["activity", "health"], wq = 864e5, Tq = /^\d{4}-\d{2}-\d{2}/, Eq = /^\d{4}-\d{2}-\d{2}$/;
 function Dq(e, t, n, r) {
 	let i = n && Cq.includes(n) ? wq : 7 * wq, a = new Set(t.values.flatMap(({ entities: e }) => e));
@@ -45834,7 +45838,7 @@ var Ys = class {
 		};
 	}
 };
-S(), pi(), F(), N_(), Nm(), Q(), z(), AT(), pw(), eS(), gw(), zS(), rv(), O(), kb(), n8(), wf(), N(), IM(), EO(), xD(), SE(), jw(), iO(), LT(), cT(), OT(), sB(), rB(), aB(), gI(), bI();
+S(), pi(), F(), P_(), Nm(), Q(), z(), AT(), pw(), eS(), gw(), zS(), rv(), O(), kb(), n8(), wf(), N(), IM(), EO(), xD(), SE(), jw(), iO(), LT(), cT(), OT(), sB(), rB(), aB(), gI(), bI();
 var Xs = [
 	"lock",
 	"valve",
@@ -46415,22 +46419,22 @@ var Xs = [
 	}
 	others(e, t, n) {
 		let { hide: r } = this.dashboard, i = kT(e, t, r), a = this.upkeep(e, t), o = n.includes("controls"), s = n.includes("upkeep"), c = o && s ? Sf(i) : void 0, l = this.machine(e, t), u = [...o ? i?.controls ?? l?.entities ?? [] : [], ...s && a ? Cf(a) : []], d = jb(this.home(e), t).filter((e) => e !== void 0), f = new Set(d.flatMap((t) => S0(e, t, r, !0))), p = this.keys(e, t), m = hm(e, t), h = Y(e, this.dashboard), g = this.secretsBeside(e, t), _ = function(e, t) {
-			let n = t.map((t) => sg(e, t)), r = n.flatMap((e) => {
-				let t = fg(e);
+			let n = t.map((t) => cg(e, t)), r = n.flatMap((e) => {
+				let t = pg(e);
 				return t === void 0 ? [] : [{
 					entity: e,
 					rank: t
 				}];
-			}).sort((e, t) => e.rank - t.rank || u_(e.entity, t.entity)), i = /* @__PURE__ */ new Map(), a = r.map(({ entity: e, rank: t }) => {
+			}).sort((e, t) => e.rank - t.rank || d_(e.entity, t.entity)), i = /* @__PURE__ */ new Map(), a = r.map(({ entity: e, rank: t }) => {
 				let n = i.get(t) ?? 0;
 				return i.set(t, n + 1), {
 					id: e.id,
-					rank: t + n * A_
+					rank: t + n * j_
 				};
-			}).sort((e, t) => e.rank - t.rank).map(({ id: e }) => e), o = n.filter((e) => fg(e) === void 0 && M_(e)).sort(u_).map(({ id: e }) => e);
+			}).sort((e, t) => e.rank - t.rank).map(({ id: e }) => e), o = n.filter((e) => pg(e) === void 0 && N_(e)).sort(d_).map(({ id: e }) => e);
 			return {
-				listed: a.slice(0, k_),
-				rest: [...a.slice(k_), ...o]
+				listed: a.slice(0, A_),
+				rest: [...a.slice(A_), ...o]
 			};
 		}(e, [...f].filter((e) => !u.includes(e) && !d.includes(e) && !p.includes(e)).filter((e) => !this.isReadOnly || Mr(e)).filter((t) => !ES(e, h, t)).filter((e) => !g(e)).filter((t) => !this.hidesPlace(e, t)).map((t) => e.entities[t]));
 		if (m?.kind === "vehicle") {

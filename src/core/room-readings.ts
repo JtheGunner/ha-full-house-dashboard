@@ -16,6 +16,7 @@ import {
   valueOf,
   type Entity,
 } from "./everyday-values";
+import { COMPANION_APP } from "./discovery/tracked";
 import { isBloodPressure } from "./discovery/value-kinds";
 import { domainOf } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
@@ -163,8 +164,6 @@ export function mainValues(
 
 /** They move as well, but on their own and only at home. */
 const ROBOTS = ["lawn_mower", "vacuum"];
-/** The app of Home Assistant on a phone or computer. Its entities say nothing else that tells it. */
-const COMPANION_APP = "mobile_app";
 
 /**
  * Whether somebody carries the device: a phone, or a tag on a bag. Only a router also tracks what
