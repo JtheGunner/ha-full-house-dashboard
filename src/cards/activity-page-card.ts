@@ -85,7 +85,8 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
       .figures {
         display: grid;
         grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 1fr);
+        /* Alike where that is possible, but a long word never breaks while another has space left. */
+        grid-auto-columns: minmax(auto, 1fr);
         margin: 0;
       }
       .figures > div {
@@ -102,6 +103,8 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
       }
       dd {
         margin: 0;
+        /* A value shortens instead of widening its column. */
+        contain: inline-size;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

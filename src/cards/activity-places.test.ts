@@ -165,4 +165,15 @@ describe.each(WHO)("workouts in a calendar of a scale, for %s", (_, user, isAdmi
     const line = lines.find(({ key }) => key.includes(WORKOUTS));
     if (line) expect(line.group).toBe("shown");
   });
+
+  it("are not named to others either once no page is left for them", () => {
+    const hass = homeWith(entities, { user, isAdmin });
+    for (const topics of [undefined, { owners: { scale: "person.ada" } }]) {
+      const { config, discovery } = discover(hass, topics);
+      const gone = { ...discovery, layout: { ...discovery.layout, isTodayGone: true } };
+      const lines = JSON.stringify(foundIn(hass, config, gone, () => undefined));
+      expect(lines).toContain(FAMILY);
+      expect(lines.includes(WORKOUTS)).toBe(isAdmin || (isSeen && topics !== undefined));
+    }
+  });
 });

@@ -29830,7 +29830,8 @@ var mD = {
       .figures {
         display: grid;
         grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 1fr);
+        /* Alike where that is possible, but a long word never breaks while another has space left. */
+        grid-auto-columns: minmax(auto, 1fr);
         margin: 0;
       }
       .figures > div {
@@ -29847,6 +29848,8 @@ var mD = {
       }
       dd {
         margin: 0;
+        /* A value shortens instead of widening its column. */
+        contain: inline-size;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -32005,6 +32008,7 @@ function kA(e, t, n, r, i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new D
 						re,
 						!f && ne
 					]),
+					isPrivate: r1(n, r, s.id),
 					subject: p ? void 0 : {
 						type: "device",
 						thing: s,

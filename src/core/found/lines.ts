@@ -342,6 +342,8 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
     kind: [topic, isShown, ...items.map((item) => item.ability), reason, note].join(" "),
     things: THINGS[ability],
     shared: join([...what, note, !isShown && why]),
+    // Said here as well, because a line without a subject no longer knows its device.
+    isPrivate: isUnnamed(hass, discovery, thing.id),
     subject: isGone
       ? undefined
       : {
