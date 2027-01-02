@@ -64,6 +64,7 @@ describe("what was spent until now", () => {
             id: night.id,
             path: ".github/workflows/night-watch.yaml",
             head_branch: "main",
+            run_number: night.id,
             status: "completed",
             created_at: night.at ?? "2027-02-05T03:00:00Z",
             ...{ repository: { id: 7 }, head_repository: { id: 7 }, ...night.run },
@@ -103,7 +104,8 @@ describe("what was spent until now", () => {
         artifacts: isThere ? [{ ...artifact, workflow_run: from, ...night.artifact }] : [],
       });
     });
-    const asked = { repository: "a/b", runId: 99, attempt: 1, isFirst: false };
+    const runNumber = 1 + Math.max(0, ...nights.map(({ id }) => id).filter((id) => id < 99));
+    const asked = { repository: "a/b", runId: 99, runNumber, attempt: 1, isFirst: false };
     return costsSoFar({ ...asked, now, api, ...options });
   };
 
@@ -162,6 +164,28 @@ describe("what was spent until now", () => {
       "nothing more is",
     );
     expect(costsAfter([quiet, { id: 4, at: "2026-12-01T03:00:00Z" }])).toBe("");
+    // One is gone that could have been of this time.
+    expect(() => costsAfter([quiet, { id: 3, at: "2026-12-01T03:00:00Z" }])).toThrow("first-run");
+  });
+
+  it("is nothing when no run could spend anything, back to the first one", () => {
+    expect(costsAfter([{ id: 99 }])).toBe("");
+    const quiet = [3, 2, 1].map((id): Night => ({ id, propose: "skipped" }));
+    expect(costsAfter(quiet)).toBe("");
+    // Those of other branches cannot spend anything, but they have numbers as well.
+    const [last, other, first] = quiet;
+    expect(costsAfter([last!, { ...other!, run: { head_branch: "x" } }, first!])).toBe("");
+    for (const gap of [
+      [last!, first!],
+      [last!, other!],
+      [other!, first!],
+    ])
+      expect(() => costsAfter(gap, { runNumber: 4 })).toThrow("first-run");
+  });
+
+  it("asks nothing about a run that began after this one", () => {
+    const later = { id: 100, run: { status: "in_progress" }, jobs: [] };
+    expect(costsAfter([later, { id: 4, record: LINE }])).toBe(LINE);
   });
 
   it("is nothing after runs that could not spend anything, when a person says so", () => {
@@ -274,9 +298,9 @@ describe("what was spent until now", () => {
     expect(() => costsAfter(many, { runId: 999, isFirst: true })).toThrow("nothing more is");
   });
 
-  it("is nothing for the first run only when a person says so", () => {
-    expect(() => costsAfter([{ id: 99 }])).toThrow("nobody said");
-    expect(costsAfter([{ id: 99 }], { isFirst: true })).toBe("");
+  it("is nothing after runs that are gone only when a person says so", () => {
+    expect(() => costsAfter([{ id: 99 }], { runNumber: 2 })).toThrow("first-run");
+    expect(costsAfter([{ id: 99 }], { runNumber: 2, isFirst: true })).toBe("");
     // Said by mistake, it does not make the record of an earlier run go away.
     expect(costsAfter([{ id: 4, record: LINE }], { isFirst: true })).toBe(LINE);
   });

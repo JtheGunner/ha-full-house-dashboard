@@ -49,6 +49,8 @@ export interface Job {
 
 export interface WorkflowRun {
   id: number;
+  /** Counts the runs of the workflow on every branch, from 1. */
+  run_number: number;
   path: string;
   status: string;
   head_branch: string;
@@ -58,28 +60,39 @@ export interface WorkflowRun {
 }
 const WORKFLOW = ".github/workflows/night-watch.yaml";
 const BRANCH = "main";
+/** GitHub names no more than these, a thousand runs. */
+const MOST_PAGES = 10;
 
 /**
- * The runs of this very workflow on the main branch before this one, the newest first. Those of any other
- * branch or copy could be made by anybody who opens a pull request.
+ * The runs of this workflow before this one, the newest first, at least back to a time. Of those, `earlier`
+ * are the ones on the main branch: any other branch or copy could hold a workflow of anybody. A run that began
+ * later knows more than this one, and nothing that this one could go on from.
  */
 export function earlierRuns(
   ask: <T>(path: string) => T,
   runId: number,
-): { earlier: WorkflowRun[]; isAll: boolean } {
-  const { workflow_runs: all } = ask<{ workflow_runs: WorkflowRun[] }>(
-    `workflows/night-watch.yaml/runs?branch=${BRANCH}&per_page=${PAGE}`,
-  );
-  const earlier = all
-    .filter((run) => run.id !== runId)
-    .filter(
-      (run) =>
-        run.path.split("@")[0] === WORKFLOW &&
-        run.head_branch === BRANCH &&
-        run.head_repository?.id === run.repository.id,
-    )
+  since: number,
+): { earlier: WorkflowRun[]; all: WorkflowRun[]; isAll: boolean } {
+  const named = new Map<number, WorkflowRun>();
+  let isAll = false;
+  for (let page = 1; page <= MOST_PAGES && !isAll; page += 1) {
+    const { workflow_runs: runs } = ask<{ workflow_runs: WorkflowRun[] }>(
+      `workflows/night-watch.yaml/runs?per_page=${PAGE}&page=${page}`,
+    );
+    // While it is asked, a new run can move one to the next page.
+    for (const run of runs) named.set(run.id, run);
+    isAll = runs.length < PAGE || runs.some((run) => Date.parse(run.created_at) < since);
+  }
+  const all = [...named.values()]
+    .filter(({ id }) => id < runId)
     .sort((one, other) => other.id - one.id);
-  return { earlier, isAll: all.length < PAGE };
+  const earlier = all.filter(
+    (run) =>
+      run.path.split("@")[0] === WORKFLOW &&
+      run.head_branch === BRANCH &&
+      run.head_repository?.id === run.repository.id,
+  );
+  return { earlier, all, isAll };
 }
 
 /** The artifact of that name which this run itself has left and GitHub still keeps. */

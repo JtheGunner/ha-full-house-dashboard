@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Run } from "../../scripts/nightwatch/command";
+import { marksOf } from "../../scripts/nightwatch/budget";
+import { lineFor, marksIn } from "../../scripts/nightwatch/open-repair";
 import { showHidden } from "../../scripts/nightwatch/finding";
 import { describePullRequest, openPullRequest } from "../../scripts/nightwatch/pullRequest";
 import { describeTask, quote } from "../../scripts/nightwatch/task";
@@ -102,6 +104,17 @@ describe("the pull request", () => {
     expect(notShown).toContain(
       "- What `new.spec.ts › shows the cellar (phone)` tests: the repair adds or changes it, and it was skipped with `2026.12.2`, `2026.11.0`.",
     );
+  });
+
+  it("ends with what the break is known by, whatever else it quotes", () => {
+    const quoted = { ...VERDICT, explanation: lineFor(["0".repeat(16)]) };
+    const { body } = describePullRequest(
+      quoted,
+      { ...CAUSE, explanation: lineFor(["1".repeat(16)]) },
+      REPAIR,
+      DETAILS,
+    );
+    expect(marksIn(body)).toEqual(marksOf({ verdict: VERDICT, cause: CAUSE }));
   });
 
   it("names what was in doubt before the repair", () => {

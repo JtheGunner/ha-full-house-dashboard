@@ -91,6 +91,8 @@ describe("the nights before, as GitHub has them", () => {
   it("are those of this workflow on main, the oldest first, with what the next one needs", () => {
     const { nights, notes } = read([
       { day: 10, record: recordOf(10), run: { id: 99 } },
+      // One that was started later, such as by hand.
+      { day: 10, record: recordOf(10), run: { id: 100 } },
       { day: 9, record: recordOf(9) },
       { day: 8, record: recordOf(8), run: { head_branch: "feature" } },
       { day: 7, record: recordOf(7), run: { head_repository: { id: 8 } } },

@@ -126,7 +126,7 @@ const afterPublish = (source: string): string => `      - name: Look at what was
 
   # Says whether all of it went as it should, and shows the pull request that would have been opened.
   outcome:
-    needs: [watch, propose, assemble, test, conclude, publish]
+    needs: [watch, known, propose, assemble, test, conclude, publish]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -151,12 +151,20 @@ const addBefore = (text: string, step: string, added: string): string =>
   change(text, step, `${added}${step}`);
 
 export function trialOf(source: string): string {
-  const start = partOf(source, /(^permissions: \{\}\n[^]*?^jobs:\n)/m);
+  let start = partOf(source, /(^permissions: \{\}\n[^]*?^jobs:\n)/m);
+  // A trial that waits would take the place of a night that waits.
+  start = change(start, "group: night-watch\n", "group: night-watch-trial\n");
   // With the comment above it.
-  let jobs = partOf(source, /(^ {2}# Claude works here\.[^]*$)/m);
+  let jobs = partOf(source, /(^ {2}# Asks whether a repair [^]*$)/m);
   jobs = change(jobs, "    environment: night-watch\n", "");
   jobs = change(jobs, "${{ secrets.ANTHROPIC_API_KEY }}", KEY, 3);
-  jobs = change(jobs, "${{ inputs.first-run }}", '"true"');
+  // Real runs may go on at the same time, so nothing is asked about what they have spent.
+  jobs = change(jobs, "          FIRST_RUN: ${{ inputs.first-run }}\n", "");
+  jobs = change(
+    jobs,
+    'node scripts/nightwatch/stage.ts costs "$FOLDER"\n',
+    'mkdir --parents "$FOLDER/costs" && touch "$FOLDER/costs/runs.jsonl"\n',
+  );
   jobs = change(jobs, "key-proxy.ts 5 >", `key-proxy.ts 5 ${API} >`);
   jobs = change(jobs, "contents: write\n      pull-requests: write\n", "contents: read\n");
   jobs = addBefore(jobs, "      - name: Give Claude a user of its own\n", BEFORE_CLAUDE);

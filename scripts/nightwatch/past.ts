@@ -62,7 +62,7 @@ export function earlierNights({
   const notes: string[] = [];
   const start = now.getTime() - DAYS * DAY_MS;
   try {
-    const { earlier } = earlierRuns(ask, runId);
+    const { earlier } = earlierRuns(ask, runId, start);
     for (const run of earlier.slice(0, MOST_RUNS)) {
       if (Date.parse(run.created_at) < start && nights.some(isDecisive)) break;
       try {

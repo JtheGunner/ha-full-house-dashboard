@@ -8,6 +8,7 @@ import {
   type Api,
   type Artifact,
   type Job,
+  type WorkflowRun,
 } from "./artifacts.ts";
 import { BudgetReached, readRecord, SAME_BREAK_MS } from "./budget.ts";
 
@@ -61,21 +62,42 @@ export interface CostOptions {
   repository: string;
   /** The run that asks. */
   runId: number;
+  /** Its number among all runs of the workflow. */
+  runNumber: number;
   attempt: number;
-  /** Said by a person: there was no run before, so there is no record. */
+  /** Said by a person, when runs are gone that GitHub once counted: none of them has spent anything. */
   isFirst: boolean;
   now?: Date;
   api?: Api;
 }
 
+/** Whether no run is missing, back to the first one or to one from before a time. */
+function isWithoutGap(all: WorkflowRun[], runNumber: number, start: number): boolean {
+  let expected = runNumber - 1;
+  for (const run of all) {
+    if (run.run_number !== expected) return false;
+    if (Date.parse(run.created_at) < start) return true;
+    expected -= 1;
+  }
+  return expected === 0;
+}
+
 function readLast(options: CostOptions): string {
-  const { repository, runId, attempt, isFirst, now = new Date(), api = askGitHub } = options;
+  const {
+    repository,
+    runId,
+    runNumber,
+    attempt,
+    isFirst,
+    now = new Date(),
+    api = askGitHub,
+  } = options;
   const ask = <T>(path: string): T => askJson<T>(api, repository, path);
   // The attempt before has the same number, and what it spent would be overlooked.
   if (attempt !== 1) throw new Error("A run that is repeated does not know what it has spent");
-  const { earlier, isAll: areAllNamed } = earlierRuns(ask, runId);
   // So long a break is remembered, whatever month it is. A run may go on into the next day.
   const start = now.getTime() - SAME_BREAK_MS - DAY_MS;
+  const { earlier, all, isAll: areAllNamed } = earlierRuns(ask, runId, start);
   let last: string | undefined;
   for (const run of earlier) {
     const { artifacts } = ask<{ artifacts: Artifact[] }>(
@@ -83,7 +105,7 @@ function readLast(options: CostOptions): string {
     );
     const record = artifactOf(run, artifacts, COSTS.artifact);
     // Whatever was spent before does not count any more.
-    if (!record && Date.parse(run.created_at) < start) return last ?? "";
+    if (!record && Date.parse(run.created_at) < start) break;
     // Runs before the last record were looked at when that one was made.
     if (!record && last !== undefined) continue;
     // Of every attempt: when a run was repeated, the one before may have spent something.
@@ -104,9 +126,10 @@ function readLast(options: CostOptions): string {
   }
   if (last !== undefined) return last;
   if (!areAllNamed) throw new Error("There are more runs than GitHub names at once");
-  if (isFirst) return "";
+  // Every run that is left was looked at. One that is gone could have spent something.
+  if (isFirst || isWithoutGap(all, runNumber, start)) return "";
   throw new Error(
-    "No run has spent anything yet, and nobody said that this is the first one: tick first-run",
+    "No run has left a record, and some are gone. If none of them has spent anything, start by hand with first-run ticked",
   );
 }
 

@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -7,9 +8,19 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { lineOf, marksOf } from "../../scripts/nightwatch/budget";
 import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
 import { sealOf } from "../../scripts/nightwatch/handover";
-import { hashOf, load, save, type Assembled, type Checked } from "../../scripts/nightwatch/stages";
+import { lineFor } from "../../scripts/nightwatch/open-repair";
+import {
+  hashOf,
+  load,
+  save,
+  type Assembled,
+  type Checked,
+  type Finding,
+} from "../../scripts/nightwatch/stages";
+import { makeUp } from "../../scripts/nightwatch/trial/finding";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
 import { fakeGitHub } from "./fake-gh";
 
@@ -157,6 +168,97 @@ describe("what is said once Claude has ended", { timeout: 60_000 }, () => {
   it("is an error when the proxy does not say whether it was answered", async () => {
     expect((await take({ dollars: 0 })).code).toBe(1);
     expect(costs()).toBe("");
+  });
+});
+
+describe("what is asked before the key is there", { timeout: 60_000 }, () => {
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "night-watch-"));
+    makeUp(join(root, "watch"), "2026.12.2", "nightly-20270101");
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  /** Every path of GitHub with its answer. */
+  const ask = (stage: string, answers: Record<string, string | Buffer>) => {
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    for (const [index, text] of Object.values(answers).entries())
+      writeFileSync(join(bin, `answer-${index}`), text);
+    const cases = Object.keys(answers).map(
+      (path, index) => `*${path}*) cat ${bin}/answer-${index};;`,
+    );
+    const script = `#!/bin/sh\ncase "$2" in\n${cases.join("\n")}\n*) exit 1;;\nesac\n`;
+    writeFileSync(join(bin, "gh"), script, { mode: 0o755 });
+    const file = join(root, "github-output");
+    writeFileSync(file, "");
+    const { status, stdout } = spawnSync(process.execPath, [STAGE, stage, root], {
+      env: {
+        ...{ PATH: `${bin}:${process.env.PATH}`, HOME: process.env.HOME, GITHUB_OUTPUT: file },
+        ...{ GITHUB_REPOSITORY: "a/b", GITHUB_RUN_ID: "9", GITHUB_RUN_NUMBER: "2" },
+        ...{ GITHUB_RUN_ATTEMPT: "1", WATCH_SEAL: sealOf(join(root, "watch")) },
+      },
+      encoding: "utf8",
+    });
+    return { status, stdout, told: readFileSync(file, "utf8") };
+  };
+  const findingHere = (): Finding =>
+    JSON.parse(readFileSync(join(root, "watch/finding.json"), "utf8")) as Finding;
+  const pulls = (marks: string[]): string =>
+    JSON.stringify([
+      {
+        ...{ html_url: "https://github.com/a/b/pull/5", body: `Text\n\n${lineFor(marks)}` },
+        head: { ref: "fix/night-watch-0123456789", repo: { full_name: "a/b" } },
+      },
+    ]);
+
+  it("is whether a repair of this break waits already, which then is enough", () => {
+    const { status, stdout, told } = ask("known", { "pulls?": pulls(marksOf(findingHere())) });
+    expect(status).toBe(0);
+    expect(told).toBe("repaired=yes\n");
+    expect(stdout).toContain("::notice::");
+    expect(stdout).toContain("https://github.com/a/b/pull/5");
+  });
+
+  it("is no reason to wait when it is another break", () => {
+    expect(ask("known", { "pulls?": pulls(["0123456789abcdef"]) }).told).toBe("repaired=no\n");
+  });
+
+  it("is not answered when GitHub is silent", () => {
+    const { status, told } = ask("known", {});
+    expect({ status, told }).toEqual({ status: 1, told: "" });
+  });
+
+  it("is whether enough is left, and says so when it is not", () => {
+    const at = new Date().toISOString();
+    const line = lineOf({ id: "a", at, dollars: 28, what: "x", marks: ["0123456789abcdef"] });
+    writeFileSync(join(root, "runs.jsonl"), line);
+    execFileSync("zip", ["-q", "costs.zip", "runs.jsonl"], { cwd: root });
+    const archive = readFileSync(join(root, "costs.zip"));
+    const hash = createHash("sha256").update(archive).digest("hex");
+    const run = {
+      ...{ id: 8, run_number: 1, path: ".github/workflows/night-watch.yaml", head_branch: "main" },
+      ...{ status: "completed", created_at: at, repository: { id: 7 }, head_repository: { id: 7 } },
+    };
+    const from = { id: 8, repository_id: 7, head_repository_id: 7, head_branch: "main" };
+    const artifact = { id: 3, name: "night-watch-costs", expired: false, digest: `sha256:${hash}` };
+    const steps = [
+      { name: "Start the proxy that has the key", conclusion: "success" },
+      { name: "Hand over the costs", conclusion: "success" },
+    ];
+    const { status, stdout } = ask("costs", {
+      "workflows/": JSON.stringify({ workflow_runs: [run] }),
+      "runs/8/artifacts": JSON.stringify({ artifacts: [{ ...artifact, workflow_run: from }] }),
+      "runs/8/jobs": JSON.stringify({
+        jobs: [{ id: 4, name: "propose", conclusion: "success", steps }],
+        total_count: 1,
+      }),
+      "jobs/4/logs": `2027-02-05T03:00:00Z night-watch-costs ${hash}\n`,
+      "artifacts/3/zip": archive,
+    });
+    expect(status).toBe(1);
+    expect(stdout).toMatch(/^::error::The repairs of \d{4}-\d\d have cost 28\.00 dollars\./m);
+    expect(stdout).not.toContain("never answered");
   });
 });
 

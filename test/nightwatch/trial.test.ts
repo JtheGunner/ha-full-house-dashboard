@@ -31,17 +31,22 @@ describe("the workflow of the trial", () => {
     expect(/\non:\n((?: .*\n)+)/.exec(text)?.[1]).toBe(
       "  push:\n    branches: [trial/night-watch]\n  workflow_dispatch:\n",
     );
-    // A run of the night watch that has not ended would leave its costs unknown to it.
-    expect(text).toContain("group: night-watch\n");
+  });
+
+  it("neither waits for a night nor takes its place, and asks nothing about its costs", () => {
+    const text = withoutComments(trial);
+    expect(text).toContain("group: night-watch-trial\n");
+    expect(text).not.toMatch(/stage\.ts costs|first-run|FIRST_RUN/);
   });
 
   it("has every line of the real jobs after `watch` but those that are named here", () => {
-    const [, jobs = ""] = withoutComments(source).split(/^(?= {2}propose:\n)/m);
+    const [, jobs = ""] = withoutComments(source).split(/^(?= {2}known:\n)/m);
     const own = withoutComments(trial).split("\n");
     const missing = jobs.split("\n").filter((line) => !own.includes(line));
     expect(missing.map((line) => line.trim())).toEqual([
       "environment: night-watch",
       "ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}",
+      'node scripts/nightwatch/stage.ts costs "$FOLDER"',
       "FIRST_RUN: ${{ inputs.first-run }}",
       '/usr/lib/night-watch/scripts/nightwatch/key-proxy.ts 5 > "$FOLDER/proxy.log" 2>&1 &',
       "ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}",

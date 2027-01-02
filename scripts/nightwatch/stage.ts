@@ -53,6 +53,10 @@ function tell(name: string, value: string): void {
   if (file) appendFileSync(file, `${name}=${value}\n`);
 }
 
+/** Stands on the page of the run, in one plain line, whatever the text holds. */
+const announce = (kind: "error" | "warning" | "notice", text: string): void =>
+  console.log(`::${kind}::${text.replace(/[^\x20-\x7e]+|%/g, " ")}`);
+
 /**
  * What each job leaves has a folder of its own, so that none can replace what another one left, and each
  * is read from nowhere else.
@@ -144,11 +148,9 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     say(record.explanation ?? "There is no verdict");
     for (const gap of record.gaps ?? []) say(gap);
     if (record.doubts.length)
-      console.log("::warning::Something may be broken. A person has to look: see the summary.");
+      announce("warning", "Something may be broken. A person has to look: see the summary.");
     if (record.isAlarm && !isBroken)
-      console.log(
-        "::warning::Something is broken, but it cannot be repaired here: see the summary.",
-      );
+      announce("warning", "Something is broken, but it cannot be repaired here: see the summary.");
     tell("broken", String(isBroken));
     tell("seal", sealOf(watch));
     // Nobody may take a night that failed for a good one. A break goes on to its repair.
@@ -176,18 +178,39 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
       await fetchSource(id, join(foldersIn(root).sources, id));
   },
 
-  /** Fetches what was spent until now. Ends the job when that is not certain. */
+  /** Whether a repair of this break waits for the owner already. Another one would cost the same again. */
+  async known(root) {
+    const { marksOf } = await import("./budget.ts");
+    const { openRepairFor } = await import("./open-repair.ts");
+    const repository = needed("GITHUB_REPOSITORY");
+    const url = openRepairFor(marksOf(findingIn(root)), { repository });
+    if (url) announce("notice", `A repair of this break waits for you, so none is made: ${url}`);
+    tell("repaired", url ? "yes" : "no");
+  },
+
+  /** Fetches what was spent until now. Ends the job when that is not certain, or not enough is left. */
   async costs(root) {
+    const { BudgetReached, marksOf, requireEnough } = await import("./budget.ts");
     const { COSTS, costsSoFar } = await import("./costs.ts");
     const { costs: folder } = foldersIn(root);
-    const record = costsSoFar({
-      repository: needed("GITHUB_REPOSITORY"),
-      runId: Number(needed("GITHUB_RUN_ID")),
-      attempt: Number(needed("GITHUB_RUN_ATTEMPT")),
-      isFirst: process.env.FIRST_RUN === "true",
-    });
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, COSTS.file), record);
+    const marks = marksOf(findingIn(root));
+    const file = join(folder, COSTS.file);
+    try {
+      const record = costsSoFar({
+        repository: needed("GITHUB_REPOSITORY"),
+        runId: Number(needed("GITHUB_RUN_ID")),
+        runNumber: Number(needed("GITHUB_RUN_NUMBER")),
+        attempt: Number(needed("GITHUB_RUN_ATTEMPT")),
+        isFirst: process.env.FIRST_RUN === "true",
+      });
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(file, record);
+      requireEnough({ file }, { most: ATTEMPT_LIMITS.dollars, marks });
+    } catch (error) {
+      if (!(error instanceof BudgetReached)) throw error;
+      announce("error", `${error.message} Nothing was spent in this run.`);
+      process.exitCode = 1;
+    }
   },
 
   async propose(root) {
@@ -227,7 +250,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     });
     // The step does not fail for it: the costs have to be handed over first. The last one does.
     const why = whyUnanswered(closing);
-    if (why) console.log(`::error::${why}`);
+    if (why) announce("error", why);
     tell("answered", why ? "no" : "yes");
   },
 

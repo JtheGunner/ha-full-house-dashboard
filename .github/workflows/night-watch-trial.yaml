@@ -13,7 +13,7 @@ permissions: {}
 
 concurrency:
   # Two runs at once could spend more than the month has left.
-  group: night-watch
+  group: night-watch-trial
   cancel-in-progress: false
 
 env:
@@ -54,14 +54,45 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Asks whether a repair of this break is open already. As long as it waits, no other one is paid for. The only
+  # job that may read pull requests, and it does nothing else.
+  known:
+    needs: watch
+    if: needs.watch.outputs.broken == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      repaired: ${{ steps.known.outputs.repaired }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - id: known
+        run: node scripts/nightwatch/stage.ts known "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WATCH_SEAL: ${{ needs.watch.outputs.seal }}
+
   # Claude works here. The only job with its key, which Claude itself never gets: a proxy that runs as another
   # user adds it. Claude works as a third user, without `sudo`: even out of its sandbox it could read neither
   # the memory of the proxy nor that of the program which runs this job and knows the key, too. Nothing can be
   # written from here; what Claude changes leaves as a patch. Home Assistant is neither installed nor started,
   # for its packages could look for the key: Claude gets its source to read.
   propose:
-    needs: watch
-    if: needs.watch.outputs.broken == 'true'
+    needs: [watch, known]
+    if: needs.known.outputs.repaired == 'no'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -77,7 +108,7 @@ jobs:
       - name: Look whether there is a key
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::error::The environment night-watch has no secret ANTHROPIC_API_KEY. Nothing was spent. Add it and start again, with first-run ticked as long as no run has worked with the key."
+            echo "::error::The environment night-watch has no secret ANTHROPIC_API_KEY. Nothing was spent. Add it and start again."
             exit 1
           fi
         env:
@@ -106,11 +137,10 @@ jobs:
           path: ${{ env.FOLDER }}/watch
       - name: Fetch the sources and read what was spent
         run: |
+          mkdir --parents "$FOLDER/costs" && touch "$FOLDER/costs/runs.jsonl"
           node scripts/nightwatch/stage.ts sources "$FOLDER"
-          node scripts/nightwatch/stage.ts costs "$FOLDER"
         env:
           GH_TOKEN: ${{ github.token }}
-          FIRST_RUN: "true"
       # Before Claude starts: whatever runs after it, or has the key, lies where only root can write.
       - name: Keep what runs later out of reach
         run: |
@@ -504,7 +534,7 @@ jobs:
 
   # Says whether all of it went as it should, and shows the pull request that would have been opened.
   outcome:
-    needs: [watch, propose, assemble, test, conclude, publish]
+    needs: [watch, known, propose, assemble, test, conclude, publish]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10

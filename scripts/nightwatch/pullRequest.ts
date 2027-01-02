@@ -1,3 +1,5 @@
+import { marksOf } from "./budget.ts";
+import { lineFor } from "./open-repair.ts";
 import { outputOf, run as runCommand, type Run } from "./command.ts";
 import { titleFor } from "./title.ts";
 import type { Evidence } from "./evidence.ts";
@@ -244,6 +246,7 @@ export function describePullRequest(
     ]),
     ...section("Why it broke", [asBlock(cause.explanation), "", ...commits]),
     `The repair took ${attempts} ${attempts === 1 ? "attempt" : "attempts"}, ${durationOf(repair.seconds)} and ${repair.dollars.toFixed(2)} dollars.`,
+    lineFor(marksOf({ verdict, cause })),
   ].join("\n\n");
   return { title, body };
 }

@@ -14,7 +14,7 @@ const text = readFileSync(
 )
   // What it says about itself does not count.
   .replace(/^ *#.*\n/gm, "");
-const JOBS = ["watch", "propose", "assemble", "test", "conclude", "publish"];
+const JOBS = ["watch", "known", "propose", "assemble", "test", "conclude", "publish"];
 const [head = "", body = ""] = text.split("\njobs:\n");
 const parts = body.split(/^ {2}([a-z]+):\n/m).slice(1);
 const jobs = Object.fromEntries(
@@ -54,6 +54,15 @@ describe("the jobs of the night watch on GitHub", () => {
     expect(Number(limit)).toBeLessThanOrEqual(WATCH_MINUTES - 15);
     expect(searchSeconds(0) / 60).toBeLessThan(Number(limit));
     expect(330 + searchSeconds(330 * 60) / 60).toBeLessThan(Number(limit));
+  });
+
+  it("ask for no repair when one of the same break waits, and nobody else may read that", () => {
+    expect(Object.keys(jobs).filter((name) => /pull-requests: read/.test(jobs[name]!))).toEqual([
+      "known",
+    ]);
+    expect(jobs.known).toMatch(/^ {4}if: needs\.watch\.outputs\.broken == 'true'$/m);
+    expect(jobs.propose).toMatch(/^ {4}needs: \[watch, known\]$/m);
+    expect(jobs.propose).toMatch(/^ {4}if: needs\.known\.outputs\.repaired == 'no'$/m);
   });
 
   it("use the actions of others by commit only", () => {

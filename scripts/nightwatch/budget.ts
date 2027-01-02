@@ -70,29 +70,24 @@ const sumOf = (entries: Entry[]): number => entries.reduce((sum, { dollars }) =>
 export const spentIn = (budget: Budget, month: string, now?: Date): number =>
   sumOf(runsIn(budget, now).filter(({ at }) => monthOf(at) === month));
 
+interface Planned {
+  /** The most it may cost, in dollars. */
+  most: number;
+  marks: string[];
+  now?: Date;
+}
+
 /**
- * Runs Claude when the month and the break have enough left for the most it may cost, and throws
- * otherwise. Two runs are about the same break when they share a mark: from night to night it can look a
- * little different, and rather too much is counted than too little. The most
- * is written down before, and what it did cost afterwards, so that nothing is lost when it breaks off.
+ * Throws when the month or the break has not enough left for the most that a run may cost. Two runs are about the same break when they share a mark: from night to night it can look a
+ * little different, and rather too much is counted than too little.
  */
-export async function withinBudget<T extends { dollars: number }>(
-  budget: Budget | undefined,
-  {
-    most,
-    what,
-    marks,
-    now = new Date(),
-  }: { most: number; what: string; marks: string[]; now?: Date },
-  work: () => Promise<T>,
-): Promise<T> {
-  if (!budget) return work();
+export function requireEnough(budget: Budget, { most, marks, now = new Date() }: Planned): void {
   const { dollarsPerMonth = DOLLARS_PER_MONTH } = budget;
-  const at = now.toISOString();
-  const spent = spentIn(budget, monthOf(at), now);
+  const month = monthOf(now.toISOString());
+  const spent = spentIn(budget, month, now);
   if (spent + most > dollarsPerMonth)
     throw new BudgetReached(
-      `The repairs of ${monthOf(at)} have cost ${spent.toFixed(2)} dollars. Another one of up to ${most.toFixed(2)} could exceed the limit of ${dollarsPerMonth.toFixed(2)}.`,
+      `The repairs of ${month} have cost ${spent.toFixed(2)} dollars. Another one of up to ${most.toFixed(2)} could exceed the limit of ${dollarsPerMonth.toFixed(2)}.`,
     );
   if (!marks.length) throw new BudgetReached("It is not known which break this is");
   const earlier = runsIn(budget, now).filter(
@@ -106,6 +101,20 @@ export async function withinBudget<T extends { dollars: number }>(
     throw new BudgetReached(
       `To repair this break has cost ${sumOf(earlier).toFixed(2)} dollars. Another attempt of up to ${most.toFixed(2)} could exceed the limit of ${DOLLARS_PER_BREAK.toFixed(2)}.`,
     );
+}
+
+/**
+ * Runs Claude when enough is left, and throws otherwise. The most is written down before, and what it did
+ * cost afterwards, so that nothing is lost when it breaks off.
+ */
+export async function withinBudget<T extends { dollars: number }>(
+  budget: Budget | undefined,
+  { most, what, marks, now = new Date() }: Planned & { what: string },
+  work: () => Promise<T>,
+): Promise<T> {
+  if (!budget) return work();
+  requireEnough(budget, { most, marks, now });
+  const at = now.toISOString();
   const id = randomUUID();
   const write = (dollars: number): void => {
     mkdirSync(dirname(budget.file), { recursive: true });
