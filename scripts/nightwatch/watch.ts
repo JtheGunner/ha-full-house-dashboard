@@ -7,6 +7,7 @@ import { installBuild } from "./builds.ts";
 import { HAND_MADE } from "./hand-made.ts";
 import { isBreak, judge } from "./judge.ts";
 import { record } from "./record.ts";
+import { exitOnSignals } from "./stopping.ts";
 import type { Recording } from "./recording.ts";
 import type { Build, Comparison, Difference, Subject } from "./types.ts";
 
@@ -114,6 +115,7 @@ export async function compare(
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [before, after, folder = "test-results/night-watch"] = process.argv.slice(2);
   if (!before || !after) throw new Error("Usage: watch.ts <build before> <build after> [folder]");
+  exitOnSignals();
   const builds = [await installBuild(before), await installBuild(after)] as const;
   const verdict = judge(await compare(DASHBOARD, ...builds, folder));
   writeFileSync(join(folder, "verdict.json"), JSON.stringify(verdict, null, 2));

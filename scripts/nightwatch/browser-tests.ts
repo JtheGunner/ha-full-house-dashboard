@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
+import { endGroupWithUs } from "./stopping.ts";
 import type { Build, Difference } from "./types.ts";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
@@ -74,6 +75,7 @@ async function run(build: Build, folder: string, isRepeated = false): Promise<Ou
     ["playwright", "test", "--reporter=json", "--global-timeout=0", output, ...repeat],
     {
       cwd: REPOSITORY,
+      detached: true,
       stdio: ["ignore", "ignore", "inherit"],
       env: {
         ...process.env,
@@ -83,6 +85,7 @@ async function run(build: Build, folder: string, isRepeated = false): Promise<Ou
       },
     },
   );
+  endGroupWithUs(child);
   await new Promise((resolve, reject) => child.once("exit", resolve).once("error", reject));
   return outcomeOf(JSON.parse(readFileSync(report, "utf8")) as Report);
 }
