@@ -18,6 +18,10 @@ interface Night {
   record?: string;
   artifact?: object;
   propose?: string;
+  /** Result of the step that starts the proxy; without it nothing can be spent. */
+  proxy?: string;
+  /** What GitHub knows of an attempt before, when the run was repeated. */
+  earlier?: { proxy: string };
   /** Result of the step that uploads the record. */
   upload?: string;
   /** What the job wrote down about the archive; what it is when left out. */
@@ -70,12 +74,17 @@ describe("what was spent until now", () => {
         );
       if (kind === "artifacts") return archiveOf(night.record!);
       if (path.includes("/jobs")) {
-        const steps = [{ name: "Hand over the costs", conclusion: night.upload ?? "success" }];
-        const conclusion = night.propose ?? "success";
-        const isRun = conclusion !== "skipped";
-        return json({
-          jobs: [{ id: 1000 + night.id, name: "propose", conclusion, steps: isRun ? steps : [] }],
+        const upload = { name: "Hand over the costs", conclusion: night.upload ?? "success" };
+        const start = (proxy = "success"): object => ({
+          ...{ name: "Start the proxy that has the key", conclusion: proxy },
         });
+        const conclusion = night.propose ?? "success";
+        const steps = conclusion === "skipped" ? [] : [start(night.proxy), upload];
+        const last = { id: 1000 + night.id, name: "propose", conclusion, steps };
+        const before = { ...last, id: 2000 + night.id, steps: [start(night.earlier?.proxy)] };
+        // Without `filter` GitHub names only the jobs of the last attempt.
+        const isAll = path.includes("filter=all") && night.earlier;
+        return json({ jobs: isAll ? [before, last] : [last], total_count: isAll ? 2 : 1 });
       }
       const from = { id: night.id, repository_id: 7, head_repository_id: 7, head_branch: "main" };
       const artifact = {
@@ -134,13 +143,48 @@ describe("what was spent until now", () => {
     },
   );
 
-  it("is nothing when nothing was repaired in this month", () => {
-    expect(
-      costsAfter([
-        { id: 5, propose: "skipped" },
-        { id: 4, at: "2027-01-20T03:00:00Z" },
-      ]),
-    ).toBe("");
+  it("is found in an earlier month, past nights without a break, as a break has a limit of its own", () => {
+    const old = { id: 3, at: "2027-01-02T03:00:00Z", record: LINE };
+    const quiet = { id: 4, at: "2027-01-20T03:00:00Z", propose: "skipped" };
+    expect(costsAfter([{ id: 5, propose: "skipped" }, quiet, old])).toBe(LINE);
+  });
+
+  it("is nothing only when nothing was left for as long as a break is remembered", () => {
+    const quiet = { id: 5, propose: "skipped" };
+    expect(() => costsAfter([quiet, { id: 4, at: "2026-12-20T03:00:00Z" }])).toThrow(
+      "nothing more is",
+    );
+    expect(costsAfter([quiet, { id: 4, at: "2026-12-01T03:00:00Z" }])).toBe("");
+  });
+
+  it("is nothing after runs that could not spend anything, when a person says so", () => {
+    const quiet: Night = { id: 6, propose: "skipped" };
+    const withoutKey: Night[] = ["skipped", "failure", "cancelled"].map((proxy, index) => ({
+      ...{ id: index + 1, propose: "failure", proxy },
+    }));
+    expect(costsAfter([quiet, ...withoutKey], { isFirst: true })).toBe("");
+    expect(() => costsAfter([quiet, ...withoutKey])).toThrow("first-run");
+    expect(costsAfter([quiet, ...withoutKey, { id: 0, record: LINE }])).toBe(LINE);
+  });
+
+  it("is not known after a run that was repeated, unless no attempt could spend anything", () => {
+    const repeated: Night = { id: 5, propose: "failure", proxy: "skipped" };
+    const before = { id: 4, record: LINE };
+    expect(() => costsAfter([{ ...repeated, earlier: { proxy: "success" } }, before])).toThrow(
+      "nothing more is",
+    );
+    expect(costsAfter([{ ...repeated, earlier: { proxy: "skipped" } }, before])).toBe(LINE);
+    // What the first attempt has left is there, and the second one had to end.
+    const left = { ...before, earlier: { proxy: "skipped" } };
+    expect(costsAfter([left])).toBe(LINE);
+  });
+
+  it("is not known when GitHub has more runs than it names at once", () => {
+    const many = Array.from({ length: 100 }, (_, index) => ({
+      id: index + 100,
+      propose: "skipped",
+    }));
+    expect(() => costsAfter(many, { runId: 999, isFirst: true })).toThrow("nothing more is");
   });
 
   it("is nothing for the first run only when a person says so", () => {

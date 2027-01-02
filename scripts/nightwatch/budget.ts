@@ -23,7 +23,7 @@ const DOLLARS_PER_MONTH = 30;
 const DOLLARS_PER_BREAK = 15;
 const ATTEMPTS_PER_BREAK = 3;
 /** What breaks again after that is another break. */
-const SAME_BREAK_MS = 60 * 24 * 60 * 60_000;
+export const SAME_BREAK_MS = 60 * 24 * 60 * 60_000;
 
 const monthOf = (at: string): string => at.slice(0, 7);
 
