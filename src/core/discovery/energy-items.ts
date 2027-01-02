@@ -61,20 +61,23 @@ export interface EnergyItems {
 /** So many statements are enough for a page. */
 const ENOUGH = 3;
 
-/** A figure or a line of its own each. */
-export const statementsIn = ({ price, nextPrice, carbon, solar, consumers }: EnergyItems): number =>
-  [price, nextPrice, carbon].filter((id) => id !== undefined).length +
-  solar.length +
-  consumers.length;
+/** The entities of each statement, which is a figure or a line of its own. */
+export const statementsOf = (items: EnergyItems): string[][] => {
+  const { price, nextPrice, carbon, solar, consumers } = items;
+  const metered = [...solar, ...consumers].map(({ power, energy }) => [power, energy]);
+  return [[price], [nextPrice], [carbon], ...metered]
+    .map((ids) => ids.flatMap((id) => id ?? []))
+    .filter((ids) => ids.length > 0);
+};
 
 const hasValue = ({ power, energy }: Metered): boolean => (power ?? energy) !== undefined;
 
 export const hasAnyEnergy = (items: EnergyItems): boolean =>
-  hasValue(items.grid) || statementsIn(items) > 0;
+  hasValue(items.grid) || statementsOf(items).length > 0;
 
 /** The meter of the home says enough alone. */
 export const hasEnergyPage = (items: EnergyItems): boolean =>
-  hasValue(items.grid) || statementsIn(items) >= ENOUGH;
+  hasValue(items.grid) || statementsOf(items).length >= ENOUGH;
 
 /** What the page shows, by ids. */
 export interface OnPage {

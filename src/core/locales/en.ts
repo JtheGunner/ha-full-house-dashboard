@@ -499,6 +499,8 @@ export const en = {
   // What is known of energy, with the page "Good to know" as it is called above.
   found_one_noted: "One value, under Good to know. Three are enough for a page",
   found_two_noted: "Two values, under Good to know. Three are enough for a page",
+  // The same for what counts for a page and is not under "Good to know", such as a socket.
+  found_few_values: "Too little for a page. Three values are enough",
   config_names:
     "needs entries such as development: Work, with the keys today, household, security, development, technology and activity",
   // The tile and the page of energy, up to `week_measured`. The grid is that for electricity. The

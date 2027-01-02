@@ -28,6 +28,7 @@ function listedInHousehold(
  */
 export function placedByHand(found: Discovery, cards: TopicCards): Discovery {
   const { topicTiles, topicPages, fieldTopics, hasToday } = cards;
+  // Without a card of energy, its values are in the list of what is good to know, except sockets.
   const discovery = fieldTopics.has("energy") ? found : withEnergyListed(found);
   const { layout, items } = discovery;
   // In the order they have on the dashboard.

@@ -537,6 +537,7 @@ export const pl: Locale = {
   found_too_little: "Rozpoznane, ale to jeszcze za mało na stronę",
   found_one_noted: "Jedna wartość, w sekcji „Warto wiedzieć”. Na stronę wystarczą trzy",
   found_two_noted: "Dwie wartości, w sekcji „Warto wiedzieć”. Na stronę wystarczą trzy",
+  found_few_values: "Za mało na stronę. Wystarczą trzy wartości",
   config_names:
     "wymaga wpisów takich jak development: Praca, z kluczami today, household, security, development, technology i activity",
   from_grid: "z sieci",

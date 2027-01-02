@@ -1,8 +1,9 @@
 import { PAGE_FIELDS, type FullHouseConfig, type PageField, type TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import { onPageOf, statementsIn } from "../discovery/energy-items";
+import { statementsOf } from "../discovery/energy-items";
 import { hasOwnPage } from "../discovery/field-topics";
-import { isClear, type Field, type Fields } from "../discovery/fields";
+import { isClear, type Field, type Fields, type Source } from "../discovery/fields";
+import type { Thing } from "../discovery/inventory";
 import type { FieldName } from "../discovery/meanings";
 import { t, type LocaleKey } from "../i18n";
 import { keepLightsApart } from "../light-pairs-edit";
@@ -237,29 +238,46 @@ export function fieldText(
   // Only said after a choice was taken back, which does not make it a suggestion.
   if (is === "suggested") return t(hass, "found_presence_automatic");
   const name = option as FieldName | undefined;
-  const count = name === "energy" ? statementsOnList(discovery, source) : 0;
-  const text =
-    count > 0
-      ? t(hass, count === 1 ? "found_one_noted" : "found_two_noted")
-      : t(hass, reasonOf(discovery, name, is === "recognised"));
+  const text = t(
+    hass,
+    (name === "energy" ? amountOfEnergy(discovery, source) : undefined) ??
+      reasonOf(discovery, name, { isRecognised: is === "recognised", source }),
+  );
   // The name of a field says it already.
   return source !== undefined && name ? `${nameOfField(hass, config, name)} · ${text}` : text;
 }
 
-/**
- * How much there is of energy while that is too little for a page; none for a source that would not
- * count there. A dashboard edited by hand gets no page by itself, so nothing is promised.
- */
-function statementsOnList(discovery: Discovery, source?: string): number {
-  const { layout, fieldItems, fields } = discovery;
-  const { energy } = fieldItems;
-  if (!energy || layout.isByHand || hasOwnPage(fieldItems, "energy")) return 0;
-  if (placeOfField(discovery, "energy") !== "good_to_know") return 0;
-  const sources = fields.fields
+const sourcesOfEnergy = ({ fields: { fields } }: Discovery, source?: string): Source[] =>
+  fields
     .filter(({ name }) => name === "energy")
-    .flatMap((field) => field.sources)
+    .flatMap(({ sources }) => sources)
     .filter(({ id }) => source === undefined || id === source);
-  return onPageOf(energy, sources).things.size > 0 ? statementsIn(energy) : 0;
+
+const idsIn = (things: Thing[]): ReadonlySet<string> =>
+  new Set(things.flatMap(({ facts }) => facts.map(({ id }) => id)));
+
+/**
+ * How much of energy is listed under what is good to know while that is too little for a page, or
+ * that the source is not even there, as a socket; nothing for one that would not count on a page. A
+ * dashboard edited by hand gets no page by itself, so nothing is promised.
+ */
+function amountOfEnergy(discovery: Discovery, source?: string): LocaleKey | undefined {
+  const { layout, fieldItems } = discovery;
+  const { energy, notes } = fieldItems;
+  if (!energy || layout.isByHand || hasOwnPage(fieldItems, "energy")) return undefined;
+  const isIn =
+    (ids: ReadonlySet<string>) =>
+    (statement: string[]): boolean =>
+      statement.some((id) => ids.has(id));
+  const isOwn = isIn(idsIn(sourcesOfEnergy(discovery, source).flatMap(({ things }) => things)));
+  const statements = statementsOf(energy);
+  if (!statements.some(isOwn)) return undefined;
+  const isListed = isIn(
+    idsIn(notes.filter(({ field }) => field === "energy").map(({ thing }) => thing)),
+  );
+  const listed = statements.filter(isListed);
+  if (!listed.some(isOwn)) return "found_few_values";
+  return listed.length === 1 ? "found_one_noted" : "found_two_noted";
 }
 
 export const isPageField = (name: FieldName | TopicName | undefined): name is PageField =>
@@ -279,13 +297,18 @@ export const nameOfField = (
 function reasonOf(
   discovery: Discovery,
   name: FieldName | undefined,
-  isRecognised: boolean,
+  { isRecognised, source }: { isRecognised: boolean; source?: string },
 ): LocaleKey {
   // Their page asks first whose the values are, which a line of its own says.
   if (name === "activity" || name === "health")
     return isRecognised ? "found_by_values" : "found_chosen";
   if (!isPageField(name)) return isRecognised ? "found_recognised" : "found_accepted";
-  if (placeOfField(discovery, name) === "fields")
+  // Only of energy, a single source can be nowhere although its field has a place.
+  const things =
+    name === "energy" && source !== undefined
+      ? sourcesOfEnergy(discovery, source).flatMap((item) => item.things)
+      : [];
+  if (placeOfField(discovery, name, things) === "fields")
     return discovery.layout.isByHand ? "found_now_without_tile" : "found_too_little";
   return isRecognised ? "found_by_values" : "found_chosen";
 }

@@ -71,7 +71,8 @@ export const isMissingInToday = ({ layout, rated }: Discovery, item: Rated): boo
 
 /**
  * The page of a field, where it has one. Of a field with a page of its own, the list of what is good
- * to know still has what finds no place there, so `things` asks for those of one source.
+ * to know still has what finds no place there, so `things` asks for those of one source. That list
+ * has no sockets of energy unless the user wants them, so a source can be nowhere.
  */
 export function placeOfField(
   { layout, fieldItems }: Discovery,
@@ -84,8 +85,10 @@ export function placeOfField(
   const isOnPage = ({ id }: Thing): boolean => fieldItems.onEnergyPage?.has(id) === true;
   const isOnlyNoted =
     isOwn && things.length > 0 && things.every((thing) => isNoted(thing) && !isOnPage(thing));
+  const isUnlisted = name === "energy" && things.length > 0 && !things.some(isNoted);
   const has = (topic: FieldTopic): boolean =>
     fieldsOf(topic).some((field) => field === name) &&
+    !(topic === "good_to_know" && isUnlisted) &&
     (!isOwn || (topic === "good_to_know") === isOnlyNoted);
   return layout.fieldTiles.find(({ topic }) => has(topic))?.topic ?? "fields";
 }

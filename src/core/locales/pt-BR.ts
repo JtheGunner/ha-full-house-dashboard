@@ -401,6 +401,7 @@ export const ptBR: Locale = {
   found_too_little: "Reconhecido, mas ainda é pouco para uma página",
   found_one_noted: "Um valor, em “Bom saber”. Três bastam para uma página",
   found_two_noted: "Dois valores, em “Bom saber”. Três bastam para uma página",
+  found_few_values: "É pouco para uma página. Três valores bastam",
   config_names:
     "precisa de entradas como development: Trabalho, com as chaves today, household, security, development, technology e activity",
   from_grid: "da rede",

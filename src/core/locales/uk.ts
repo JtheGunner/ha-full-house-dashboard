@@ -541,6 +541,7 @@ export const uk: Locale = {
   found_too_little: "Розпізнано, але для сторінки поки замало даних",
   found_one_noted: "Одне значення, у розділі «Корисно знати». Для сторінки достатньо трьох",
   found_two_noted: "Два значення, у розділі «Корисно знати». Для сторінки достатньо трьох",
+  found_few_values: "Для сторінки замало даних. Достатньо трьох значень",
   config_names:
     "потребує записів, наприклад development: Робота, з ключами today, household, security, development, technology і activity",
   from_grid: "з мережі",

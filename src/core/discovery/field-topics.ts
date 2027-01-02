@@ -263,7 +263,8 @@ const listedEnergy = new WeakMap<WithFields, WithFields>();
 
 /**
  * For a dashboard edited by hand that shows nothing of energy: what would have its place on that
- * page stays under what is good to know, or it would be nowhere.
+ * page stays under what is good to know, or it would be nowhere. Only sockets and the like, which
+ * that list never has without the word of the user, are not shown then.
  */
 export function withEnergyListed<T extends WithFields>(discovery: T): T {
   const { layout, fieldItems } = discovery;

@@ -389,6 +389,7 @@ export const zhHans: Locale = {
   found_too_little: "已识别，但内容还不足以单独成页",
   found_one_noted: "一个数值，位于“值得了解”。有三个就足以单独成页",
   found_two_noted: "两个数值，位于“值得了解”。有三个就足以单独成页",
+  found_few_values: "内容不足以单独成页。有三个数值就足够",
   config_names:
     "需要 development: 工作 等条目，键为 today、household、security、development、technology 和 activity",
   from_grid: "来自电网",

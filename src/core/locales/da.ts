@@ -399,6 +399,7 @@ export const da: Locale = {
   found_too_little: "Genkendt, men endnu for lidt til en side",
   found_one_noted: "Én værdi, under »Godt at vide«. Tre er nok til en side",
   found_two_noted: "To værdier, under »Godt at vide«. Tre er nok til en side",
+  found_few_values: "For lidt til en side. Tre værdier er nok",
   config_names:
     "skal have punkter som development: Arbejde, med nøglerne today, household, security, development, technology og activity",
   from_grid: "fra elnettet",

@@ -404,6 +404,7 @@ export const sv: Locale = {
   found_too_little: "Igenkänt, men ännu för lite för en sida",
   found_one_noted: "Ett värde, under ”Bra att veta”. Tre räcker för en sida",
   found_two_noted: "Två värden, under ”Bra att veta”. Tre räcker för en sida",
+  found_few_values: "För lite för en sida. Tre värden räcker",
   config_names:
     "behöver poster som development: Arbete, med nycklarna today, household, security, development, technology och activity",
   from_grid: "från elnätet",

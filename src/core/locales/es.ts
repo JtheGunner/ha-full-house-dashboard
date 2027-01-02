@@ -406,6 +406,7 @@ export const es: Locale = {
   found_too_little: "Reconocido, pero aún es poco para una página",
   found_one_noted: "Un valor, en «Bueno saberlo». Con tres basta para una página",
   found_two_noted: "Dos valores, en «Bueno saberlo». Con tres basta para una página",
+  found_few_values: "Es poco para una página. Con tres valores basta",
   config_names:
     "necesita entradas como development: Trabajo, con las claves today, household, security, development, technology y activity",
   from_grid: "de la red",

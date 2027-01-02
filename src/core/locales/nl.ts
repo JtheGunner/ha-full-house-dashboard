@@ -411,6 +411,7 @@ export const nl: Locale = {
   found_too_little: "Herkend, maar nog te weinig voor een pagina",
   found_one_noted: "Eén waarde, onder ‘Goed om te weten’. Drie zijn genoeg voor een pagina",
   found_two_noted: "Twee waarden, onder ‘Goed om te weten’. Drie zijn genoeg voor een pagina",
+  found_few_values: "Te weinig voor een pagina. Drie waarden zijn genoeg",
   config_names:
     "heeft items nodig zoals development: Werk, met de sleutels today, household, security, development, technology en activity",
   from_grid: "van het net",

@@ -410,6 +410,7 @@ export const fr: Locale = {
   found_too_little: "Reconnu, mais encore trop peu pour une page",
   found_one_noted: "Une valeur, sous « Bon à savoir ». Trois suffisent pour une page",
   found_two_noted: "Deux valeurs, sous « Bon à savoir ». Trois suffisent pour une page",
+  found_few_values: "Trop peu pour une page. Trois valeurs suffisent",
   config_names:
     "doit contenir des entrées comme development: Travail, avec les clés today, household, security, development, technology et activity",
   from_grid: "depuis le réseau",

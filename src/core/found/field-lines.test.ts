@@ -125,6 +125,31 @@ describe("the lines of fields", () => {
       ]);
     });
 
+    const plug = (name: string): FixtureEntity[] => [
+      sensor(name, "power", {
+        attributes: { device_class: "power", unit_of_measurement: "W" },
+      }),
+      { ...single("switch", name), device: name, platform: `mystery_${name}` },
+    ];
+
+    it("count only what is listed, and never say that a socket is", () => {
+      expect(placed(page([PRICE, ...plug("kettle")])).sort()).toEqual([
+        "fields: Energy · Too little for a page. Three values are enough",
+        "good_to_know: Energy · One value, under Good to know. Three are enough for a page",
+      ]);
+      const two = page([PRICE, ...plug("kettle"), ...plug("lamp")]);
+      expect(placed(two)).toEqual(Array(3).fill("energy: Energy · Recognised by its values"));
+    });
+
+    it("count a socket that the user put into the list", () => {
+      const topics: TopicsConfig = { sources: { kettle: "energy" } };
+      expect(placed(pageOf(homeOf([PRICE, ...plug("kettle")]), configOf(topics)))).toEqual(
+        Array(2).fill(
+          "good_to_know: Energy · Two values, under Good to know. Three are enough for a page",
+        ),
+      );
+    });
+
     it("say nothing of a page for what would not count there", () => {
       const gas = sensor("contract", "gas", {
         service: true,
@@ -143,7 +168,7 @@ describe("the lines of fields", () => {
     });
 
     it("stay under what is good to know where a dashboard edited by hand has only that", () => {
-      const { hass, config, discovery } = page([METER, PRICE]);
+      const { hass, config, discovery } = page([METER, PRICE, ...plug("kettle")]);
       const on = (...topics: string[]): string[] => {
         const byHand = placedByHand(discovery, { ...NO_CARDS, fieldTopics: new Set(topics) });
         return placed({
@@ -154,7 +179,12 @@ describe("the lines of fields", () => {
         });
       };
       const text = "Energy · Recognised by its values";
-      expect(new Set(on("good_to_know"))).toEqual(new Set([`good_to_know: ${text}`]));
+      // The list has no sockets.
+      const without = "fields: Energy · Now included, without its own tile";
+      expect(on("good_to_know").sort()).toEqual([
+        without,
+        ...[`good_to_know: ${text}`, `good_to_know: ${text}`],
+      ]);
       expect(new Set(on("good_to_know", "energy"))).toEqual(new Set([`energy: ${text}`]));
     });
   });

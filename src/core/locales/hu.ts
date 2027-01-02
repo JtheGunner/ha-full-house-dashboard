@@ -412,6 +412,7 @@ export const hu: Locale = {
   found_too_little: "Felismerve, de egy oldalhoz még kevés",
   found_one_noted: "Egy érték, a „Jó tudni” alatt. Egy oldalhoz három elég",
   found_two_noted: "Két érték, a „Jó tudni” alatt. Egy oldalhoz három elég",
+  found_few_values: "Egy oldalhoz kevés. Három érték elég",
   config_names:
     "olyan bejegyzéseket igényel, mint development: Munka, a today, household, security, development, technology és activity kulcsokkal",
   from_grid: "a hálózatból",

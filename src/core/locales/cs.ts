@@ -535,6 +535,7 @@ export const cs: Locale = {
   found_too_little: "Rozpoznáno, ale na stránku je toho zatím málo",
   found_one_noted: "Jedna hodnota, v části „Dobré vědět“. Na stránku stačí tři",
   found_two_noted: "Dvě hodnoty, v části „Dobré vědět“. Na stránku stačí tři",
+  found_few_values: "Na stránku je toho málo. Stačí tři hodnoty",
   config_names:
     "potřebuje položky jako development: Práce, s klíči today, household, security, development, technology a activity",
   from_grid: "ze sítě",

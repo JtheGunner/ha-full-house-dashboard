@@ -403,6 +403,7 @@ export const nb: Locale = {
   found_too_little: "Gjenkjent, men foreløpig for lite til en side",
   found_one_noted: "Én verdi, under «Greit å vite». Tre er nok til en side",
   found_two_noted: "To verdier, under «Greit å vite». Tre er nok til en side",
+  found_few_values: "For lite til en side. Tre verdier er nok",
   config_names:
     "må ha oppføringer som development: Arbeid, med nøklene today, household, security, development, technology og activity",
   from_grid: "fra strømnettet",
