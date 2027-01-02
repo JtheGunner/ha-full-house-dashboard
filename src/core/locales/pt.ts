@@ -184,6 +184,7 @@ export const pt: Locale = {
   name: "Nome",
   icon: "Ícone",
   path: "Endereço",
+  style_and_background: "Estilo e fundo",
   style: "Estilo",
   style_lamplight: "Luz dos candeeiros – as divisões brilham à luz dos seus candeeiros",
   style_rooms: "Cores das divisões – cada divisão tem a sua",

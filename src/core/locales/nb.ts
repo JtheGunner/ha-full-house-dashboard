@@ -181,6 +181,7 @@ export const nb: Locale = {
   name: "Navn",
   icon: "Ikon",
   path: "Adresse",
+  style_and_background: "Stil og bakgrunn",
   style: "Stil",
   style_lamplight: "Lampelys – rommene gløder i lyset fra sine egne lamper",
   style_rooms: "Romfarger – hvert rom har sin egen",

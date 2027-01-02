@@ -54,7 +54,7 @@ async function open(
 const change = async (dialog: SettingsDialog, values: object): Promise<void> => {
   const form = find<HTMLElement & { data: object }>(
     find<SettingsEditor>(dialog, "fh-settings-editor"),
-    "[data-group=general] ha-form",
+    "[data-group=style_and_background] ha-form",
   );
   form.dispatchEvent(
     new CustomEvent("value-changed", { detail: { value: { ...form.data, ...values } } }),
