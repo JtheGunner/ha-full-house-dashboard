@@ -42,6 +42,17 @@ describe("the energy preferences that the user wants", () => {
     });
   });
 
+  it("have no power of the grid where only the one for what is given is left", () => {
+    const gridPower = [...plus("sensor.taken"), minus("sensor.given")];
+    const prefs = { ...PREFS, gridPower };
+    const powerWithout = (id: string): Term[] =>
+      wantedPrefs(HASS, configOf({ hide: [id] }), prefs).gridPower;
+    expect(powerWithout("sensor.taken")).toEqual([]);
+    expect(powerWithout("sensor.given")).toEqual(plus("sensor.taken"));
+    const inverted = { ...PREFS, gridPower: [minus("sensor.inverted")] };
+    expect(wantedPrefs(HASS, configOf({}), inverted).gridPower).toEqual(inverted.gridPower);
+  });
+
   it.each([
     ["sun", "sensor.roof_power", { grid: true, solar: false, battery: true }],
     ["battery", "sensor.store_power", { grid: true, solar: true, battery: false }],

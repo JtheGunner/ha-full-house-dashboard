@@ -1,6 +1,7 @@
 /** Which sensors and counters Home Assistant's own energy page uses for grid, solar and battery. */
 import { isRecord, type FullHouseConfig } from "../config";
 import type { HomeAssistant } from "../types";
+import { isStarting } from "./field-pages";
 import { KeptAnswers, recordOf, RETRY_MS } from "./kept-answers";
 import { wantedPrefs } from "./wanted-prefs";
 
@@ -91,8 +92,11 @@ export function energyPrefs(hass: HomeAssistant, config: FullHouseConfig): Prefs
     : answer;
 }
 
-const isMissing = (error: unknown, code: "not_found" | "unknown_command"): boolean =>
-  isRecord(error) && error.code === code;
+const hasCode = (error: unknown, code: string): boolean => isRecord(error) && error.code === code;
+
+/** Without its energy page, Home Assistant does not know the commands; nor before that is set up. */
+const hasNoEnergyPage = (hass: HomeAssistant, error: unknown): boolean =>
+  hasCode(error, "unknown_command") && !isStarting(hass);
 
 async function readPrefs(hass: HomeAssistant): Promise<Read> {
   // Side by side, so that a silent one does not add its wait to that of the other. It never fails.
@@ -102,7 +106,7 @@ async function readPrefs(hass: HomeAssistant): Promise<Read> {
     sources = (await recordOf(hass, { type: "energy/get_prefs" })).energy_sources;
   } catch (error) {
     // Home Assistant's way to say that nothing was set up.
-    if (isMissing(error, "not_found") || isMissing(error, "unknown_command"))
+    if (hasCode(error, "not_found") || hasNoEnergyPage(hass, error))
       return { answer: { is: "none" }, isCostKnown: true };
     throw error;
   }
@@ -122,7 +126,7 @@ async function costSensorsOf(hass: HomeAssistant): Promise<Fields | undefined> {
     return cost_sensors;
   } catch (error) {
     // Without its energy page, Home Assistant makes none.
-    if (isMissing(error, "unknown_command")) return {};
+    if (hasNoEnergyPage(hass, error)) return {};
     console.warn("Full House: the sensors of the energy cost could not be read", error);
     return undefined;
   }

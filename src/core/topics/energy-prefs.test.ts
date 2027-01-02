@@ -289,6 +289,30 @@ describe("the energy preferences", () => {
     expect(console.warn).not.toHaveBeenCalled();
   });
 
+  it("are asked for again soon where a starting Home Assistant does not know them yet", async () => {
+    const starting = { ...hass, config: { state: "STARTING" } };
+    answers[PREFS] = new Refusal({ code: "unknown_command" });
+    answers["energy/info"] = answers[PREFS];
+    energyPrefs(starting);
+    await settled();
+    expect(energyPrefs(starting)).toEqual({ is: "failed" });
+    answers["energy/info"] = { cost_sensors: {} };
+    has(SOLAR);
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    energyPrefs({ ...hass, config: { state: "RUNNING" } });
+    await settled();
+    expect(energyPrefs(hass)).toMatchObject({ prefs: { roofs: 1 } });
+  });
+
+  it("stand while Home Assistant starts again", async () => {
+    await read(SOLAR);
+    await vi.advanceTimersByTimeAsync(DAY);
+    answers[PREFS] = new Refusal({ code: "unknown_command" });
+    energyPrefs({ ...hass, config: { state: "STARTING" } });
+    await settled();
+    expect(energyPrefs(hass)).toMatchObject({ prefs: { roofs: 1 } });
+  });
+
   it("are asked for again after a day, and the old ones stand until then", async () => {
     answers[PREFS] = new Refusal({ code: "not_found" });
     energyPrefs(hass);

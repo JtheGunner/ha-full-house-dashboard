@@ -45,6 +45,12 @@ function leftOutIn(
   };
 }
 
+/** Without the sensor for what is taken, the one for what is given would say that nothing is. */
+const withoutGivenAlone = (all: Term[], wanted: Term[]): Term[] => {
+  const hasTaken = (terms: Term[]): boolean => terms.some(({ sign }) => sign > 0);
+  return hasTaken(all) && !hasTaken(wanted) ? [] : wanted;
+};
+
 /** A kind that lost a part is not whole any more, so that no part passes for all of it. */
 function withoutLeftOut(prefs: EnergyPrefs, isLeftOut: (id: string) => boolean): EnergyPrefs {
   const isWanted = ({ id, madeOf = [] }: Term): boolean => ![id, ...madeOf].some(isLeftOut);
@@ -56,7 +62,7 @@ function withoutLeftOut(prefs: EnergyPrefs, isLeftOut: (id: string) => boolean):
   const isCostWanted = isWhole(taken) && !prefs.cost.some(isLeftOut);
   return {
     ...prefs,
-    gridPower: gridPower.filter(isWanted),
+    gridPower: withoutGivenAlone(gridPower, gridPower.filter(isWanted)),
     solarPower: solarPower.filter(isWanted),
     batteryPower: batteryPower.filter(isWanted),
     // Of one among several batteries it would pass for that of all.
