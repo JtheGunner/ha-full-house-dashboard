@@ -356,15 +356,19 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   }
 
   private readonly onAnswer = (): void => {
-    if (this.isAutomatic) return;
-    this.isAnswerNew = true;
-    this.requestUpdate();
+    if (!this.isAutomatic) this.redraw();
   };
 
   /** Only without an answer, what is on the page counts. */
   private readonly onOffer = (): void => {
     if (!this.isAutomatic && this.answer === "unknown") this.onAnswer();
   };
+
+  /** Draws the card with a new answer, also where a `hass` that changes nothing arrives first. */
+  redraw(): void {
+    this.isAnswerNew = true;
+    this.requestUpdate();
+  }
 
   setConfig(config: C): void {
     this.config = config;

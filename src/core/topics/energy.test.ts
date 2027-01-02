@@ -224,8 +224,7 @@ describe("energy now", () => {
     it("where the preferences leave out the grid or a roof that the home has", () => {
       const { gridPower, solarPower } = SET_UP;
       expect(figuresIn(home, known({ solarPower }))).toEqual({ Solar: "1.8 kW" });
-      // Nobody knows whether that roof is all there is.
-      expect(figuresIn(home, known({ gridPower }))).toEqual({});
+      expect(figuresIn(home, known({ gridPower }))).toEqual({ Solar: "1.8 kW" });
     });
 
     it("where the sensors contradict each other", () => {
@@ -270,6 +269,7 @@ describe("energy now", () => {
       expect(figuresIn(two, known({ gridPower, roofs: 1 }))).toEqual({});
       expect(figuresIn(two, known({ gridPower, roofs: 2 }))).toMatchObject({ Solar: "3.6 kW" });
       expect(figuresIn(two, known({ gridPower, roofs: 3 }))).toEqual({});
+      expect(figuresIn(two, known({ gridPower }))).toEqual({});
       expect(figuresIn(two, known(SET_UP))).toMatchObject({ Solar: "1.8 kW" });
     });
 
@@ -582,8 +582,7 @@ describe("the last seven days", () => {
   });
 
   it("is only what came from the grid while nobody knows of all sources", () => {
-    const roofs = 1;
-    const states: PrefsState[] = [NONE, { is: "loading" }, { is: "failed" }, known({ roofs })];
+    const states: PrefsState[] = [NONE, { is: "loading" }, { is: "failed" }, known({})];
     for (const prefs of states) {
       const week = weekOf(home, prefs, PAST)!;
       expect(valuesIn(week)!.slice(5)).toEqual([5, 3]);
@@ -626,6 +625,7 @@ describe("the last seven days", () => {
 
     it("has the sun only where the preferences have as many", () => {
       expect(sunOf(two, known({ roofs: 1 }), both)).toBeUndefined();
+      expect(sunOf(two, known({}), both)).toBeUndefined();
       expect(sunOf(two, known({ roofs: 2 }), both)).toBe("8.5 kWh");
       expect(sunOf(two, known({ solarEnergy: plus(SUN), roofs: 1 }), both)).toBe("4.3 kWh");
     });
@@ -681,6 +681,21 @@ describe("the last seven days", () => {
       ({ label }) => label,
     );
     expect(labels).toEqual(["Today", "Solar today", "Cost today"]);
+  });
+
+  it("keeps the figures of a day that has no sums yet, such as shortly after midnight", () => {
+    const early = new Date("2026-03-12T23:20:00Z");
+    const figuresOf = (prefs: PrefsState) =>
+      energyWeek(home, itemsIn(home), prefs, PAST, early)!.figures;
+    expect(figuresOf(known(COUNTED))).toEqual([
+      { value: "–", label: "Today" },
+      { value: "–", label: "Solar today" },
+      { value: "–", label: "Cost today" },
+    ]);
+    // What is not whole is left out, also then.
+    expect(figuresOf(known({ ...COUNTED, roofs: 2, cost: [] }))).toEqual([
+      { value: "–", label: "Today" },
+    ]);
   });
 
   it("has its place while the preferences could still name the counter of a meter", () => {

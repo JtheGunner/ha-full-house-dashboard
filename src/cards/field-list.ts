@@ -3,6 +3,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { FieldLine } from "../core/topics/field-pages";
 import type { PopupTarget } from "../popup/controller";
+import { valuesText } from "./value-text";
 
 /** A list has no more lines than these, with the one that opens the rest. */
 export const MAX_LINES = 5;
@@ -73,7 +74,7 @@ function lineOf(line: FieldLine, { open }: Actions): TemplateResult {
   const content = html`<span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
     <span>
       <span class="name">${name}</span>
-      <span class="label">${text}</span>
+      <span class="label">${valuesText(text)}</span>
     </span>
     ${
       // The text says the level as well.

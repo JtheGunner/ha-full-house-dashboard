@@ -505,6 +505,15 @@ describe("fh-field-page-card", () => {
     expect(content(element).filter((line) => line.startsWith("### Needs"))).toHaveLength(2);
   });
 
+  it("says in the usual words that it has nothing where a topic has a card of its own", async () => {
+    const element = await page({
+      hass: at([...PROJECTS, ...PRICES]),
+      topic: "energy",
+      topics: { fields: { energy: "show" } },
+    });
+    expect(content(element)).toEqual(["Nothing so far"]);
+  });
+
   it("tells others that it is for administrators, and nothing else", async () => {
     const hass = at(PROJECTS, false);
     const element = await page({ hass });

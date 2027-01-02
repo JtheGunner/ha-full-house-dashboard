@@ -1,6 +1,7 @@
 import { css, html, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import type { Figure } from "../core/topics/field-pages";
+import { valueText } from "./value-text";
 
 /** The columns of a page and what stands loose in them. */
 export const columnStyles = css`
@@ -123,7 +124,7 @@ export function figuresOf(figures: Figure[], isBelow = false): TemplateResult {
       ({ value, label }) =>
         html`<div>
           <dt>${label}</dt>
-          <dd>${value}</dd>
+          <dd>${valueText(value)}</dd>
         </div>`,
     )}
   </dl>`;
@@ -132,7 +133,7 @@ export function figuresOf(figures: Figure[], isBelow = false): TemplateResult {
 /** The one number that a part of a page is about. */
 export function mainFigure(value: string, label: string): TemplateResult {
   return html`<span>
-    <span class="large">${value}</span>
+    <span class="large">${valueText(value)}</span>
     <span class="label">${label}</span>
   </span>`;
 }

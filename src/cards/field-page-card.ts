@@ -163,7 +163,9 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     if (!maySeeFieldTopic(hass, this.dashboard, config.topic))
       return html`<p class="note">${t(hass, "admins_only")}</p>`;
     const tile = this.tile(hass);
-    if (!tile) return html`<div class="surface empty">${t(hass, "found_none")}</div>`;
+    // Energy has a card of its own for its page.
+    if (!tile || tile.energy)
+      return html`<div class="surface empty">${t(hass, "found_none")}</div>`;
     const named = loadedNames(hass, this);
     const { development, technology, notes } = tile;
     const isShared = config.topic === "projects_technology";

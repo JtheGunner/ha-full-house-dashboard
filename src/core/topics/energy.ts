@@ -110,10 +110,10 @@ function roofsIn({ solar }: EnergyItems): EnergyItems["solar"] {
 
 /**
  * What was recognised of the roofs, where it is surely all and nothing twice: one roof can be told
- * by two integrations. Only the preferences know how many there are, so without them it is one.
+ * by two integrations. Only the preferences know how many there are; where they name none, it is one.
  */
 function ofEveryRoof(ids: (string | undefined)[], prefs: EnergyPrefs | undefined): Term[] {
-  const isEach = ids.length === (prefs?.roofs ?? 1) && ids.every((id) => id !== undefined);
+  const isEach = ids.length === (prefs?.roofs || 1) && ids.every((id) => id !== undefined);
   return isEach ? termsOf(ids) : [];
 }
 
@@ -376,10 +376,13 @@ function consumerLine(
   };
 }
 
+/** What can stand above the seven bars. */
+export const WEEK_CAPTIONS = ["week_use", "week_from_grid", "week_measured"] as const;
+
 /** What the seven bars are made of. */
 interface Bars {
   terms: Term[];
-  caption: LocaleKey;
+  caption: (typeof WEEK_CAPTIONS)[number];
   is: "use" | "grid" | "measured";
 }
 
@@ -447,22 +450,20 @@ export function energyWeek(
     value: number | undefined,
     label: LocaleKey,
     write: (hass: HomeAssistant, value: number) => string,
-  ): Figure[] =>
-    value === undefined && sums.is !== "loading"
-      ? []
-      : [figureOf(hass, value, t(hass, label), write)];
+  ): Figure => figureOf(hass, value, t(hass, label), write);
   const isMeasured = is === "measured";
   const sun = solarCounters(items, prefs);
   const cost = distinct(termsOf(prefsIn(prefs)?.cost ?? []));
   return {
     days,
     caption: t(hass, caption),
+    // A new day has no sums during its first hour, and its figures keep their place.
     figures: [
       // Of devices, it stands beside what they measure now.
-      ...(isMeasured ? [] : figure(days.at(-1)?.value, "today", energyText)),
-      ...(sun.length > 0 ? figure(sumOn(today, sun), "solar_today", energyText) : []),
+      ...(isMeasured ? [] : [figure(days.at(-1)?.value, "today", energyText)]),
+      ...(sun.length > 0 ? [figure(sumOn(today, sun), "solar_today", energyText)] : []),
       ...(hass.config?.currency && cost.length > 0
-        ? figure(sumOn(today, cost), "cost_today", costText)
+        ? [figure(sumOn(today, cost), "cost_today", costText)]
         : []),
     ],
     isMeasured,

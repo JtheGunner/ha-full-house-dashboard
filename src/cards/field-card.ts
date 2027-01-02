@@ -15,6 +15,7 @@ import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card
 import { hiddenStyles, setHidden } from "./hiding";
 import { LaterAnswers } from "./later-answers";
 import { topicTileStyles } from "./topic-card";
+import { valuesText, valueText } from "./value-text";
 
 export interface FieldCardConfig extends FullHouseCardConfig {
   topic: FieldTopic;
@@ -71,8 +72,8 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
     const named = loadedNames(hass, this);
     const { figure, line, isQuiet } = fieldSummary(named, tile, new Date(), this.prefs(hass, tile));
     const content = html`<span class="name">${nameOfPage(hass, this.dashboard, config.topic)}</span>
-      <span class="figure">${figure}</span>
-      ${line ? html`<span class="label">${line}</span>` : nothing}`;
+      <span class="figure">${valueText(figure)}</span>
+      ${line ? html`<span class="label">${valuesText(line)}</span>` : nothing}`;
     const path = TOPIC_PATHS[config.topic];
     const { notes } = tile;
     return html`<div class="surface ${isQuiet ? "quiet" : ""}">

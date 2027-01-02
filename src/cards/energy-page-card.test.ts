@@ -7,7 +7,7 @@ import type { FullHouseConfig } from "../core/config";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import { forgetDaySums } from "../core/topics/day-sums";
-import { forgetEnergyPrefs } from "../core/topics/energy-prefs";
+import { forgetEnergyPrefs, onEnergyPrefs } from "../core/topics/energy-prefs";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
 import type { EnergyPageCard } from "./energy-page-card";
@@ -150,15 +150,23 @@ const update = async (element: EnergyPageCard | FieldCard, hass: HomeAssistant):
   element.hass = hass;
   await settled(element);
 };
-const headings = (element: Element): string[] => findAll(element, "h2").map(textOf);
+/** Leaves the page and opens it again, without a new state. */
+const reopen = async (element: EnergyPageCard): Promise<void> => {
+  element.remove();
+  document.body.append(element);
+  await settled(element);
+};
+/** Without the longer one that only keeps its space. */
+const titleOf = (heading: Element): string => textOf(heading.querySelector("span span") ?? heading);
+const headings = (element: Element): string[] => findAll(element, "h2").map(titleOf);
 /** The figures of a part, by its heading. */
 const partOf = (element: Element, heading: string): Element =>
-  findAll(element, "h2").find((item) => textOf(item) === heading)!.nextElementSibling!;
+  findAll(element, "h2").find((item) => titleOf(item) === heading)!.nextElementSibling!;
 const mainOf = (element: Element): string =>
   [".large", ".large + .label"].map((part) => textOf(find(element, part))).join(" ");
 const figuresIn = (part: Element): Record<string, string> =>
   Object.fromEntries(
-    [...part.querySelectorAll("dl > div")].map((item) => [
+    [...part.querySelectorAll(":not(.reserved) > dl > div")].map((item) => [
       textOf(item.querySelector("dt")!),
       textOf(item.querySelector("dd")!),
     ]),
@@ -217,7 +225,9 @@ describe("the page of energy", () => {
     ["devices alone", PLUGS, ["Now", "Measured in the last seven days", MOST]],
   ])("leaves out what there is nothing for, with %s", async (_, entities, titles) => {
     answers[PREFS] = { energy_sources: [] };
-    expect(headings(await page(entities))).toEqual(titles);
+    const element = await page(entities);
+    await reopen(element);
+    expect(headings(element)).toEqual(titles);
   });
 
   it("measures at devices where there is no meter, with today and yesterday", async () => {
@@ -301,25 +311,116 @@ describe("what the page of energy asks for", () => {
   it("keeps the place of figures that only the preferences may bring, unseen", async () => {
     const answer = later(PREFS);
     const element = await page(METER);
-    const row = find(element, "dl");
-    expect(row.parentElement!.getAttribute("aria-hidden")).toBe("true");
-    expect(row.parentElement!.classList).toContain("reserved");
+    const row = (): Element => find(element, ".surface .stack");
+    expect(row().querySelectorAll("dl")).toHaveLength(1);
+    expect(row().querySelector("dl")!.parentElement!.getAttribute("aria-hidden")).toBe("true");
+    expect(figuresIn(partOf(element, "Now"))).toEqual({});
     answer({ energy_sources: [SET_UP.energy_sources[0]] });
     await settled(element);
-    expect(findAll(element, ".reserved")).toHaveLength(0);
     expect(figuresIn(partOf(element, "Now"))).toEqual({ Use: "400 W" });
   });
 
-  it("leaves no gap once there is nothing to come", async () => {
-    answers[PREFS] = { energy_sources: [] };
-    const element = await page(METER_POWER);
-    expect(findAll(element, "dl")).toHaveLength(0);
+  describe("keeps every place until the page is left", () => {
+    /** What gives the page its height, in its order. */
+    const shape = (element: Element): string[] =>
+      findAll(element, "h2, .large, div.stack, .bars, .line").map(
+        ({ tagName, className }) => `${tagName} ${className}`,
+      );
+    /** The rows whose place is there without a figure. */
+    const reserved = (element: Element): number =>
+      findAll(element, "div.stack").filter(({ firstElementChild }) =>
+        firstElementChild!.classList.contains("reserved"),
+      ).length;
+    const COUNTERS = [{ type: "grid", stat_energy_from: "sensor.meter_grid_import" }];
+    const METER_AND_PLUGS = [...METER_POWER, ...PLUGS];
+
+    it.each([
+      ["have only counters", METER, { energy_sources: COUNTERS }, 1],
+      ["do not exist", METER, { energy_sources: [] }, 1],
+      ["cannot be read", METER, new Error("down"), 1],
+      ["name no counter of a meter", METER_AND_PLUGS, { energy_sources: [] }, 2],
+      ["do not exist for devices alone", PLUGS, { energy_sources: [] }, 1],
+    ])("where the preferences %s", async (_, entities, prefs, count) => {
+      const answer = later(PREFS);
+      const element = await page(entities);
+      const before = shape(element);
+      answer(prefs);
+      await settled(element);
+      await settled(element);
+      expect(shape(element)).toEqual(before);
+      expect(reserved(element)).toBe(count);
+      await reopen(element);
+      expect(reserved(element)).toBe(0);
+      expect(shape(element).length).toBe(before.length - count);
+    });
+
+    it("with the space of names that need two lines, until the page is left", async () => {
+      const element = await page(FULL);
+      const unseen = (): string[] => findAll(element, ".reserved").map(textOf);
+      expect(unseen()).toEqual([
+        "Use – Solar – from the battery –",
+        WEEK,
+        ...["Use", "From the grid,"].map((what) => `${what} in kilowatt-hours`),
+        "Today – Solar today – Cost today –",
+      ]);
+      await reopen(element);
+      expect(unseen()).toEqual([]);
+      forgetEnergyPrefs();
+      const ofDevices = await page(PLUGS);
+      expect(findAll(ofDevices, ".reserved").map(textOf)).toContain(
+        "Measured in the last seven days",
+      );
+    });
+
+    it("where the sums cannot be read, as a week without values", async () => {
+      const answer = later(SUMS);
+      const element = await page(FULL);
+      const before = shape(element);
+      answer(new Error("down"));
+      await settled(element);
+      expect(shape(element)).toEqual(before);
+      expect(barsIn(element)).toEqual(FLAT);
+      await reopen(element);
+      expect(headings(element)).toEqual(["Now", "Electricity", MOST]);
+    });
+
+    it("where no counter is known for the week", async () => {
+      answers[PREFS] = { energy_sources: [] };
+      const element = await page(METER_POWER);
+      expect(headings(element)).toEqual(["Now", WEEK]);
+      expect(barsIn(element)).toEqual(FLAT);
+      await reopen(element);
+      expect(headings(element)).toEqual(["Now"]);
+      expect(findAll(element, "dl")).toHaveLength(0);
+    });
+
+    it("over midnight, when the new day has no sums yet", async () => {
+      vi.setSystemTime(new Date("2026-03-12T22:58:00Z"));
+      const element = await page(FULL);
+      const before = shape(element);
+      await vi.advanceTimersByTimeAsync(22 * MINUTE);
+      await settled(element);
+      expect(shape(element)).toEqual(before);
+      expect(barsIn(element).slice(-3)).toEqual(["12", "7", "–"]);
+      expect(figuresIn(partOf(element, WEEK))).toEqual({
+        Today: "–",
+        "Solar today": "–",
+        "Cost today": "–",
+      });
+    });
   });
 
-  it("leaves out the week where the sums cannot be read", async () => {
-    answers[SUMS] = new Error("down");
-    const element = await page(FULL);
-    expect(headings(element)).toEqual(["Now", "Electricity", MOST]);
+  it("is drawn also where a new state comes right after it", async () => {
+    const answer = later(PREFS);
+    const hass = homeOf([...FULL, ...of("garden", [["moisture", 40]])]);
+    const element = await show<EnergyPageCard>(PAGE, hass);
+    const stop = onEnergyPrefs(() => {
+      element.hass = withState(hass, "sensor.garden_moisture", "41");
+    });
+    answer(SET_UP);
+    await settled(element);
+    stop();
+    expect(figuresIn(partOf(element, "Now"))).toMatchObject({ Battery: "64 %" });
   });
 
   it("is what was recognised where the preferences cannot be read, and is tried again", async () => {
@@ -424,11 +525,83 @@ describe("the devices on the page of energy", () => {
     ]);
   });
 
+  it("are sorted by the first states after the page was opened again, and then keep their place", async () => {
+    const hass = homeOf(FULL);
+    const element = await show<EnergyPageCard>(PAGE, hass);
+    await reopen(element);
+    const first = withState(hass, "sensor.charger_power", "3000");
+    await update(element, first);
+    const sorted = ["Charger", "Washer", "Television", "Fridge", "All 6 devices"];
+    expect(most(element)).toEqual(sorted);
+    await update(element, withState(first, "sensor.server_power", "4000"));
+    expect(most(element)).toEqual(sorted);
+  });
+
+  it("keep their place where the first states after opening change nothing", async () => {
+    const hass = homeOf([...FULL, ...of("garden", [["moisture", 40]])]);
+    const element = await show<EnergyPageCard>(PAGE, hass);
+    await reopen(element);
+    const before = most(element);
+    const first = withState(hass, "sensor.garden_moisture", "41");
+    await update(element, first);
+    await update(element, withState(first, "sensor.charger_power", "3000"));
+    expect(most(element)).toEqual(before);
+  });
+
+  it("fill free places at the top only while the list is closed", async () => {
+    answers[PREFS] = { energy_sources: [] };
+    const hass = homeOf([...plug("washer", 1100), ...plug("fan", 1), ...plug("lamp", 2)]);
+    const element = await show<EnergyPageCard>(PAGE, hass);
+    opener(element).click();
+    await element.updateComplete;
+    const opened = ["Washer", "All 3 devices", "Lamp", "Fan"];
+    expect(most(element)).toEqual(opened);
+    await update(element, withState(hass, "sensor.fan_power", "50"));
+    expect(most(element)).toEqual(opened);
+    opener(element).click();
+    await element.updateComplete;
+    expect(most(element)).toEqual(["Washer", "Fan", "All 3 devices"]);
+  });
+
   it("leave the list with their device", async () => {
     const element = await page(FULL);
     await update(element, homeOf(FULL.filter(({ device: name }) => name !== "television")));
     expect(most(element)).not.toContain("Television");
     expect(most(element).at(-1)).toBe("All 5 devices");
+  });
+});
+
+describe("the values on the page of energy", () => {
+  const isolated = (element: Element, selector: string): string[] =>
+    findAll(element, `${selector} bdi`).map(textOf);
+
+  it("are written in their own direction, each for itself", async () => {
+    const element = await page(FULL);
+    expect(isolated(element, ".large")).toEqual(["400 W"]);
+    expect(isolated(element, ":not(.reserved) > dl dd")).toEqual([
+      ...["2.2 kW", "1.8 kW", "64 %"],
+      ...["7 kWh", "4 kWh", "€1.50"],
+    ]);
+    expect(isolated(element, ".bars").slice(-2)).toEqual(["12", "7"]);
+    expect(isolated(element, ".line .label").slice(0, 2)).toEqual([
+      "0.28 €/kWh",
+      "Next hour 0.24 €/kWh",
+    ]);
+    expect(isolated(element, ".line .label").slice(3, 5)).toEqual(["1.1 kW", "Kitchen"]);
+  });
+
+  it("never lose their unit at the end of a line", async () => {
+    const element = await page(FULL);
+    expect(findAll(element, ".wraps .number").map(textOf)).toEqual([
+      ...["0.28 €/kWh", "0.24 €/kWh", "120 g"],
+    ]);
+    expect(findAll(element, ".large .number").map(textOf)).toEqual(["400 W"]);
+  });
+
+  it("have no fraction above the bars where three digits leave no space for it", async () => {
+    answers[PREFS] = { energy_sources: [] };
+    answers[SUMS] = { "sensor.meter_grid_import": rows(112.6, 47.5) };
+    expect(barsIn(await page(METER)).slice(-2)).toEqual(["113", "47.5"]);
   });
 });
 
@@ -450,6 +623,20 @@ describe("the tile of energy", () => {
     await update(element, withState(hass, "sensor.main_flow", "800"));
     expect(says(element)[0]).toBe("800 W");
     expect(askedFor(PREFS)).toHaveLength(1);
+  });
+
+  it("is the only one that is drawn anew by the preferences", async () => {
+    const answer = later(PREFS);
+    await show(TILE, homeOf(FULL));
+    const element = await mount<FieldCard>(TILE, {
+      hass: homeOf([...STORE, ...PRICES]),
+      config: { type: "", topic: "good_to_know", dashboard: dashboard() },
+    });
+    await settled(element);
+    const draws = vi.spyOn(element, "requestUpdate");
+    answer(SET_UP);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(draws).not.toHaveBeenCalled();
   });
 
   it("never asks for the sums, and that of another field asks for nothing", async () => {

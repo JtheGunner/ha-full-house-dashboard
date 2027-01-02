@@ -2,6 +2,7 @@ import { css, html, type TemplateResult } from "lit";
 import type { DayValue } from "../core/topics/activity";
 import { dayOf, formatDay, weekdaysOf } from "../core/topics/events";
 import type { HomeAssistant } from "../core/types";
+import { valueText } from "./value-text";
 
 export const weekBarStyles = css`
   .bars {
@@ -54,7 +55,7 @@ export function weekBars(
     ${days.map(({ day, value }, index) => {
       const share = value === undefined || highest === 0 ? 0 : (value / highest) * 100;
       return html`<li class=${day === today ? "now" : ""}>
-        <span>${value === undefined ? "–" : write(value)}</span>
+        <span>${valueText(value === undefined ? "–" : write(value))}</span>
         <span class="bar" style="height: ${share.toFixed(1)}%"></span>
         <abbr title=${formatDay(hass, day, { weekday: "long" })}>${names[index]}</abbr>
       </li>`;
