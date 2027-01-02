@@ -199,6 +199,20 @@ describe("the jobs of the night watch on GitHub", () => {
       expect(elapsed + minutes(elapsed)).toBeLessThanOrEqual(WATCH_MINUTES - 15);
   });
 
+  it("give the proxy the limit that an attempt has everywhere else", () => {
+    const [, dollars] = /key-proxy\.ts (\S+) > /.exec(stepWith("key-proxy.ts")) ?? [];
+    expect(Number(dollars)).toBe(ATTEMPT_LIMITS.dollars);
+  });
+
+  it("end red when Claude was never answered, after the costs and before the proposal", () => {
+    const at = (part: string): number => steps.findIndex((step) => step.includes(part));
+    const end = at("steps.take.outputs.answered == 'no'");
+    expect(steps[end]).toContain("always() &&");
+    expect(steps[end]).toContain("exit 1");
+    expect(end).toBeGreaterThan(at("name: Name the costs"));
+    expect(end).toBeLessThan(at("name: proposal\n"));
+  });
+
   it("show texts with the font of a phone, whatever the home folder is", () => {
     for (const name of ["watch", "test"]) {
       expect(jobs[name]).toContain("fonts-roboto");

@@ -17,6 +17,8 @@ const LARGEST_REQUEST = 32 * 1024 * 1024;
 /** For a request to arrive in full, from this very computer. */
 const LONGEST_ARRIVAL_MS = 30_000;
 const MOST_CONNECTIONS = 20;
+/** Of an answer with an error, in characters. */
+const LARGEST_COMPLAINT = 10_000;
 const MOST_AT_ONCE = 3;
 /** Of an answer, in tokens. Claude Code is told the same, see `claude.ts`. */
 const LONGEST_ANSWER = 32_000;
@@ -110,6 +112,23 @@ function usageReader(): { read: (text: string) => void; usage: () => Usage | und
   };
 }
 
+const LONGEST_REASON = 300;
+/** What the API says about a request that it refuses: a kind, such as `authentication_error`, and a text. */
+function reasonOf(text: string): { kind?: string; message?: string } {
+  let error: Record<string, unknown>;
+  try {
+    const { error: found } = (JSON.parse(text) ?? {}) as { error?: unknown };
+    error = (found ?? {}) as Record<string, unknown>;
+  } catch {
+    // Something between us and the API may answer in its own way. The status is known all the same.
+    return {};
+  }
+  const { type: kind, message } = error;
+  if (typeof kind !== "string" || !/^[a-z_]{1,50}$/.test(kind)) return {};
+  if (typeof message !== "string") return { kind };
+  return { kind, message: message.replace(/[^\x20-\x7e]+/g, " ").slice(0, LONGEST_REASON) };
+}
+
 async function contentOf(request: IncomingMessage): Promise<Buffer> {
   const parts: Buffer[] = [];
   let size = 0;
@@ -158,6 +177,13 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
   if (!(dollars > 0 && Number.isFinite(dollars))) throw new Error("There is no limit");
   let settled = 0;
   let isClosed = false;
+  let answered = 0;
+  /** Why the last one was not answered, for whoever reads about the run. */
+  let refusal: string | undefined;
+  const turnDown = (response: ServerResponse, status: number, message: string): void => {
+    refusal = `${status}: ${message}`;
+    refuse(response, status, message);
+  };
   /** The most that each request on its way can cost. */
   const underway = new Map<symbol, number>();
   const setAside = (): number => [...underway.values()].reduce((sum, one) => sum + one, 0);
@@ -174,7 +200,7 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
     if (isClosed) return refuse(response, 403, "This run has ended");
     if (underway.size >= MOST_AT_ONCE) return refuse(response, 429, "Too many at once");
     if (settled + setAside() + highest > dollars)
-      return refuse(response, 403, "The limit of this run is reached");
+      return turnDown(response, 403, "The limit of this run is reached");
     const id = Symbol("request");
     underway.set(id, highest);
     // Kept when it breaks off or does not say what it cost.
@@ -191,22 +217,32 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
         body: asked.body,
         redirect: "error",
       });
+      // Already now: when the run ends, one may still be on its way.
+      if (answer.ok) answered += 1;
       const back = [...answer.headers].filter(([name]) => PASSED_BACK.test(name));
       response.writeHead(answer.status, Object.fromEntries(back));
       const reader = usageReader();
       const decoder = new TextDecoder();
+      let complaint = "";
       // Read to the end even when nobody listens any more: it costs the same.
       for await (const part of answer.body ?? []) {
-        reader.read(decoder.decode(part as Uint8Array, { stream: true }));
+        const text = decoder.decode(part as Uint8Array, { stream: true });
+        reader.read(text);
+        if (!answer.ok && complaint.length < LARGEST_COMPLAINT) complaint += text;
         if (!response.destroyed) response.write(part);
       }
       const usage = reader.usage();
       if (usage) cost = dollarsFor(price, usage);
       // An answer that came to its end and says that there was an error costs nothing.
       else if (!answer.ok) cost = 0;
+      if (!answer.ok) {
+        const { kind, message } = reasonOf(complaint);
+        refusal = [`${answer.status}: The API refused`, kind].filter(Boolean).join(": ");
+        console.log([refusal, message].filter(Boolean).join(": "));
+      }
       response.end();
     } catch (error) {
-      refuse(response, 502, `The API did not answer to the end: ${(error as Error).name}`);
+      turnDown(response, 502, `The API did not answer to the end: ${(error as Error).name}`);
     } finally {
       underway.delete(id);
       settled += cost;
@@ -222,12 +258,12 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
     if (isEnd) isClosed = true;
     if (isEnd || (method === "GET" && url === "/spent")) {
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ dollars: settled + setAside() }));
+      response.end(JSON.stringify({ dollars: settled + setAside(), answered, refusal }));
       return;
     }
     if (method === "POST" && /^\/v1\/messages(\?beta=true)?$/.test(url ?? ""))
       return pass(request, response);
-    refuse(response, 403, "Only messages are let through");
+    turnDown(response, 403, "Only messages are let through");
   }
 
   const server = createServer((request, response) => {
@@ -236,7 +272,7 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
     // Nothing that arrives may end the proxy: what it has counted would be lost.
     answer(request, response).catch((error: unknown) => {
       const isRefused = error instanceof Refused;
-      refuse(response, 400, isRefused ? `Not let through: ${error.message}` : "Not understood");
+      turnDown(response, 400, isRefused ? `Not let through: ${error.message}` : "Not understood");
     });
   });
   server.requestTimeout = LONGEST_ARRIVAL_MS;

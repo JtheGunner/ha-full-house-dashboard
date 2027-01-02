@@ -19,6 +19,8 @@ interface Entry {
   marks: string[];
 }
 
+/** For each attempt, without the checks. The proxy is started with the same number of dollars. */
+export const ATTEMPT_LIMITS = { seconds: 40 * 60, dollars: 5 };
 const DOLLARS_PER_MONTH = 30;
 /** What all attempts to repair one break may cost together, and how many there are. */
 const DOLLARS_PER_BREAK = 15;

@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { plainEnvironment, run as runCommand, type CommandResult, type Run } from "./command.ts";
 import { hiddenFolders } from "./sandbox.ts";
+import type { Closing } from "./take.ts";
 
 export interface Request {
   prompt: string;
@@ -149,9 +150,15 @@ async function dollarsIn(answer: Response): Promise<number> {
 }
 
 /** Ends what the proxy lets through, and says what was spent at most. Nothing can be added after that. */
-export async function closeProxy(proxy: string, word: string): Promise<number> {
+export async function closeProxy(proxy: string, word: string): Promise<Closing> {
   const answer = await fetch(`${proxy}/close`, { method: "POST", headers: { "x-api-key": word } });
-  return dollarsIn(answer);
+  const { dollars, answered, refusal } = (await answer.json()) as Record<keyof Closing, unknown>;
+  if (typeof dollars !== "number" || !Number.isSafeInteger(answered))
+    throw new Error("The proxy does not say what was spent and answered");
+  return {
+    ...{ dollars, answered: answered as number },
+    ...(typeof refusal === "string" && { refusal }),
+  };
 }
 
 async function spentAt(proxy: string, word: string): Promise<number> {

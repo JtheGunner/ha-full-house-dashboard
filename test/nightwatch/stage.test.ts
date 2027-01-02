@@ -1,12 +1,16 @@
 // @vitest-environment node
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
 import { sealOf } from "../../scripts/nightwatch/handover";
 import { hashOf, load, save, type Assembled, type Checked } from "../../scripts/nightwatch/stages";
+import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
 import { fakeGitHub } from "./fake-gh";
 
 const KEY = "sk-ant-made-up-0123456789";
@@ -75,6 +79,84 @@ describe("what leaves the job that has the key", () => {
     expect(output).toContain("cannot be looked through");
     expect(existsSync(join(root, "proposal"))).toBe(false);
     expect(existsSync(join(root, "costs/runs.jsonl"))).toBe(true);
+  });
+});
+
+describe("what is said once Claude has ended", { timeout: 60_000 }, () => {
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "night-watch-"));
+    for (const name of ["watch", "costs"]) mkdirSync(join(root, name));
+    writeFileSync(join(root, "costs/runs.jsonl"), "");
+    const [before, after] = ["nightly-20261230", "nightly-20270101"].map((id) => {
+      const build = buildOf(id);
+      return { ...build, core: { ...build.core, commit: "a".repeat(40) } };
+    });
+    const differences = [MISSING_PICKER];
+    const comparison = { subject: SUBJECT.name, before, after, differences };
+    const verdict = { comparison, result: "broken", reasons: differences, explanation: "Gone" };
+    const cause = { lastGood: before, firstBad: after, commits: [], explanation: "Renamed" };
+    writeFileSync(join(root, "watch/finding.json"), JSON.stringify({ verdict, cause }));
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  const take = async (said: object): Promise<{ code: number; output: string; told: string }> => {
+    const proxy = createServer((_, response) => response.end(JSON.stringify(said)));
+    await once(proxy.listen(0, "127.0.0.1"), "listening");
+    const file = join(root, "github-output");
+    writeFileSync(file, "");
+    const { PATH, HOME } = process.env;
+    const child = spawn(process.execPath, [STAGE, "take", root], {
+      env: {
+        ...{ PATH, HOME, GITHUB_OUTPUT: file, WATCH_SEAL: sealOf(join(root, "watch")) },
+        NIGHT_WATCH_PROXY: `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`,
+        NIGHT_WATCH_PROXY_WORD: "a-word-for-this-run-alone",
+      },
+    });
+    let output = "";
+    for (const stream of [child.stdout, child.stderr])
+      stream.setEncoding("utf8").on("data", (text: string) => (output += text));
+    const [code] = (await once(child, "close")) as [number];
+    proxy.close();
+    return { code, output, told: readFileSync(file, "utf8") };
+  };
+  const costs = (): string => readFileSync(join(root, "costs/runs.jsonl"), "utf8");
+
+  it("is why it was never answered, while the costs are still handed over", async () => {
+    const refusal = "401: The API refused: authentication_error";
+    const { code, output, told } = await take({ dollars: 0, answered: 0, refusal });
+    expect(code).toBe(0);
+    expect(output).toMatch(
+      /^::error::Claude was never answered, so nothing was repaired\. .*401: The API refused: authentication_error/m,
+    );
+    expect(told).toContain("answered=no\n");
+    expect(costs()).toBe("");
+  });
+
+  it("is no other order to GitHub, whatever the reason holds", async () => {
+    const refusal = "400: a\n::add-mask::x\r::stop-commands::y%0A::z";
+    const { output } = await take({ dollars: 0, answered: 0, refusal });
+    expect(output.match(/^::/gm)).toHaveLength(1);
+    expect(output).not.toMatch(/\r|%/);
+  });
+
+  it("is that nothing was asked when there was not even a refusal", async () => {
+    const { output, told } = await take({ dollars: 0, answered: 0 });
+    expect(output).toMatch(/^::error::.*asked nothing/m);
+    expect(told).toContain("answered=no\n");
+  });
+
+  it("is nothing when it was answered, even if something was refused later", async () => {
+    const refusal = "403: The limit of this run is reached";
+    const { output, told } = await take({ dollars: 2, answered: 3, refusal });
+    expect(output).not.toContain("::error::");
+    expect(told).toContain("answered=yes\n");
+    expect(JSON.parse(costs())).toMatchObject({ dollars: 2 });
+  });
+
+  it("is an error when the proxy does not say whether it was answered", async () => {
+    expect((await take({ dollars: 0 })).code).toBe(1);
+    expect(costs()).toBe("");
   });
 });
 

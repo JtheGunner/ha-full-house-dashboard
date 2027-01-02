@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { ATTEMPT_LIMITS } from "./budget.ts";
 import { run } from "./command.ts";
 import { cleanTexts, readFinding } from "./finding.ts";
 import { requireSeal, sealOf } from "./handover.ts";
@@ -30,7 +31,6 @@ import { gitIn, supportedVersions } from "./worktrees.ts";
  */
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const WATCH = fileURLToPath(new URL("./watch.ts", import.meta.url));
-const LIMITS = { seconds: 40 * 60, dollars: 5 };
 const BRANCH = "fix/night-watch";
 
 const project = async (): Promise<Project> => {
@@ -189,7 +189,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     const { before, after } = finding.verdict.comparison;
     const proposal = await propose(finding, {
       ...(await project()),
-      ...{ folder: claude.work, limits: LIMITS, budget: { file } },
+      ...{ folder: claude.work, limits: ATTEMPT_LIMITS, budget: { file } },
       sources: [before, after].map((build) => ({
         ...{ build, folder: join(sources, build.id, "core/homeassistant") },
       })),
@@ -199,17 +199,22 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
 
   /** After everything that Claude started has ended: takes what it left from its user. */
   async take(root) {
-    const { takeFrom } = await import("./take.ts");
+    const { takeFrom, whyUnanswered } = await import("./take.ts");
     const { marksOf, whatOf } = await import("./budget.ts");
     const { closeProxy } = await import("./claude.ts");
     const { claude, proposal, costs } = foldersIn(root);
     const finding = findingIn(root);
+    const closing = await closeProxy(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD"));
     takeFrom({
       ...{ from: claude.proposal, to: { proposal, costs } },
-      spent: await closeProxy(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD")),
+      spent: closing.dollars,
       what: whatOf(finding),
       marks: marksOf(finding),
     });
+    // The step does not fail for it: the costs have to be handed over first. The last one does.
+    const why = whyUnanswered(closing);
+    if (why) console.log(`::error::${why}`);
+    tell("answered", why ? "no" : "yes");
   },
 
   /** With the key, after everything that Claude started has ended: nothing that holds it may leave. */

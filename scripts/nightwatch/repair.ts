@@ -1,5 +1,5 @@
 import { join, resolve } from "node:path";
-import { BudgetReached } from "./budget.ts";
+import { ATTEMPT_LIMITS, BudgetReached } from "./budget.ts";
 import { check, type CheckOptions } from "./check.ts";
 import { propose, type ProposeOptions } from "./propose.ts";
 import { publish } from "./publish.ts";
@@ -12,12 +12,11 @@ export interface RepairTarget
   /** Branches, tags or commits on which the same repair is checked as well, such as the last release. */
   alsoOn?: string[];
   attempts?: number;
-  /** For each attempt, without the checks. */
+  /** `ATTEMPT_LIMITS` when left out. */
   limits?: { seconds: number; dollars: number };
 }
 
 const ATTEMPTS = 3;
-const LIMITS = { seconds: 40 * 60, dollars: 5 };
 
 const needsPerson = ({ objections }: Checked): boolean =>
   objections.length > 0 && objections.every(({ isForPerson }) => isForPerson);
@@ -37,7 +36,7 @@ export async function repair(
   cause: Cause,
   target: RepairTarget,
 ): Promise<Repair> {
-  const { branch, base = BASE, alsoOn = [], attempts = ATTEMPTS, limits = LIMITS } = target;
+  const { branch, base = BASE, attempts = ATTEMPTS, limits = ATTEMPT_LIMITS } = target;
   const { repository, run } = target;
   const folder = resolve(target.folder);
   const finding = { verdict, cause };
