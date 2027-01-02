@@ -348,11 +348,13 @@ export const checkPart = (
     const id = assembled.versions[part.version - 1]!;
     const build = [bad, good].find((one) => one.id === id) ?? (await options.install(id));
     const pair = { build, reference: id === bad.id ? good : build };
+    // The finding knows only this pair. With any other version the repair itself has raised the doubt.
+    const doubtsBefore = id === bad.id ? (verdict.doubts ?? []) : [];
     // Before anything of the repair runs, for this happens without the sandbox.
     await warmUp(bench, [...new Set([pair.reference, build])]);
     return answer(
       part.kind === "looks"
-        ? await compareLooks(bench, pair, verdict.doubts ?? [])
+        ? await compareLooks(bench, pair, doubtsBefore)
         : await compareTests(bench, pair, part.share),
     );
   });

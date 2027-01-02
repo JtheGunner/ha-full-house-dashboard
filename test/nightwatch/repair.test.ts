@@ -325,8 +325,8 @@ describe("a doubt", () => {
     ...{ before: "changes the configuration", after: "does nothing" },
   };
   const OTHER = { ...DOUBT, where: "desktop: editor: form field name" };
-  /** The new build leaves these doubts with the repair. */
-  const repairWithDoubts = async (known: Difference[], found: Difference[]) => {
+  /** One build leaves these doubts with the repair: the new one, unless said otherwise. */
+  const repairWithDoubts = async (known: Difference[], found: Difference[], on = BAD.id) => {
     let runs = 0;
     const { result } = await repairWith([repaired], {
       verdict: { ...BREAK, doubts: known },
@@ -334,7 +334,7 @@ describe("a doubt", () => {
         attempts: 1,
         judge: (comparison) => {
           runs += 1;
-          const doubts = comparison.after.id === BAD.id ? found : [];
+          const doubts = comparison.after.id === on ? found : [];
           const isOpen = doubts.length > 0;
           return {
             ...{ comparison, result: isOpen ? "unclear" : "fine", reasons: [], explanation: "" },
@@ -352,6 +352,13 @@ describe("a doubt", () => {
     expect(result.checkedWith[0]).toEqual({ build: BAD.id, result: "fine" });
     // Nothing failed, so nothing is repeated.
     expect(runs).toBe(3);
+  });
+
+  it("that was there with the new version is a new one with an older version", async () => {
+    const { result } = await repairWithDoubts([DOUBT], [DOUBT], "2026.12.2");
+    expect(result.needsPerson).toBe(true);
+    expect(result.rejected).toContain(DOUBT.where);
+    expect(result.checkedWith).toContainEqual({ build: "2026.12.2", result: "unclear" });
   });
 
   it("that is new leaves the repair to a person, with its name", async () => {
