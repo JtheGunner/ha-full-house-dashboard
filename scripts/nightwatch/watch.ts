@@ -1,9 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { browserTests } from "./browser-tests.ts";
 import { differencesBetween, identityOf } from "./difference.ts";
-import { isBreak } from "./judge.ts";
+import { installBuild } from "./builds.ts";
+import { isBreak, judge } from "./judge.ts";
 import { record } from "./record.ts";
 import type { Recording } from "./recording.ts";
 import type { Build, Comparison, Difference, Subject } from "./types.ts";
@@ -103,4 +104,14 @@ export async function compare(
     unseen: [...new Set([...seen.before, ...seen.after])],
     announced: round.after.announced,
   };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const [before, after, folder = "test-results/night-watch"] = process.argv.slice(2);
+  if (!before || !after) throw new Error("Usage: watch.ts <build before> <build after> [folder]");
+  const builds = [await installBuild(before), await installBuild(after)] as const;
+  const verdict = judge(await compare(DASHBOARD, ...builds, folder));
+  writeFileSync(join(folder, "verdict.json"), JSON.stringify(verdict, null, 2));
+  console.log(`${verdict.result}: ${verdict.explanation}`);
+  process.exitCode = { fine: 0, broken: 1, unclear: 2 }[verdict.result];
 }

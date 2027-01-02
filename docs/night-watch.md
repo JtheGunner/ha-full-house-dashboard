@@ -52,6 +52,11 @@ node scripts/nightwatch/builds.ts install nightly-20270101
 
 ## Watching
 
+```sh
+npm run build
+node scripts/nightwatch/watch.ts 2026.12.2 nightly-20270101 # 0: fine, 1: broken, 2: unclear
+```
+
 `compare(subject, before, after, folder)` starts both builds at the same time, each with the invented home of the browser tests, a dashboard with the subject and one without it. Chromium shows them on a desktop and a phone. `recording.json` in the folder holds everything that was seen, next to the pictures and the log of Home Assistant.
 
 | What                 | How it is found                                                                                                                                                                                                                                            |
