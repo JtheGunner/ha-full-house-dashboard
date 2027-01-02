@@ -125,6 +125,7 @@ export async function propose(
       description: answer.description,
       seconds: answer.seconds,
       dollars: answer.dollars,
+      models: answer.models,
       ...(answer.problem && { problem: answer.problem }),
     };
   } finally {

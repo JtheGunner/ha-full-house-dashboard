@@ -256,6 +256,24 @@ describe("a repair", () => {
     expect(result.rejected).toContain("broken types");
   });
 
+  it("is not turned down for what fails only once, as on a busy computer", async () => {
+    const mark = JSON.stringify(join(root, "second"));
+    const script = `const fs = require("fs"); if (!fs.existsSync(${mark})) { fs.writeFileSync(${mark}, ""); process.exit(1); }`;
+    const runs: string[] = [];
+    const { result } = await repairWith([repaired], {
+      target: {
+        attempts: 1,
+        checks: [["node", "-e", script]],
+        unitTests: async (folder) => {
+          const isLate = folder.endsWith("deciding") && !runs.includes(folder);
+          runs.push(folder);
+          return new Map([["has a title", isLate ? "failed" : "passed"]]);
+        },
+      },
+    });
+    expect(result.rejected).toBeUndefined();
+  });
+
   it("is checked again when a run failed for another reason", async () => {
     let runs = 0;
     const judge = (comparison: Comparison): Verdict => ({

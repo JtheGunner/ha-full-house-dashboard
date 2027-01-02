@@ -23,6 +23,7 @@ export interface Answer {
   description?: { title: string; explanation: string };
   seconds: number;
   dollars: number;
+  models?: string[];
   /** Why it ended early. What it changed until then is there nevertheless. */
   problem?: string;
 }
@@ -112,6 +113,7 @@ interface Result {
   result?: string;
   total_cost_usd?: number;
   structured_output?: unknown;
+  modelUsage?: Record<string, unknown>;
 }
 
 function readResult(text: string): Result | undefined {
@@ -163,6 +165,7 @@ export async function askClaude(request: Request, run: Run = runCommand): Promis
     // Without an answer the costs are not known. The most it can have been counts, never too little.
     dollars: result?.total_cost_usd ?? request.limits.dollars,
     description: readDescription(result?.structured_output),
+    models: Object.keys(result?.modelUsage ?? {}),
   };
   if (isTimedOut) return { ...answer, problem: "The time was up" };
   if (!result) return { ...answer, problem: `No answer: ${stderr.trim().slice(-500) || code}` };

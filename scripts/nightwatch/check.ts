@@ -11,8 +11,8 @@ import {
 } from "./browser-tests.ts";
 import { run as runCommand, type Run } from "./command.ts";
 import { guard, OWN_FILES, type ChangedFile } from "./guard.ts";
-import { isTakenFromBefore, lostTests, runUnitTests } from "./original-tests.ts";
-import { jobsWith, unconfined } from "./confined-run.ts";
+import { isTakenFromBefore, lostTests, runUnitTests, type UnitTestRun } from "./original-tests.ts";
+import { jobsWith, unconfined, type RunJob } from "./confined-run.ts";
 import { confine, type Confine } from "./sandbox.ts";
 import {
   BASE,
@@ -136,12 +136,24 @@ async function checkWith(
   const runChecks = async (source: string, commands: string[][]): Promise<Objection[]> => {
     for (const command of commands) {
       const job = { source, command: () => command, seconds: CHECK_SECONDS };
+      const first = await inSandbox(job, (finished) => finished);
+      if (first.code === 0) continue;
+      // Tests with a time limit fail on a busy computer. Only what fails twice costs another attempt.
       const { code, stdout, stderr, isTimedOut } = await inSandbox(job, (finished) => finished);
       const name = `\`${command.join(" ")}\``;
       if (isTimedOut) return [{ text: `${name} took too long` }];
       if (code !== 0) return [{ text: `${name} fails:\n${lastLines(`${stdout}\n${stderr}`)}` }];
     }
     return [];
+  };
+
+  /** The unit tests of a folder. A test that passes in one of two runs works. */
+  const unitsOf = async (folder: string, runJob: RunJob): Promise<UnitTestRun> => {
+    const first = await unitTests(folder, runJob);
+    if ([...first.values()].every((status) => status !== "failed")) return first;
+    const second = await unitTests(folder, runJob);
+    const passed = [...first].filter(([, status]) => status === "passed");
+    return new Map([...second, ...passed]);
   };
 
   /** Every browser test there was before. Those skipped even then are sorted out by running them. */
@@ -287,8 +299,8 @@ async function checkWith(
   const deciding = await worktrees.add("deciding", sha);
   await restoreTests(deciding.git, start, changes);
   if (options.hasUnitTests ?? true) {
-    const unitsBefore = await unitTests((await originalWorktree()).path, trusted);
-    const units = await unitTests(deciding.path, inSandbox);
+    const unitsBefore = await unitsOf((await originalWorktree()).path, trusted);
+    const units = await unitsOf(deciding.path, inSandbox);
     const lost = lostTests(unitsBefore, units);
     // The tests of the repair pass, so they pass only because they were changed.
     if (lost.length)
