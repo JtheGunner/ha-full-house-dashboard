@@ -4,7 +4,7 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, [own backgrounds](#own-backgrounds), colour of the style `focus`, colour of the theme, weather, rooms, the [moment area](#moment), lamps with a switch, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
+- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, [own backgrounds](#own-backgrounds), colour of the style `focus`, colour of the theme, weather, rooms, the [moment area](#moment), lamps with a switch, hidden devices, left-out hints, [all pages](#pages-in-the-settings) with their names and their order in the bar, title and icon of popups.
 - **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show, and which [lamp and switch](#lamp-and-switch) belong together.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
@@ -56,25 +56,25 @@ strategy:
           - { type: text, title: Note, text: Close the curtain first. }
 ```
 
-| Option         | Meaning                                                                                                                           | Without it                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                | No title                                                             |
-| `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`       | `lamplight`                                                          |
-| `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                        | Teal                                                                 |
-| `theme_color`  | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight` | `false`                                                              |
-| `backgrounds`  | Own background per style, see [Own backgrounds](#own-backgrounds)                                                                 | The built-in background                                              |
-| `weather`      | Weather entity                                                                                                                    | The first one found                                                  |
-| `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile  |
-| `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                    |
-| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight`, `rooms` and, while a light is on, `sky`), `hide`        | Name and icon of the area                                            |
-| `moment`       | An area on the home view that shows what matters now, by time, date or calendar, see [Moment](#moment)                            | The area is not there                                                |
-| `light_pairs`  | Lamps by the smart switches that give them their power, see [Lamp and switch](#lamp-and-switch)                                   | Both are lights of their own; the dashboard suggests to connect them |
-| `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                                |
-| `hide_found`   | `true`: no link leads to "What was found", see [Topics](#topics)                                                                  | Links on the pages of the topics and in the settings                 |
-| `hints`        | `leave_out`: entities without a hint, see [Hints](#hints)                                                                         | Every hint is shown                                                  |
-| `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                             |
-| `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                       |
-| `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                             |
+| Option         | Meaning                                                                                                                                               | Without it                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                                    | No title                                                             |
+| `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`                           | `lamplight`                                                          |
+| `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                                            | Teal                                                                 |
+| `theme_color`  | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight`                     | `false`                                                              |
+| `backgrounds`  | Own background per style, see [Own backgrounds](#own-backgrounds)                                                                                     | The built-in background                                              |
+| `weather`      | Weather entity                                                                                                                                        | The first one found                                                  |
+| `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                                            | By name; the room with the most devices comes first, on a wide tile  |
+| `hide`         | Entities to leave out everywhere                                                                                                                      | Nothing is hidden                                                    |
+| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight`, `rooms` and, while a light is on, `sky`), `hide`                            | Name and icon of the area                                            |
+| `moment`       | An area on the home view that shows what matters now, by time, date or calendar, see [Moment](#moment)                                                | The area is not there                                                |
+| `light_pairs`  | Lamps by the smart switches that give them their power, see [Lamp and switch](#lamp-and-switch)                                                       | Both are lights of their own; the dashboard suggests to connect them |
+| `topics`       | What the topics show, see [Topics](#topics)                                                                                                           | The dashboard decides                                                |
+| `hide_found`   | `true`: no link leads to "What was found", see [Topics](#topics)                                                                                      | Links on the pages of the topics and in the settings                 |
+| `hints`        | `leave_out`: entities without a hint, see [Hints](#hints)                                                                                             | Every hint is shown                                                  |
+| `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too, and sorts them with `bar`                                                     | Only the automatic pages                                             |
+| `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`), which come first (`order`), and the name of the home page there (`home`) | All pages in their usual order, "Home" first                         |
+| `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind                                  | Every popup shows what matters by itself                             |
 
 Lists of entities, in `hide`, `topics`, `hints` and popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
 
@@ -195,6 +195,7 @@ topics:
   presence:
     person.ada: binary_sensor.ada_home
   names:
+    household: Chores
     development: Work
   show_to_everyone: true
   fields:
@@ -211,7 +212,7 @@ topics:
 | `switchable`       | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question, and the room tile counts them while they are on | No switch on the card, and the popup asks first  |
 | `hide`             | Whole topics: `today`, `household`, `security`, `development` (Projects) or `technology`. They have no tile, no page and nothing beside the date; a machine that runs is still under "Active now"                                                                                                                                                                                                     | Every topic that has something to show           |
 | `presence`         | For a person, the entity that tells whether it is at home, see [Who is at home](#who-is-at-home)                                                                                                                                                                                                                                                                                                      | The dashboard decides                            |
-| `names`            | What the pages `development` (Projects) and `technology` are called instead                                                                                                                                                                                                                                                                                                                           | "Projects" and "Technology"                      |
+| `names`            | What the pages are called instead: `today`, `household`, `security`, `development` (Projects) and `technology`, see [Names of the pages](#names-of-the-pages)                                                                                                                                                                                                                                         | The usual names                                  |
 | `show_to_everyone` | `true`: everybody sees the pages Projects and Technology, see [Projects and Technology](#projects-and-technology)                                                                                                                                                                                                                                                                                     | Only administrators see them                     |
 | `fields`           | Whether a whole field of life is wanted: `show` or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                                                                 | Three fields are clear, the others are suggested |
 | `sources`          | Where one integration or device belongs: the name of a field, or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                                                   | The dashboard decides                            |
@@ -223,6 +224,15 @@ What wins, the strongest first:
 3. `leave_out`, also over `show`.
 4. `show` and `used`, for what was recognised.
 5. The points.
+
+### Names of the pages
+
+Every automatic page can have a name of your own, in the settings under [Pages](#pages-in-the-settings) or with `names`. It is used wherever the page is named: on its tile, as its title, in the bar, on "What was found" and in the moment area. An empty field in the settings brings the usual name back. After "Take control" the title of a page and the headings of Household and Security on a shared page are cards that you change yourself, see [there](#after-take-control).
+
+- **A shared page** keeps its usual name until one of its two topics has a name of its own. Then it is called after both, such as "Chores and Security". In the settings its row has a field for each topic. When each topic gets a page of its own later, the names are already there.
+- **A page that is not there**, because its topic is hidden or has too little to show, is not in the settings. Its name stays stored and counts again when the page is back.
+- **The home page** has its name in the bar only: `home` under [`bar`](#bar-at-the-bottom).
+- "Today" as a day stays as it is, such as in the calendar.
 
 ### The page Today
 
@@ -244,7 +254,7 @@ They appear by themselves, after Household and Security and in the bar. Three pr
 
 The pages only show. Nothing on them switches, starts or stops anything, and the popups they open have no such buttons either, except what you add to them yourself: a project or a server lists its values, and a tap on one shows its history. Where several integrations have projects, each has its own section with its own figures.
 
-At first, only administrators see tile, page and entry in the bar. Show them to everybody with the switch in the settings or with `show_to_everyone: true`. There you can also give both pages a name of your own. After "Take control", tile and bar follow these settings; the title at the top of a page is then an ordinary header card that you change yourself.
+At first, only administrators see tile, page and entry in the bar. Show them to everybody with `show_to_everyone: true` or in the settings: under [Pages](#pages-in-the-settings), the row of each of the two has the switch **Show to everybody**. It is one setting and counts for both.
 
 > [!IMPORTANT]
 > This is no access control. It only keeps the dashboard of others tidy: every user of Home Assistant can still read the values, in other dashboards and in the details of an entity.
@@ -347,24 +357,43 @@ A page is written like a view in any other dashboard. It needs a `title` and eit
 
 ## Bar at the bottom
 
-The bar changes between the pages, from every page and every room. It appears as soon as there is a second page besides the home page, and shows them in this order: the home page, Today, Household and Security, or the shared page of these two, then Projects and Technology, or the shared page of those two, and last your own pages as they stand in `views`. In a room, on devices without a room and on "What was found", the home page is marked, and a tap leads there.
+The bar changes between the pages, from every page and every room. It appears as soon as there is a second page besides the home page, and shows them in this order: the home page, Today, Household and Security, or the shared page of these two, then Projects and Technology, or the shared page of those two, and last your own pages as they stand in `views`. `order` changes this, also for your own pages. In a room, on devices without a room and on "What was found", the home page is marked, and a tap leads there.
 
 A small number says how much is open, dangerous or needs you on a page. In the colour of a warning it means danger.
 
 ```yaml
 bar:
+  home: Start
   hide: [topic-security]
   order: [energy, topic-today]
 ```
 
 | Key     | Meaning                                                                                        | Without it      |
 | ------- | ---------------------------------------------------------------------------------------------- | --------------- |
+| `home`  | What the home page is called in the bar. The name is shown nowhere else                        | "Home"          |
 | `hide`  | Paths of pages that the bar leaves out. You still reach them with their address and their tile | All pages       |
 | `order` | Paths of the pages that come first, after the home page. The others follow in the order above  | The order above |
 
-The paths of the automatic pages are `topic-today`, `topic-household`, `topic-security` and `topic-home`, the shared page of the last two, then `topic-projects`, `topic-technology` and `topic-projects-technology`, which is theirs. An own page has its `path`. The home page always comes first and cannot be hidden. A path without a page is ignored. In "Edit dashboard" you find all this under **Bar**.
+The paths of the automatic pages are `topic-today`, `topic-household`, `topic-security` and `topic-home`, the shared page of the last two, then `topic-projects`, `topic-technology` and `topic-projects-technology`, which is theirs. An own page has its `path`. The home page always comes first and cannot be hidden. A path without a page is ignored.
 
 The bar also leaves out a page whose topic is hidden with [`topics: hide`](#topics), a page that `visible` does not show to the user, and own pages with `subview: true`.
+
+### Pages in the settings
+
+In the settings, **Pages** lists every page once, in the order of the bar. The automatic ones are there as soon as your home has enough for them.
+
+| Page                             | Sort and hide in the bar | What you can change                                                                 |
+| -------------------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| The home page                    | No, it is always first   | Its name in the bar                                                                 |
+| Today, Household, Security       | Yes                      | Its name                                                                            |
+| Projects, Technology             | Yes                      | Its name, and whether everybody sees both                                           |
+| A page that two topics share     | Yes                      | A name for each topic; for Projects and Technology also whether everybody sees them |
+| An own page                      | Yes                      | Title, icon, address and cards; you can also remove it                              |
+| An own page with `subview: true` | No, it is not in the bar | The same                                                                            |
+
+- The handle sorts, with the mouse, a finger or the arrow keys, and stores `bar: order`. The order of `views` stays as it is. **Default order** removes what is stored.
+- The eye hides a page in the bar only. To leave out a whole topic, use [`topics: hide`](#topics).
+- After "Take control" the list is shorter, see [there](#after-take-control).
 
 ## Popups
 
@@ -410,20 +439,21 @@ views:
 
 Administrators change it with the **gear** beside the title in the header card, as before. It is not there while you edit the dashboard: leave the edit mode first. Without any header card, add one from the card picker.
 
-| Setting                                                                    | After "Take control"                                                                                                                   |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `style`, `backgrounds`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
-| `topics`                                                                   | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
-| `hide_found`                                                               | As before. The switch is missing once you have deleted the page                                                                        |
-| `hints`                                                                    | Applies to the chip in the header card and to the hints card                                                                           |
-| `moment`                                                                   | Applies to the moment card. If the area was off before, there is none: add it from the card picker                                     |
-| `light_pairs`                                                              | As before. A card for the lamp alone is not added when you release a pair                                                              |
-| `title`                                                                    | Also changes the title of the page with the path `home`                                                                                |
-| `rooms`: `name`, `icon`, `color`                                           | Name and icon also change on the page with the path `room-<area id>`                                                                   |
-| `hide`                                                                     | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
-| `bar`                                                                      | Applies to the bars that are there, without the pages you deleted. A dashboard taken over before it had a bar gets none                |
-| `room_order`, `views`, `rooms`: `hide`                                     | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
+| Setting                                                                    | After "Take control"                                                                                                                                       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `style`, `backgrounds`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                                                  |
+| `topics`                                                                   | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new.                     |
+| `hide_found`                                                               | As before. The switch is missing once you have deleted the page                                                                                            |
+| `hints`                                                                    | Applies to the chip in the header card and to the hints card                                                                                               |
+| `moment`                                                                   | Applies to the moment card. If the area was off before, there is none: add it from the card picker                                                         |
+| `light_pairs`                                                              | As before. A card for the lamp alone is not added when you release a pair                                                                                  |
+| `title`                                                                    | Also changes the title of the page with the path `home`                                                                                                    |
+| `rooms`: `name`, `icon`, `color`                                           | Name and icon also change on the page with the path `room-<area id>`                                                                                       |
+| `hide`                                                                     | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there                        |
+| `bar`                                                                      | Applies to the bars that are there, without the pages you deleted. A dashboard taken over before it had a bar gets none.                                   |
+| `room_order`, `views`, `rooms`: `hide`                                     | Not in the settings, because you arrange rooms and the content of your pages yourself. What is stored stays, and a room hidden before is still not counted |
 
+- **Pages:** the settings list the pages in the bar card that are still on the dashboard, then the other automatic pages that are still there, with their name only. An own page is listed only while the bar card has it, and there you can only sort and hide it; you edit it in Home Assistant. An own page that you add later, or one with `subview: true`, is not listed. A new name is used by tiles, the bar and "What was found", and an empty field brings the usual one back there, or the title that you gave the page in the bar card; only Projects and Technology do without the latter. The title at the top of a page is an ordinary header card that you change yourself, and so are the headings of Household and Security on a page that they share. On a dashboard without a bar, or whose bar card has no `pages`, only the automatic pages are listed, each with its name only.
 - **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today and without `next_event` in a header card, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
 - **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.
 - **YAML mode:** Home Assistant cannot save such a dashboard. The settings and "What was found" show the finished block to copy.
@@ -682,7 +712,7 @@ To clean single rooms, assign the rooms of the vacuum to your areas once, in the
 
 ## Air purifiers
 
-The popup knows the air purifiers of the integration Xiaomi Home (`xiaomi_miio`), including Airfresh. "Upkeep" shows how long the filters last, with a button to reset them where the device offers one. "More from this device" shows only PM2.5, PM10, temperature, humidity and CO2, as far as the device measures them. Speed and preset are among the controls, as with every fan.
+The popup knows the air purifiers of the integration Xiaomi Miio (`xiaomi_miio`), including Airfresh, as well as others that use the same keys (such as IKEA `tradfri`). "Upkeep" shows how long the filters last, with a button to reset them where the device offers one. "More from this device" shows only PM2.5, PM10, temperature, humidity and CO2, as far as the device measures them. Speed and preset are among the controls, as with every fan.
 
 If no filter or no reading is recognised, "More from this device" lists what the device offers, as for any other fan.
 

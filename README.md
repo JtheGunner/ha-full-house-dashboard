@@ -9,7 +9,7 @@
 [![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/typescript-lit-3776ab?style=flat-square&logo=typescript&logoColor=white)](https://lit.dev/)
 [![Home Assistant](https://img.shields.io/badge/home%20assistant-2026.11%2B-0ea5e9?style=flat-square&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
-[![HACS](https://img.shields.io/badge/HACS-custom-8b5cf6?style=flat-square)](https://hacs.xyz/)
+[![Marketplace](https://img.shields.io/badge/marketplace-custom-8b5cf6?style=flat-square)](https://www.home-assistant.io/integrations/marketplace/)
 
 <br>
 
@@ -28,7 +28,7 @@ Add the dashboard and it is ready: a home view, a view for every room, a page fo
 - ⏰ **The right thing at the right time**: an area that changes with the time of day, the date or your calendars, if you want it ([how](docs/configuration.md#moment))
 - 💡 **One design for all popups**: lights, heating, covers, media, fans, locks, vacuums
 - 🧩 **Your own content in any popup**: text, entities or any card
-- 🃏 **Cards for your own dashboards**: rooms, devices and more, each with a visual editor
+- 🃏 **Cards for your own dashboards**: rooms, devices and more, with visual editors
 - 🛠 **Changed in the UI**, so YAML is optional
 - 🌓 **Light and dark**, in five styles, three of which follow the time of day
 - 🌎 **17 languages**, following your Home Assistant language ([which ones](#-languages))
@@ -39,25 +39,38 @@ Add the dashboard and it is ready: a home view, a view for every room, a page fo
 <img src="docs/images/room.png" alt="View of a room in dark" width="24%">
 <img src="docs/images/popup-vacuum.png" alt="Popup of a robot vacuum in dark" width="24%">
 <br>
-<sub>An invented home. The history of the thermostat is hidden here, one of the things you can change.</sub>
+<sub>An invented home.</sub>
 </div>
 
 ---
 
 ## 📥 Installation
 
-1. In HACS, open the menu, choose **Custom repositories** and add `https://github.com/JtheGunner/ha-full-house-dashboard` with the type **Dashboard**.
-2. Search for **Full House Dashboard**, download it and reload the browser.
-3. Go to _Settings_ → _Dashboards_ → _Add dashboard_ and choose **Full House Dashboard** under the community dashboards.
+You need Home Assistant 2026.11 or newer, an administrator account there, and a free GitHub account. Home Assistant asks for the latter because this dashboard is not in the catalogue of its [Marketplace](https://www.home-assistant.io/integrations/marketplace/) (formerly HACS). Without one, use the [manual installation](#manual-installation).
 
-<details>
-<summary>Manual installation</summary>
+1. Open this repository in the Marketplace of your Home Assistant, in one of two ways. If a warning about community content appears, accept it.
+   - **With the button:**
 
-1. Download `ha-full-house-dashboard.js` from the [latest release](https://github.com/JtheGunner/ha-full-house-dashboard/releases/latest) into `config/www`.
-2. Add it as a resource under _Settings_ → _Dashboards_ → _Resources_: URL `/local/ha-full-house-dashboard.js`, type **JavaScript module**.
-3. Reload the browser and go on with step 3 above.
+     [![Open this repository in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JtheGunner&repository=ha-full-house-dashboard&category=plugin)
 
-</details>
+     Confirm with **Add**, and the page of the repository opens. If you are asked to connect GitHub first: Home Assistant shows a code, which you enter on GitHub. Then select the button again and confirm with **Add**.
+
+   - **By hand:** go to _Settings_ → _Marketplace_ → _Add from link_, enter `https://github.com/JtheGunner/ha-full-house-dashboard` and choose **Add**. If you are asked to connect GitHub, enter the code that Home Assistant shows on GitHub. If you are asked for the type, choose **Dashboard** and then **Add** again. The dialog closes: open _Browse_, search for **Full House Dashboard** and open it.
+
+2. Choose **Install**, and **Install** once more in the dialog. Then reload the browser.
+3. Go to _Settings_ → _Dashboards_ → _Add dashboard_, choose **Full House Dashboard** and then **Create**. The dashboard is now in the sidebar, under the title from that dialog.
+
+> [!NOTE]
+> **Full House Dashboard** is not in the list? Reload the browser once more. If that does not help, restart Home Assistant: on a new installation it only finds files for dashboards after a restart.
+
+### Manual installation
+
+1. Download [`ha-full-house-dashboard.js`](https://github.com/JtheGunner/ha-full-house-dashboard/releases/latest/download/ha-full-house-dashboard.js) and copy it into the folder `www` beside your `configuration.yaml`, for example with the app _Samba share_. Create the folder if it is missing.
+2. If the folder is new, or Home Assistant has not been restarted since it was made, restart it: _Settings_ → menu at the top right → _Restart Home Assistant_.
+3. Go to _Settings_ → _Dashboards_, open the menu at the top right and choose _Resources_ → _Add resource_. Enter the URL `/local/ha-full-house-dashboard.js`, choose **JavaScript module** and then **Create**.
+4. Reload the browser and go on with step 3 above.
+
+To update, replace the file and change the end of the URL of the resource, for example to `/local/ha-full-house-dashboard.js?v=2`. Otherwise browsers keep the old file for up to a month.
 
 > [!TIP]
 > The dashboard follows your areas. Lights, thermostats, covers, media players, fans, locks and vacuums without one are still shown, but apart from the rooms, so assign your devices to areas.
@@ -89,14 +102,14 @@ It also recognises sensors about activity, health, technology, software projects
 
 ## 🛠 Make it yours
 
-|     | Where                                                                                          | What you can change                                                                                                                                                          |
-| --- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🏠  | The gear beside the title of every page, or **Edit dashboard** in the menu                     | Title, style, backgrounds, colour of the theme, weather, rooms, moment area, lamps with a switch, hidden devices, left-out hints, pages, bar, names and icons of popups      |
-| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, such as a lamp and its switch as one light, and which sockets have a switch                                                               |
-| ⚙️  | The same gear after "Take control"                                                             | Title, style, backgrounds, colour of the theme, weather, look of the rooms, moment area, lamps with a switch, hidden devices, left-out hints, bar, names and icons of popups |
-| 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                                                                                    |
-| 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)                                                                                   |
-| 📝  | YAML                                                                                           | All of the above, see [all options](docs/configuration.md)                                                                                                                   |
+|     | Where                                                                                          | What you can change                                                                                                                                                                                       |
+| --- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🏠  | The gear beside the title of every page, or **Edit dashboard** in the menu                     | Title, weather, style, backgrounds and colours, rooms, moment area, lamps with a switch, hidden devices, left-out hints, all pages with their names and their order in the bar, names and icons of popups |
+| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, such as a lamp and its switch as one light, and which sockets have a switch                                                                                            |
+| ⚙️  | The same gear after "Take control"                                                             | Title, weather, style, backgrounds and colours, look of the rooms, moment area, lamps with a switch, hidden devices, left-out hints, names of the automatic pages, the bar, names and icons of popups     |
+| 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                                                                                                                 |
+| 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)                                                                                                                |
+| 📝  | YAML                                                                                           | All of the above, see [all options](docs/configuration.md)                                                                                                                                                |
 
 > [!WARNING]
 > "Take control" in Home Assistant turns the dashboard into a fixed copy that you arrange yourself. New rooms, devices and topics then no longer appear on their own, and updates no longer reach its layout. Style, rooms, topics and popups can still be changed in one place: with the gear beside the title, on **What was found** and with **Customise popup**. See [after "Take control"](docs/configuration.md#after-take-control).
@@ -105,7 +118,7 @@ It also recognises sensors about activity, health, technology, software projects
 
 ## 🎨 Styles
 
-Choose one under **Edit dashboard**. Except in `focus` and `theme`, the background follows the sun: morning, day, evening and night.
+Choose one under **Style and background** in the settings (the gear beside the title, or **Edit dashboard**). Except in `focus` and `theme`, the background follows the sun: morning, day, evening and night.
 
 |     | Style                    | What it looks like                                                   |
 | --- | ------------------------ | -------------------------------------------------------------------- |

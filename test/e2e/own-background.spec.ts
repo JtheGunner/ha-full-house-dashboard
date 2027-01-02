@@ -1,4 +1,4 @@
-import type { CDPSession, Locator, Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { StyleBackground } from "../../src/core/background";
 import { de } from "../../src/core/locales/de";
 import { en } from "../../src/core/locales/en";
@@ -12,6 +12,7 @@ import {
 } from "./support/bar";
 import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
+import { dragFinger } from "./support/finger";
 import { expect, test } from "./support/fixtures";
 import { drawPicture, removePictures, uploadPicture } from "./support/pictures";
 import { openSettingsGroup } from "./support/settings";
@@ -419,20 +420,6 @@ const misfitsIn = (settings: Locator) =>
     return found;
   }, FINGER_PX - ROUNDING_PX);
 
-/** Moves a finger in small steps, as a hand does. */
-async function drag(session: CDPSession, page: Page, from: Locator, x: number, y: number) {
-  const box = (await from.boundingBox())!;
-  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const touch = (type: string, touchPoints: object[]): Promise<unknown> =>
-    session.send("Input.dispatchTouchEvent", { type, touchPoints } as never);
-  await touch("touchStart", [start]);
-  for (let step = 1; step <= 10; step++) {
-    await touch("touchMove", [{ x: start.x + (x * step) / 10, y: start.y + (y * step) / 10 }]);
-    await page.waitForTimeout(16);
-  }
-  await touch("touchEnd", []);
-}
-
 test("the settings fit a phone, and every point can be touched", async ({
   page,
   dashboard,
@@ -448,19 +435,18 @@ test("the settings fit a phone, and every point can be touched", async ({
   await expect(settings.locator(".point").first()).toBeVisible();
   expect(await misfitsIn(settings), "colours of the evening").toEqual([]);
 
-  const session = await page.context().newCDPSession(page);
   const first = settings.locator(".point").first();
   const body = page.locator("fh-settings-dialog .body");
   await settings.locator(".track").evaluate((bar) => bar.scrollIntoView({ block: "center" }));
   const scrolled = (): Promise<number> => body.evaluate((element) => element.scrollTop);
   const before = await scrolled();
   // Not quite level: the dialog may not take the finger for a scroll.
-  await drag(session, page, first, 60, 12);
+  await dragFinger(page, first, 60, 12);
   expect(await scrolled()).toBe(before);
   const place = Number(await first.getAttribute("aria-valuenow"));
   expect(place).toBeGreaterThan(15);
   // Upwards from a point the dialog scrolls, and the point stays.
-  await drag(session, page, first, 2, -120);
+  await dragFinger(page, first, 2, -120);
   await expect.poll(scrolled).toBeGreaterThan(before);
   await expect(first).toHaveAttribute("aria-valuenow", String(place));
 

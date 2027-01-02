@@ -16,6 +16,7 @@ import type { Home } from "../home-model";
 import { t } from "../i18n";
 import { shownState, withoutDoubles, type ShownState } from "../light-pairs";
 import { TOPIC_PATHS } from "../navigate";
+import { nameOfTopic, ownNameOfPage } from "../page-names";
 import { friendlyName } from "../names";
 import {
   hasOnOff,
@@ -193,7 +194,7 @@ function eventsTile(context: TileContext): MomentTile | undefined {
   return {
     id: "events",
     icon: "mdi:calendar",
-    name: next?.title ?? t(hass, "today"),
+    name: next?.title ?? nameOfTopic(hass, config, "today"),
     state: next ? shortWhen(hass, next, now) : t(hass, quiet[events.state]),
     isActive: false,
     tap: todayPage(context),
@@ -201,7 +202,7 @@ function eventsTile(context: TileContext): MomentTile | undefined {
 }
 
 function tasksTile(context: TileContext): MomentTile | undefined {
-  const { hass } = context;
+  const { hass, config } = context;
   const lists = listsOf(context);
   if (lists.length === 0) return undefined;
   const count = openCount(hass, lists);
@@ -212,7 +213,10 @@ function tasksTile(context: TileContext): MomentTile | undefined {
   return {
     id: "tasks",
     icon: "mdi:checkbox-marked-outline",
-    name: others.length > 0 ? t(hass, "today") : friendlyName(hass.states[only], only),
+    name:
+      others.length > 0
+        ? nameOfTopic(hass, config, "today")
+        : friendlyName(hass.states[only], only),
     state: count > 0 ? t(hass, "moment_open_tasks", { count }) : t(hass, quiet),
     isActive: false,
     tap: todayPage(context),
@@ -257,7 +261,9 @@ function openingsTile({
 }: TileContext): MomentTile | undefined {
   const { open, silent, hasContacts } = openOrUnsureNow(hass, config, home, discovery);
   if (!hasContacts) return undefined;
-  const tile = { id: "openings", name: t(hass, "moment_security"), kind: "cover" } as const;
+  // The usual name is a short word of its own, because the tile is small.
+  const name = ownNameOfPage(hass, config, "security") ?? t(hass, "moment_security");
+  const tile = { id: "openings", name, kind: "cover" } as const;
   // "All closed" would be a claim about what cannot be reached.
   const isSilent = open.length === 0 && silent.length > 0;
   const entities = isSilent ? silent : open;

@@ -12,7 +12,7 @@ import {
   type Choice,
   type LineState,
 } from "../core/found/choices";
-import { leaveAllOut, placesFor, sourceSubject } from "../core/found/field-choices";
+import { leaveAllOut, nameOfField, placesFor, sourceSubject } from "../core/found/field-choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
 import { personText } from "../core/found/people";
@@ -22,6 +22,7 @@ import { waitingIn, type Waiting } from "../core/found/waiting";
 import type { Home } from "../core/home-model";
 import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
+import { nameOfTopic } from "../core/page-names";
 import { TOPIC_PATHS } from "../core/navigate";
 import type { ShownDashboard, TopicCards } from "../core/shown-dashboard";
 import { modeOf, styleOf } from "../core/tokens";
@@ -463,7 +464,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       );
       const { hasHintsCard } = byHand;
       const told = hasHintsCard ? "found_no_tile_but_header_and_hints" : "found_no_tile_but_header";
-      return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile")}</p>`;
+      const pages = {
+        security: nameOfTopic(hass, context.config, "security"),
+        household: nameOfTopic(hass, context.config, "household"),
+      };
+      return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile", pages)}</p>`;
     };
     return html`${group("found_suggested", "found_suggested_note", suggested, this.leaveAll(context, view, suggested))}
       <div class="group">
@@ -642,13 +647,14 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private button(
-    { hass, isWaiting }: Context,
+    { hass, config, isWaiting }: Context,
     view: FoundView,
     target: Target,
     choice: Choice,
     id: string,
   ): TemplateResult {
-    const { label, text = t(hass, label), other, isPressed, isDisabled = false } = choice;
+    const { label, field, other, isPressed, isDisabled = false } = choice;
+    const text = field ? nameOfField(hass, config, field) : (choice.text ?? t(hass, label));
     const { name } = target;
     // Truly disabled, the button that was just pressed would lose the focus.
     const isKept = isDisabled && this.session!.pressed === id;

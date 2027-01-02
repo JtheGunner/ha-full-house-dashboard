@@ -271,6 +271,49 @@ describe("topics", () => {
     ]);
   });
 
+  describe("with names that the user chose", () => {
+    const names = { today: "Agenda", household: "Chores", security: "Safety" };
+    const config: Partial<FullHouseConfig> = { topics: { names }, bar: { home: "Base" } };
+    const page = (views: GeneratedView[], path: string): GeneratedView =>
+      views.find((view) => view.path === path)!;
+    const titles = (view: GeneratedView): unknown[] => [
+      view.title,
+      (view.sections[0]!.cards[0] as { title?: string }).title,
+    ];
+    const [washer] = [machine("washer", "miele", "bath")];
+
+    it("gives them to a page and its header card", () => {
+      const views = viewsOf([...washer!, ...DOORS, ...MACHINES, calendar("family")], config);
+      expect(titles(page(views, "topic-today"))).toEqual(["Agenda", "Agenda"]);
+      expect(titles(page(views, "topic-household"))).toEqual(["Chores", "Chores"]);
+      expect(titles(page(views, "topic-security"))).toEqual(["Safety", "Safety"]);
+    });
+
+    it("calls a shared page and its headings after them", () => {
+      const shared = page(viewsOf([...washer!, ...contact("front")], config), "topic-home");
+      expect(titles(shared)).toEqual(["Chores and Safety", "Chores and Safety"]);
+      expect(sections(shared)).toEqual([
+        "Safety, fh-security-card",
+        "Chores, fh-devices-card machines robots",
+        "fh-household-card",
+      ]);
+    });
+
+    it("keeps the usual ones in the card of the bar, which lays them over", () => {
+      const views = everything(
+        { ...CONFIG, ...config },
+        fixtureHass(AREAS, [...LIGHTS, ...MACHINES, ...DOORS, calendar("family")]),
+      ).views;
+      const bar = views[0]!.sections!.flatMap(({ cards }) => cards).find(isBar)!;
+      expect((bar.pages as Page[]).map(({ title }) => title)).toEqual([
+        "Home",
+        "Today",
+        "Household",
+        "Security",
+      ]);
+    });
+  });
+
   describe("about software and machines", () => {
     const CODE = many(3, (index) => repository(`repo_${index}`));
     const SERVER = [...storageServer({ datasets: 2 }), ...speedTest()];

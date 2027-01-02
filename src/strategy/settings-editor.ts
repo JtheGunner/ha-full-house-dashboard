@@ -3,10 +3,9 @@ import { keyed } from "lit/directives/keyed.js";
 import { repeat } from "lit/directives/repeat.js";
 import { discoveryFor, homeOf } from "../cards/base-card";
 import type { StyleBackground } from "../core/background";
-import { existingPages, PAGE_ICON, pagesOf, sortedPages, type Page } from "../core/bar";
+import { PAGE_ICON, type Page } from "../core/bar";
 import {
   entityIdOf,
-  PAGE_FIELDS,
   validateConfig,
   viewPath,
   type FullHouseConfig,
@@ -19,22 +18,21 @@ import { POPUP_DOMAINS } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { connectLights, keepLightsApart, pairProblem, storedPairs } from "../core/light-pairs-edit";
 import { friendlyName } from "../core/names";
-import { HOME_PATH, TOPIC_PATHS } from "../core/navigate";
+import { TOPIC_PATHS } from "../core/navigate";
 import { moveItem, type EditScope } from "../core/popup-edit";
 import {
   addPage,
   changeBackground,
   changePage,
-  changePages,
   changePopup,
   changeRoom,
   changeSettings,
   hideEntities,
   leaveOutHints,
   hideInBar,
-  isPathTaken,
   orderBar,
   orderRooms,
+  ownPaths,
   popupEntries,
   removePage,
   removePopup,
@@ -45,13 +43,14 @@ import {
 } from "../core/settings-edit";
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { SOLID_SURFACES } from "../core/surfaces";
-import { nameField, showToEveryone } from "../core/topics-edit";
 import { ACCENT, applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import type { CardsChanged } from "../popup/editor/cards-editor";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
 import { loadEditorElements } from "../popup/editor/ha-elements";
 import { SortController } from "../popup/editor/sort-controller";
+import { startForm, topicForm } from "./page-forms";
+import { pageRows, type PageRow } from "./page-rows";
 import { form, partStyles, row, text, tool, type List, type Values } from "./settings-parts";
 
 type MomentChanged = CustomEvent<{ moment: MomentConfig; isValid: boolean }>;
@@ -65,8 +64,6 @@ type GroupId =
   | "hidden_devices"
   | "left_out_hints"
   | "pages"
-  | "bar"
-  | "topic_projects_technology"
   | "popups"
   | "found";
 
@@ -380,6 +377,12 @@ export class SettingsEditor extends LitElement {
           grid-template-columns: 248px minmax(0, 1fr);
         }
       }
+      /* A name of any length moves neither the buttons of its row nor the field it is typed in. */
+      [data-group="pages"] .grow {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       @media (prefers-reduced-motion: reduce) {
         summary .arrow {
           transition: none;
@@ -421,14 +424,10 @@ export class SettingsEditor extends LitElement {
   /** One per page; neither place nor address stays the same while a page is changed. */
   private pageKeys: number[] = [];
   private lastPageKey = 0;
-  /** How the bar knows a page while its address is that of another one, by its key. */
-  private readonly pathsInBar = new Map<number, string>();
+  /** How the bar knows each own page, also while its address is that of another one. */
+  private pathsInBar: string[] = [];
   private readonly sort = new SortController(this, (list, from, to) =>
-    list === "rooms"
-      ? this.moveRoom(from, to)
-      : list === "bar"
-        ? this.moveInBar(from, to)
-        : this.movePage(from, to),
+    list === "rooms" ? this.moveRoom(from, to) : this.movePage(from, to),
   );
 
   constructor() {
@@ -450,7 +449,7 @@ export class SettingsEditor extends LitElement {
     this.known = known;
     this.config = config;
     this.pageKeys = (config.views ?? []).map(() => this.newPageKey());
-    this.pathsInBar.clear();
+    this.pathsInBar = ownPaths(config);
     this.opened = undefined;
     this.activeGroup = "general";
     this.message = "";
@@ -593,28 +592,13 @@ export class SettingsEditor extends LitElement {
         content: this.leftOutHints(hass, config),
       },
     ];
-    if (!this.isTakenOver)
+    const pages = this.pages(hass, config);
+    if (pages)
       groups.push({
         id: "pages",
         icon: "mdi:file-document-multiple-outline",
         title: "pages",
-        content: this.pages(hass, config),
-      });
-    const barContent = this.barContent(hass, config);
-    if (barContent)
-      groups.push({
-        id: "bar",
-        icon: "mdi:dock-bottom",
-        title: "bar",
-        content: barContent,
-      });
-    const fieldPagesContent = this.fieldPagesContent(hass, config);
-    if (fieldPagesContent)
-      groups.push({
-        id: "topic_projects_technology",
-        icon: "mdi:server-network",
-        title: "topic_projects_technology",
-        content: fieldPagesContent,
+        content: pages,
       });
     groups.push({
       id: "popups",
@@ -1004,97 +988,36 @@ export class SettingsEditor extends LitElement {
       )}`;
   }
 
-  private pages(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
-    const views = config.views ?? [];
-    return html`<p class="note">${t(hass, "pages_note")}</p>
-      <ul data-list="pages" @keydown=${this.sort.onKey}>
-        ${repeat(
-          views,
-          (_, index) => this.pageKeys[index],
-          (view, index) => this.page(hass, config, view, index),
-        )}
-      </ul>
-      <button class="add-page" @click=${this.addPage}>
-        <ha-icon icon="mdi:plus"></ha-icon>${t(hass, "add_page")}
-      </button>`;
-  }
-
-  private page(
-    hass: HomeAssistant,
-    config: FullHouseConfig,
-    view: ViewConfig,
-    index: number,
-  ): TemplateResult {
-    const key = String(this.pageKeys[index]);
-    return row(this.list(hass), {
-      list: "pages",
-      key,
-      label: text(view.title) || t(hass, "new_page"),
-      isSortable: true,
-      head: view.icon ? html`<ha-icon class="room" .icon=${view.icon}></ha-icon>` : nothing,
-      tools: tool(hass, "mdi:delete-outline", "remove", view.title, () =>
-        this.removePage(config, index),
-      ),
-      details: () =>
-        html`${form(
-          hass,
-          [
-            { name: "title", label: "title", selector: { text: {} } },
-            { name: "icon", label: "icon", selector: { icon: {} } },
-            { name: "path", label: "path", selector: { text: {} } },
-          ],
-          { title: view.title, icon: view.icon, path: viewPath(view, index) },
-          (changed) => this.changePage(config, index, stored(changed)),
-        )}
-        ${
-          view.sections
-            ? html`<p class="note">${t(hass, "sections_note")}</p>`
-            : html`<fh-cards-editor
-                .hass=${hass}
-                .cards=${view.cards ?? []}
-                @fh-cards-changed=${(event: CardsChanged) => {
-                  this.isCodeInvalid = !event.detail.isValid;
-                  this.change(changePage(this.config!, index, { cards: event.detail.cards }));
-                }}
-              ></fh-cards-editor>`
-        }`,
-    });
-  }
-
-  /**
-   * The pages that the bar can show besides the home page, in their order without a setting; nothing
-   * where a dashboard that is edited by hand has no bar.
-   */
-  private pagesForBar(hass: HomeAssistant, config: FullHouseConfig): Page[] | undefined {
-    const listed = (pages: Page[], hasPage: (path: string) => boolean): Page[] => {
-      const paths = pages.map(({ path }) => path);
-      // Every bar knows the same pages, and an address that is being typed can be another one's.
-      return existingPages(
-        config,
-        pages.filter(({ path }, index) => path !== HOME_PATH && paths.indexOf(path) === index),
-        hasPage,
-      );
-    };
-    if (!this.isTakenOver)
-      return listed(pagesOf(hass, config, discoveryFor(hass, config).layout), () => true);
-    const shown = shownDashboard(hass);
-    if (typeof shown !== "object" || !shown.bars?.size) return undefined;
-    return listed([...shown.bars.values()].flat(), shown.hasPage);
-  }
-
-  private barContent(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | undefined {
-    const pages = this.pagesForBar(hass, config);
-    if (!pages) return undefined;
-    return html`<p class="note">${t(hass, pages.length > 0 ? "bar_note" : "bar_empty")}</p>
-      <ul data-list="bar" @keydown=${this.sort.onKey}>
-        ${repeat(
-          sortedPages(config, pages),
-          ({ path }) => path,
-          (page) => this.pageInBar(hass, config, page),
-        )}
-      </ul>
+  /** Every page once: Start, then those of the bar in its order, then the rest. */
+  private pages(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | undefined {
+    const { isTakenOver } = this;
+    const found = pageRows(hass, config, isTakenOver, this.pathsInBar);
+    if (!found) return undefined;
+    const { start, sorted, outside, subviews, hasBar } = found;
+    if (!start && sorted.length + outside.length === 0) return undefined;
+    const noteByHand = hasBar ? "pages_note_by_hand" : "pages_note_without_bar";
+    const list = (name: string, rows: PageRow[]): TemplateResult | typeof nothing =>
+      rows.length === 0
+        ? nothing
+        : html`<ul data-list=${name} @keydown=${this.sort.onKey}>
+            ${repeat(
+              rows,
+              (page) => this.keyOf(page),
+              (page) => this.page(hass, config, name, page, name === "pages" && hasBar),
+            )}
+          </ul>`;
+    return html`<p class="note">${t(hass, isTakenOver ? noteByHand : "pages_note")}</p>
+      ${list("start", start ? [{ page: start }] : [])} ${list("pages", sorted)}
+      ${list("outside", outside)} ${list("subviews", subviews)}
       ${
-        config.bar?.order
+        isTakenOver
+          ? nothing
+          : html`<button class="add-page" @click=${this.addPage}>
+              <ha-icon icon="mdi:plus"></ha-icon>${t(hass, "add_page")}
+            </button>`
+      }
+      ${
+        hasBar && config.bar?.order
           ? html`<button class="reset-bar" @click=${() => this.change(resetBarOrder(config))}>
               <ha-icon icon="mdi:restore"></ha-icon>${t(hass, "default_order")}
             </button>`
@@ -1102,65 +1025,82 @@ export class SettingsEditor extends LitElement {
       }`;
   }
 
-  /** Projects and Technology, only where the home has something of them or they were changed. */
-  private fieldPagesContent(
-    hass: HomeAssistant,
-    config: FullHouseConfig,
-  ): TemplateResult | undefined {
-    const { names = {}, show_to_everyone } = config.topics ?? {};
-    const isChanged = show_to_everyone === true || Object.keys(names).length > 0;
-    const { fields } = discoveryFor(hass, config).fields;
-    const isFound = fields.some(({ name }) => (PAGE_FIELDS as readonly string[]).includes(name));
-    if (!isChanged && !isFound) return undefined;
-    return html`<p class="note">${t(hass, "field_pages_note")}</p>
-      ${form(
-        hass,
-        [
-          ...PAGE_FIELDS.map((name) => ({
-            name,
-            label: `field_${name}` as const,
-            selector: { text: {} },
-          })),
-          {
-            name: "show_to_everyone",
-            label: "show_to_everyone",
-            helper: "show_to_everyone_note",
-            selector: { boolean: {} },
-          },
-        ],
-        {
-          ...Object.fromEntries(PAGE_FIELDS.map((name) => [name, names[name] ?? ""])),
-          show_to_everyone: show_to_everyone === true,
-        },
-        (changed) => {
-          let next = config;
-          for (const name of PAGE_FIELDS)
-            if (name in changed) next = nameField(next, name, String(changed[name] ?? ""));
-          if ("show_to_everyone" in changed)
-            next = showToEveryone(next, changed.show_to_everyone === true);
-          this.change(next);
-        },
-      )}`;
+  private keyOf({ page, index }: PageRow): string {
+    return index === undefined ? page.path : String(this.pageKeys[index]);
   }
 
-  private pageInBar(hass: HomeAssistant, config: FullHouseConfig, page: Page): TemplateResult {
-    const isHidden = config.bar?.hide?.includes(page.path) === true;
-    const label = text(page.title) || t(hass, "new_page");
+  private page(
+    hass: HomeAssistant,
+    config: FullHouseConfig,
+    list: string,
+    { page, index, topic }: PageRow,
+    isInBar: boolean,
+  ): TemplateResult {
+    const label = this.labelOf(hass, page);
+    const isHidden = isInBar && config.bar?.hide?.includes(page.path) === true;
+    const details = (): TemplateResult => {
+      if (topic) return topicForm(hass, config, topic, (next) => this.change(next));
+      return index === undefined
+        ? startForm(hass, config, (next) => this.change(next))
+        : this.ownPageForm(hass, config, index);
+    };
+    // Home Assistant edits own pages after Take control.
+    const canBeEdited = list === "start" || topic !== undefined || index !== undefined;
     return row(this.list(hass), {
-      list: "bar",
-      key: page.path,
+      list,
+      key: this.keyOf({ page, index }),
       label,
       isHidden,
-      isSortable: true,
+      isSortable: isInBar,
       head: html`<ha-icon class="room" .icon=${page.icon ?? PAGE_ICON}></ha-icon>`,
-      tools: tool(
-        hass,
-        isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline",
-        isHidden ? "show" : "hide",
-        label,
-        () => this.change(hideInBar(config, page.path, !isHidden)),
-      ),
+      tools: html`${
+        isInBar
+          ? tool(
+              hass,
+              isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline",
+              isHidden ? "show" : "hide",
+              label,
+              () => this.change(hideInBar(config, page.path, !isHidden)),
+            )
+          : nothing
+      }
+      ${
+        index === undefined
+          ? nothing
+          : tool(hass, "mdi:delete-outline", "remove", label, () => this.removePage(config, index))
+      }`,
+      ...(canBeEdited && { details }),
     });
+  }
+
+  private labelOf(hass: HomeAssistant, { title }: Page): string {
+    return text(title) || t(hass, "new_page");
+  }
+
+  private ownPageForm(hass: HomeAssistant, config: FullHouseConfig, index: number): TemplateResult {
+    const view = config.views![index]!;
+    return html`${form(
+      hass,
+      [
+        { name: "title", label: "title", selector: { text: {} } },
+        { name: "icon", label: "icon", selector: { icon: {} } },
+        { name: "path", label: "path", selector: { text: {} } },
+      ],
+      { title: view.title, icon: view.icon, path: viewPath(view, index) },
+      (changed) => this.changePage(config, index, stored(changed)),
+    )}
+    ${
+      view.sections
+        ? html`<p class="note">${t(hass, "sections_note")}</p>`
+        : html`<fh-cards-editor
+            .hass=${hass}
+            .cards=${view.cards ?? []}
+            @fh-cards-changed=${(event: CardsChanged) => {
+              this.isCodeInvalid = !event.detail.isValid;
+              this.changePage(this.config!, index, { cards: event.detail.cards });
+            }}
+          ></fh-cards-editor>`
+    }`;
   }
 
   private popups(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
@@ -1247,44 +1187,40 @@ export class SettingsEditor extends LitElement {
     );
   }
 
-  private moveInBar(from: number, to: number): void {
+  /** Changes the order of the bar; `views` stays as it is. */
+  private movePage(from: number, to: number): void {
     const { hass, config } = this;
-    const pages = hass && config && this.pagesForBar(hass, config);
+    const pages = hass && config && pageRows(hass, config, this.isTakenOver, this.pathsInBar);
     if (!pages) return;
-    const sorted = moveItem(sortedPages(config, pages), from, to);
-    this.announce(sorted[to]!.title, to, sorted.length);
-    const pathsOf = (list: Page[]): string[] => list.map(({ path }) => path);
-    this.change(orderBar(config, pathsOf(sorted), pathsOf(pages)));
+    const sorted = moveItem(pages.sorted, from, to);
+    this.announce(this.labelOf(hass, sorted[to]!.page), to, sorted.length);
+    this.change(
+      orderBar(
+        config,
+        sorted.map(({ page }) => page.path),
+        pages.automatic,
+      ),
+    );
   }
 
   /** Changes a page; the bar goes on knowing it, whatever address is typed on the way. */
   private changePage(config: FullHouseConfig, index: number, change: Partial<ViewConfig>): void {
-    const key = this.pageKeys[index]!;
-    const inBar = this.pathsInBar.get(key) ?? viewPath(config.views![index]!, index);
-    if (change.path !== undefined) {
-      if (isPathTaken(config, index, change.path)) this.pathsInBar.set(key, inBar);
-      else this.pathsInBar.delete(key);
-    }
-    this.change(changePage(config, index, change, inBar));
-  }
-
-  private movePage(from: number, to: number): void {
-    const { config } = this;
-    if (!config) return;
-    this.announce(config.views![from]!.title, to, config.views!.length);
-    this.pageKeys = moveItem(this.pageKeys, from, to);
-    this.change(changePages(config, (views) => moveItem(views, from, to)));
+    const next = changePage(config, index, change, this.pathsInBar);
+    this.pathsInBar = next.paths;
+    this.change(next.config);
   }
 
   private removePage(config: FullHouseConfig, index: number): void {
     // Whatever is wrong with the code of this page goes with it.
-    if (this.opened === `pages/${this.pageKeys[index]}`) {
+    const key = this.pageKeys[index];
+    if (this.opened === `pages/${key}` || this.opened === `subviews/${key}`) {
       this.isCodeInvalid = false;
       this.opened = undefined;
     }
-    const inBar = this.pathsInBar.get(this.pageKeys[index]!);
+    const next = removePage(config, index, this.pathsInBar);
     this.pageKeys = this.pageKeys.filter((_, other) => other !== index);
-    this.change(removePage(config, index, inBar));
+    this.pathsInBar = next.paths;
+    this.change(next.config);
   }
 
   private readonly addPage = (): void => {
@@ -1293,7 +1229,9 @@ export class SettingsEditor extends LitElement {
     const key = this.newPageKey();
     if (!this.open(`pages/${key}`)) return;
     this.pageKeys = [...this.pageKeys, key];
-    this.change(addPage(config, t(hass, "new_page")));
+    const next = addPage(config, t(hass, "new_page"), this.pathsInBar);
+    this.pathsInBar = [...this.pathsInBar, next.views!.at(-1)!.path!];
+    this.change(next);
   };
 
   private newPageKey(): number {
