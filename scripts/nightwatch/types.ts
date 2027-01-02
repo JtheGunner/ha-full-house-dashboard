@@ -92,6 +92,14 @@ export interface Difference {
   pictures?: { before: string; after: string };
 }
 
+/** How the browser tests went, apart from what differs. */
+export interface TestRun {
+  /** So many passed in the end with the new build. */
+  passed: number;
+  /** What failed at first and was run again. */
+  repeated: string[];
+}
+
 export interface Comparison {
   subject: string;
   before: Build;
@@ -103,6 +111,8 @@ export interface Comparison {
   unseen?: string[];
   /** Warnings of Home Assistant about the subject: breaks of a later version. */
   announced?: string[];
+  /** Only when the browser tests ran to their end. */
+  tests?: TestRun;
 }
 
 /**
@@ -166,4 +176,43 @@ export interface Repair {
   description?: { title: string; explanation: string };
   seconds: number;
   dollars: number;
+}
+
+/** One step of a night, and how far it got. */
+export interface NightStep {
+  name: string;
+  state: "done" | "failed" | "running" | "not reached";
+  seconds: number;
+  problem?: string;
+}
+
+/** What is kept of each night. See `report.ts`. */
+export interface NightRecord {
+  /** Day it began, in UTC: `2027-01-02`. */
+  date: string;
+  started: string;
+  /** The last good build and the new one. Missing when it was not found. */
+  builds: { before?: string; after?: string };
+  /**
+   * Every step ran to its end. Only such a night says anything, also about false alarms; a doubt is a
+   * result as well.
+   */
+  counts: boolean;
+  /** Why it does not count. */
+  gaps?: string[];
+  result?: Verdict["result"];
+  explanation?: string;
+  isAlarm: boolean;
+  reasons: Difference[];
+  /** What may have been missed. Apart from `result`, so that nobody takes it for a good night. */
+  doubts: Difference[];
+  unseen?: string[];
+  announced?: string[];
+  tests?: TestRun;
+  steps: NightStep[];
+  seconds: number;
+  dollars: number;
+  /** Inside the folder of the night. */
+  pictures: string[];
+  notes?: string[];
 }
