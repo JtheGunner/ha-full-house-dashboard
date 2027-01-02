@@ -135,6 +135,25 @@ Texts of others are never part of a command.
 
 One pass of all browser tests took 27 to 30 minutes in five runs of `browser-tests.yaml` on GitHub on 2 January 2027, its four jobs added up; 90 is the limit of one pass (`playwright-tests.ts`), which it can reach when many tests fail. The times of the builds and of the comparison are **from a busy Mac, not from GitHub**, and the setup and the comparison have no limit of their own. A build has 10 minutes for all its downloads and programs together (`INSTALL_MINUTES` in `builds.ts`); then it counts as one that cannot be had. Should everything take its longest, nothing is left for the search, and the break is reported without a cause. The search ends as a whole, with its clones and commits, at least 5 minutes before the step does (`searchSeconds` in `cause.ts`). The break itself is written down before it begins.
 
+## A trial without a key
+
+Everything after `watch` needs a break, so it can go unused for weeks. [`night-watch-trial.yaml`](../.github/workflows/night-watch-trial.yaml) tries it on GitHub, from `propose` to `publish`. It starts on a push to the branch `trial/night-watch`, and by hand once it is on `main`.
+
+**It has the same steps.** `trial/workflow.ts` makes the file from `night-watch.yaml` and holds every difference; a test fails when both no longer fit. After a change to `night-watch.yaml`, run `node scripts/nightwatch/trial/workflow.ts`.
+
+**It can spend nothing and open nothing.** It names no secret and no environment, and its token may only read. What is made up:
+
+| Real                  | In the trial                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| The finding           | `finding.ts`: a break that is none, between the pinned release and the build of last night                             |
+| The key               | A made-up one, which the same steps protect and look for                                                               |
+| The API               | `api.ts` on the same computer. The real Claude Code follows `script.ts` and makes a repair that changes nothing to see |
+| Pushing, pull request | A folder instead of the repository, and `gh.sh`, which writes down what it is told                                     |
+
+Before Claude Code starts, its user tries without the sandbox to get at the key, other rights, the programs that run later, the files of the job and a life after its end (`limits.sh`). Then a command of Claude tries to leave the sandbox (`inside.ts`). The last job, `outcome`, is red when anything was possible or not tried, a job failed or was left out, or no draft was asked for. Its page shows the pull request that would have been opened.
+
+The trial shares the queue of the night watch, so that none runs while the other does. Start a new one instead of repeating a run: the costs refuse that. What it writes down as costs is never read by the night watch, which takes only the records of its own workflow. A trial does not show whether the real key works, what the real API answers, or whether GitHub lets the workflow open a pull request.
+
 ## The exam
 
 At the end, somebody who did not build the night watch plays breaks to it that nobody has seen. Nothing of it runs on GitHub and nothing is pushed. Each case is one call of `repair` on one computer, from a fresh state:

@@ -282,9 +282,13 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const dollars = Number(process.argv[2]);
+  // Only for a trial with a made-up key, and only on this very computer.
+  const api = process.argv[3];
+  if (api !== undefined && !/^http:\/\/127\.0\.0\.1:\d+$/.test(api))
+    throw new Error("The key goes to nobody but its API");
   let input = "";
   // Neither arguments nor variables: both could be looked up.
   for await (const part of process.stdin.setEncoding("utf8")) input += part as string;
   const [key = "", word = ""] = input.split("\n");
-  keyProxy({ key, word, dollars }).listen(PORT, "127.0.0.1", () => console.log("Ready"));
+  keyProxy({ key, word, dollars, api }).listen(PORT, "127.0.0.1", () => console.log("Ready"));
 }
