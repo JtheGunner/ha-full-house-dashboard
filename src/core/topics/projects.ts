@@ -1,5 +1,5 @@
 /** What the page Projects says of repositories and of the projects of issue trackers. */
-import type { Counter, Development, Period, Project } from "../discovery/field-topics";
+import type { Development, Period, Project } from "../discovery/field-topics";
 import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameOfDevice } from "../names";
 import { DURATIONS, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
@@ -153,61 +153,140 @@ export interface Month {
 /** At most three figures, each only where somebody knows it. */
 export function projectFigures(
   hass: HomeAssistant,
-  { projects, accounts }: Pick<Development, "projects" | "accounts">,
+  source: Pick<Development, "projects" | "accounts">,
 ): Month {
-  const commits =
-    // The total of an account holds those of its projects, and may hold more.
-    sumOf(hass, projects, "commits") ?? sumOf(hass, accounts, "commits");
-  const solved = sumOf(hass, projects, "solved") ?? sumOf(hass, accounts, "solved");
-  const open = projects.flatMap((project) => reportedNumber(hass, project.open) ?? []);
-  const isOfMonth = [commits, solved].some((sum) => sum?.period === "month");
-  const figure = (value: number, label: LocaleKey): Figure => ({
-    value: String(value),
-    label: t(hass, label),
-  });
+  const commits = sumOf(hass, source, ({ commits }) => commits);
+  const open = sumOf(hass, source, ({ open }) => (open ? { id: open } : undefined));
+  const solved = sumOf(hass, source, ({ solved }) => solved);
+  const figure = (sum: Sum | undefined, label: LocaleKey, ofWeek = label): Figure[] =>
+    sum
+      ? [
+          {
+            value: String(sum.value),
+            label: [t(hass, sum.period === "week" ? ofWeek : label), sum.of ?? []]
+              .flat()
+              .join(" · "),
+          },
+        ]
+      : [];
   return {
-    title: isOfMonth ? "title_month" : "title_glance",
+    title: [commits, solved].some((sum) => sum?.period === "month")
+      ? "title_month"
+      : "title_glance",
     figures: [
-      ...(commits
-        ? [
-            figure(
-              commits.sum,
-              commits.period === "month" ? "figure_commits" : "figure_commits_week",
-            ),
-          ]
-        : []),
-      ...(open.length > 0
-        ? [
-            figure(
-              open.reduce((sum, count) => sum + count, 0),
-              "figure_open",
-            ),
-          ]
-        : []),
-      ...(solved
-        ? [figure(solved.sum, solved.period === "month" ? "figure_solved" : "figure_solved_week")]
-        : []),
+      ...figure(commits, "figure_commits", "figure_commits_week"),
+      ...figure(open, "figure_open"),
+      ...figure(solved, "figure_solved", "figure_solved_week"),
     ],
   };
 }
 
-/** Only counters over the same time can be added; those over a month win. */
+interface Sum {
+  value: number;
+  period?: Period;
+  /** What it is for, where it is not for everything. */
+  of?: string;
+}
+
+type Counting = Pick<Project, "thing" | "open" | "commits" | "solved">;
+type CounterOf = (item: Counting) => { id: string; period?: Period } | undefined;
+
+/**
+ * What the projects or accounts of an integration count together. Only counters over the same time
+ * can be added: those over the one that most of them tell, and over a month where as many tell
+ * either. Where that is not everything, `of` says what it is for.
+ */
 function sumOf(
   hass: HomeAssistant,
-  items: Pick<Project, "commits" | "solved">[],
-  what: "commits" | "solved",
-): { sum: number; period: Period } | undefined {
-  const known = items.flatMap((item) => {
-    const counter: Counter | undefined = item[what];
-    const value = reportedNumber(hass, counter?.id);
-    return counter && value !== undefined ? [{ value, period: counter.period }] : [];
+  source: Pick<Development, "projects" | "accounts">,
+  counterOf: CounterOf,
+): Sum | undefined {
+  const hosts = byHost(hass, source).map(({ name, projects, accounts }) => {
+    const isKnown = (item: Counting): boolean =>
+      reportedNumber(hass, counterOf(item)?.id) !== undefined;
+    const isOfAccounts = !projects.some(isKnown) && accounts.some(isKnown);
+    const items = countingOf(isOfAccounts ? [] : projects, accounts, counterOf).map((item) => {
+      const counter = counterOf(item);
+      return {
+        item,
+        isProject: projects.some((project) => project === item),
+        period: counter?.period,
+        value: reportedNumber(hass, counter?.id),
+      };
+    });
+    return { name, items };
   });
+  const all = hosts.flatMap(({ items }) => items);
+  const known = all.filter(({ value }) => value !== undefined);
   if (known.length === 0) return undefined;
-  const period = known.some((item) => item.period === "month") ? "month" : "week";
-  const sum = known
-    .filter((item) => item.period === period)
-    .reduce((total, { value }) => total + value, 0);
-  return { sum, period };
+  const ofWeek = known.filter((item) => item.period === "week").length;
+  const period =
+    ofWeek > known.length - ofWeek ? "week" : known.find((item) => item.period !== "week")?.period;
+  type Item = (typeof all)[number];
+  const isAdded = (item: Item): boolean => item.value !== undefined && item.period === period;
+  const sum = (items: Item[], of?: string): Sum => ({
+    value: items.reduce((total, { value }) => total + (value ?? 0), 0),
+    period,
+    ...(of !== undefined && { of }),
+  });
+  const whole = hosts.filter(({ items }) => items.length > 0 && items.every(isAdded));
+  if (whole.length === hosts.length) return sum(all);
+  if (whole.length > 0)
+    return sum(
+      whole.flatMap(({ items }) => items),
+      whole.map(({ name }) => name).join(", "),
+    );
+  const added = all.filter(isAdded);
+  return sum(
+    added,
+    added.every(({ isProject }) => isProject)
+      ? t(hass, "figure_of_projects", {
+          known: added.length,
+          count: all.filter(({ isProject }) => isProject).length,
+        })
+      : added.map(({ item }) => nameOfDevice(hass, item.thing.facts[0]!.id)).join(", "),
+  );
+}
+
+/**
+ * Whose counters hold everything of a host, each thing once: its projects, also those that do not
+ * tell it while others of their integration do, else its accounts. The total of an account holds
+ * those of its projects, and may hold more.
+ */
+function countingOf(projects: Project[], accounts: Counting[], counterOf: CounterOf): Counting[] {
+  const counting = new Set(projects.filter(counterOf).map(({ platform }) => platform));
+  if (counting.size === 0) return accounts.filter(counterOf);
+  return projects.filter(
+    // Without a device, each value stands for itself, so that one says nothing about the others.
+    (project) =>
+      counterOf(project) !== undefined ||
+      (counting.has(project.platform) && project.thing.isDevice),
+  );
+}
+
+interface Host extends Pick<Development, "projects" | "accounts"> {
+  name: string;
+}
+
+/**
+ * Some integrations know several hosts, such as one of the company and a public one. Where it is not
+ * known of everything on which it is, all counts as on the same, so that nothing is counted twice.
+ */
+function byHost(
+  hass: HomeAssistant,
+  { projects, accounts }: Pick<Development, "projects" | "accounts">,
+): Host[] {
+  const hostOf = ({ thing }: Pick<Project, "thing">): string => {
+    const url = hass.devices[thing.id]?.configuration_url;
+    return url && URL.canParse(url) ? new URL(url).hostname : "";
+  };
+  const names = new Set([...projects, ...accounts].map(hostOf));
+  if (names.size < 2 || names.has("")) return [{ name: "", projects, accounts }];
+  return [...names].sort().map((name) => ({
+    name,
+    projects: projects.filter((project) => hostOf(project) === name),
+    accounts: accounts.filter((account) => hostOf(account) === name),
+  }));
 }
 
 /** When a project was worked on last. */

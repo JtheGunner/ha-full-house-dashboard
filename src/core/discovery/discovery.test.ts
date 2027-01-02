@@ -54,6 +54,8 @@ describe("discoveryOf", () => {
     const status = {
       ...machine("server", "miele")[0]!,
       id: "sensor.server",
+      // With the words of an oven, the door would settle it.
+      attributes: { device_class: "enum", options: ["running", "paused", "stopped"] },
     };
     const relay = { id: "switch.relay", device: "server" };
     const serverDoor = { ...contact("server")[0]!, id: "binary_sensor.server_door" };
@@ -137,6 +139,12 @@ describe("discoveryOf", () => {
       expect(sockets(socket("plug", "bath"))).toEqual([]);
     });
 
+    it("finds the power switch of a machine that measures no power", () => {
+      const of = (id: string, key: string): FixtureEntity => ({ id, key, device: "washer" });
+      const own = [of("switch.washer_power", "power"), of("switch.washer_dry", "super_dry")];
+      expect(sockets([...washer, ...own])).toEqual(["switch.washer_power"]);
+    });
+
     it("takes every one while the area of a machine is not known", () => {
       const plugs = [...socket("plug"), ...socket("other", "bath")];
       const all = ["switch.plug", "switch.other"];
@@ -158,6 +166,28 @@ describe("discoveryOf", () => {
         "switch.plug",
       ]);
       expect(sockets(plugs)).toEqual([]);
+    });
+
+    it("takes no assumed room for a known one", () => {
+      const assumedIn = (device: string, entities: FixtureEntity[]): string[] => {
+        const hass = fixtureHass({ bath: "Bathroom", kitchen: "Kitchen" }, [
+          ...entities,
+          single("binary_sensor", "motion", "bath"),
+        ]);
+        const config = { type: "custom:full-house" };
+        const beside = { relation: "same_room" as const, b: "binary_sensor.motion" };
+        const relation = { ...beside, a: device, confidence: 1, shown: true, isSure: true };
+        const home = buildHome(hass, config, [relation]);
+        expect(Object.values(home.assumedAreas ?? {})).toEqual(["bath"]);
+        return [...discoveryOf(hass, config, home).sockets];
+      };
+      const kitchen = socket("plug", "kitchen");
+      expect(assumedIn("sensor.washer", [...machine("washer", "miele"), ...kitchen])).toEqual([
+        "switch.plug",
+      ]);
+      expect(assumedIn("switch.plug", [...washer, ...socket("plug")])).toEqual(["switch.plug"]);
+      const other = [...machine("washer", "miele", "kitchen"), ...socket("plug")];
+      expect(assumedIn("switch.plug", other)).toEqual(["switch.plug"]);
     });
 
     describe("with something hidden", () => {

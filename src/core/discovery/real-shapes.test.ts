@@ -362,7 +362,7 @@ const QUIET: [string, FixtureEntity[], string[]][] = [
   ["wishes for films, whose issues are about these", wishes, []],
   ["a speed test", speedTest, ["internet 912 MB/s down, 48 MB/s up, 6 ms latency"]],
   ["a speed test without latency", device("fast", "mystery_fast", [["download", 90, RATE]]), []],
-  ["containers without a server", endpoint, []],
+  ["containers without a server", endpoint, many(3, (index) => [`service ship_${index}: Open`])],
   [
     "a router that counts its traffic, whose speed of now is not that of the connection",
     [
@@ -697,7 +697,7 @@ describe("diagnostics that form a server", () => {
     const meter = device("cellar", "mystery_cellar", [
       ["grid_import", 4, { device_class: "energy", unit_of_measurement: "kWh" }],
     ]);
-    expect(fieldsIn([...nas([40]), ...meter])).toEqual(["energy open"]);
+    expect(fieldsIn([...nas([40]), ...meter])).toEqual(["energy clear"]);
   });
 });
 

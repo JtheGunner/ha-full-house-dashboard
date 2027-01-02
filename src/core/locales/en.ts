@@ -18,6 +18,8 @@ export const en = {
   media: "Media",
   devices: "Devices",
   sensors: "Sensors",
+  // The heading above meters and air sensors of a room.
+  readings: "Measured values",
   no_robots: "No robots at the moment",
   no_devices_left: "No machine or robot is left here",
   devices_missing: "Choose devices",
@@ -130,6 +132,41 @@ export const en = {
   turn_on: "Switch on",
   turn_off: "Switch off",
   turn_off_confirm: "Tap again to switch off",
+  target_humidity: "Target humidity",
+  // The caption of a list with the modes of a humidifier or water heater, such as Eco.
+  mode: "Mode",
+  // Of a water heater: it heats less while nobody is at home.
+  away_mode: "Away mode",
+  // The sound a siren makes, chosen from a list.
+  tone: "Tone",
+  // The second tap opens a valve for water or gas.
+  open_confirm: "Tap again to open",
+  // The second tap sets off a siren.
+  turn_on_confirm: "Tap again to switch on",
+  // Switches an alarm system off. The second text is on the same button after the first tap.
+  disarm: "Disarm",
+  disarm_confirm: "Tap again to disarm",
+  // Below a list of options, after one that asks first was chosen; {option} is that one.
+  option_confirm: "Tap to confirm: {option}",
+  // The code of an alarm system, above the field where it is typed.
+  code: "Code",
+  delete_digit: "Delete last digit",
+  // A button that presses a button of a device.
+  press: "Press",
+  // Activates a scene.
+  activate: "Activate",
+  // Buttons beside a number of any kind; they raise and lower it.
+  higher: "Higher",
+  lower: "Lower",
+  // What a universal remote control is set to, such as watching television.
+  remote_activity: "Activity",
+  // In place of what a remote control or a doorbell reported last: it has reported nothing so far.
+  no_event_yet: "Nothing yet",
+  // In place of how long ago somebody pressed a button or called a scene, such as "5 minutes ago".
+  not_used_yet: "Not used yet",
+  // Captions beside the version of the software of a device.
+  installed_version: "Installed version",
+  latest_version: "Latest version",
   edit_popup: "Customise popup",
   applies_to: "Applies to",
   only_this_device: "This device only",
@@ -235,7 +272,7 @@ export const en = {
   release: "Release",
   pair_same: "Choose two different lights.",
   pair_taken: "One of the two is connected already. Release that pair first.",
-  pair_other_area: "Both must be in the same area, or both in none.",
+  pair_other_area: "Not possible while they are in different areas.",
   // In the settings above the list of all pages; the other two after "Take control".
   pages_note:
     "All pages of this dashboard. Some appear by themselves as soon as there is enough for them; without a name of your own, they keep the usual one. The eye only hides a page in the bar at the bottom.",
@@ -315,6 +352,8 @@ export const en = {
   door_contact_silent: "Contact not reachable",
   without_area: "Other",
   topic_projects_technology: "Projects and technology",
+  /** The tile and the page with prices, meters, the air outside, warnings and wishes for films. */
+  topic_good_to_know: "Good to know",
   // The pages Projects and Technology, up to `show_to_everyone_note`. Projects are those of
   // software. First headings.
   title_month: "This month",
@@ -326,6 +365,8 @@ export const en = {
   // Space for data.
   title_storage: "Storage",
   title_internet: "Internet",
+  // Routers, watched addresses, the backup and the like, below the servers and the internet.
+  title_network: "Network and services",
   // An automatic build or test run of a project.
   build_failed: "Build failed",
   build_running: "Build running",
@@ -339,6 +380,8 @@ export const en = {
   figure_open: "Tickets open",
   figure_solved: "Tickets solved",
   figure_solved_week: "Tickets solved in 7 days",
+  // Behind such a caption, parted by a dot, where not every project tells its number: "2 of 3 projects".
+  figure_of_projects: { one: "{known} of {count} project", other: "{known} of {count} projects" },
   // What one project says of itself, parted by dots.
   commits_month: { one: "{count} commit this month", other: "{count} commits this month" },
   commits_week: { one: "{count} commit in 7 days", other: "{count} commits in 7 days" },
@@ -528,7 +571,7 @@ export const en = {
   // The name of the moment area while none of its rules applies.
   moment_otherwise: "At home",
   // The button in its head that opens a popup with the content that did not fit.
-  moment_show_all: "Show all",
+  show_all: "Show all",
   // What the button with the dots does, for a screen reader. The area shows one content of several
   // of the day: {place} is the number of the one that is shown, {count} is how many there are.
   moment_next: "Show what comes next ({place} of {count})",
@@ -620,6 +663,10 @@ export const en = {
   // In place of the events of any days, also past ones.
   no_events: "No events",
   no_calendar_selected: "No calendar is selected",
+  // On the page of Today, above the next day for each kind of waste.
+  waste_collection: "Waste collection",
+  // Above the next bus or train of each stop or connection.
+  departures: "Departures",
   // One calendar or several.
   calendars_unreadable: "Cannot be read: {names}",
   // Two times, or two dates with their times.
@@ -724,6 +771,39 @@ export const en = {
   // What applies to a lamp and its switch after an answer.
   found_connected: "Now one light",
   found_apart: "Not connected",
+  // What the power of a smart plug looks like. The texts are below the name of the plug.
+  machine_cooling: "Refrigerator or freezer",
+  machine_dishwasher: "Dishwasher",
+  machine_washing_machine: "Washing machine",
+  found_machine_cooling:
+    "Is a refrigerator or a freezer plugged in here? Its power looks like it. If so, its card has no switch, because one tap could turn it off.",
+  found_machine_dishwasher:
+    "Is a dishwasher plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
+  found_machine_washing_machine:
+    "Is a washing machine plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
+  is_machine: "Yes",
+  is_no_machine: "No",
+  // Devices without a room, and the one in which they seem to be. {device} is in that room already.
+  found_rooms: "Room suggested",
+  found_rooms_note:
+    "The past suggests where these devices are; in Home Assistant they had no room. What you do not enter there is known to this dashboard alone. A line with “Perhaps” is a question and counts only once you enter the room.",
+  found_room_reason: "{room}, because it goes with {device}",
+  // The same, but not sure enough to count without an answer.
+  found_room_maybe: "Perhaps {room}: it seems to go with {device}",
+  store_room: "Enter in Home Assistant",
+  wrong_room: "Not there",
+  found_room_stored: "Entered in Home Assistant: {room}",
+  // The dashboard is a file, which only the user can change.
+  found_room_stored_file:
+    "Entered in Home Assistant: {room}. To take it back here later, copy the lines below into the file first.",
+  found_room_refused: "No room is assumed",
+  found_room_assumed: "Assumed in {room}",
+  // After the answer, until Home Assistant shows the area. Claims nothing about what is assumed meanwhile.
+  found_room_pending: "Not in Home Assistant yet: {room}",
+  // Forgets that the user has said no to a room or a machine.
+  ask_again: "Ask again",
+  // Below the name of a device or a switch, after "ask_again".
+  found_asks_again: "May be asked about again",
   found_where: "Where does it belong?",
   leave_all_out: "Leave all out",
   add_source: "Add",
@@ -732,6 +812,11 @@ export const en = {
   found_unsure: "Unsure",
   found_unsure_note:
     "The dashboard recognised these only in part, so it does not use them in the topics. Tap a name to look at the device.",
+  found_feeds: "Lamps behind a switch",
+  found_feeds_note:
+    "The past tells that these lamps only have power while this switch is on. This is only for your information.",
+  // {device} is the switch.
+  found_fed_by: "Gets its power from {device}",
   found_sockets: "Sockets of machines",
   found_sockets_note:
     "These sockets and switches measure power, or switch others that do. They switch a machine themselves, or may supply one, because both are in the same room or one of them has no room. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
@@ -748,6 +833,10 @@ export const en = {
   found_events: "Calendar",
   found_tasks: "To-do list",
   found_person: "Person",
+  // What stands beside the people because it has a tracker; an animal is mostly a pet.
+  found_vehicle: "Vehicle",
+  found_animal: "Animal",
+  found_tracker: "Tracker",
   found_chosen: "Chosen by you",
   found_read_left: "Read as what is left",
   found_read_used: "Read as what is used up",
@@ -805,7 +894,7 @@ export const en = {
   found_settled: "Settled by another choice",
   found_not_saved: "Not saved, see below",
   found_yaml:
-    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics or light_pairs if it is already there.",
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics, light_pairs or assumed_rooms if it is already there.",
   // `{things}` is one of the texts below, with its number.
   found_same_kind: "{things} of the same kind",
   found_programs: { one: "{count} machine", other: "{count} machines" },
@@ -828,6 +917,12 @@ export const en = {
   found_contacts: { one: "{count} contact", other: "{count} contacts" },
   found_socket_list: { one: "{count} socket", other: "{count} sockets" },
   found_people: { one: "{count} person", other: "{count} people" },
+  // Kinds of waste with a date of their own.
+  found_collections: { one: "{count} collection", other: "{count} collections" },
+  // Stops or connections of public transport.
+  found_departures: { one: "{count} connection", other: "{count} connections" },
+  // Vehicles, animals and others that stand beside the people.
+  found_trackers: { one: "{count} tracker", other: "{count} trackers" },
   found_devices: { one: "{count} device", other: "{count} devices" },
   found_entities: { one: "{count} entity", other: "{count} entities" },
   further_values: { one: "{count} further value", other: "{count} further values" },
@@ -936,6 +1031,9 @@ export const en = {
   config_presence: "needs entries such as person.ada: binary_sensor.ada_home",
   config_fields: "needs entries such as development: show or health: leave_out",
   config_sources: "needs entries such as github: development or github: leave_out",
+  config_machines:
+    "needs entries such as switch.kitchen_socket: dishwasher, with cooling, dishwasher, washing_machine or false",
+  config_assumed_rooms: "needs entries of the id of a device and false or the id of an area",
   config_light_pairs:
     "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",
   config_light_pair_twice: "contains a light that is in another entry already",

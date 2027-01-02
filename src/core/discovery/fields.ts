@@ -12,11 +12,14 @@ import {
   FIELD_NAMES,
   isAboutMedia,
   isEveryday,
+  isOfSolar,
   isTechnical,
+  meaningIn,
   meaningOf,
   type FieldName,
   type Meaning,
 } from "./meanings";
+import { technicalOf } from "./technical";
 import { isDeviceOfPerson, isHiddenAlone } from "./value-kinds";
 
 export interface Value {
@@ -129,6 +132,10 @@ interface Survey {
   faults: Map<Thing, Fact[]>;
   /** What diagnostics say of technology, by integration, without what the user decided. */
   technical: Map<string, Reading[]>;
+  /** The same of energy, for an inverter or a forecast. */
+  energetic: Map<string, Reading[]>;
+  /** What devices say that only keep other technology going, by integration. */
+  keeping: Map<string, Reading[]>;
   /** The origins that tell the weather. */
   weather: Set<string>;
   /** Devices that switch something, such as a socket. */
@@ -178,7 +185,7 @@ const PERSONAL: FieldName[] = ["activity", "health"];
 const isPersonal = (name: SourceChoice): boolean => PERSONAL.some((other) => other === name);
 const SHARED = FIELD_NAMES.filter((name) => !isPersonal(name));
 const CLEAR: FieldName[] = ["activity", "health", "technology", "development"];
-/** Whether a field gets its place without a question. */
+/** Whether a field always gets its place without a question. Others do if their sources are clear. */
 export const isClear = (name: FieldName): boolean => CLEAR.includes(name);
 /** What one operates, which rooms and other cards have a use for. */
 const OPERATED_DOMAINS = [...LEADING_DOMAINS, "switch"];
@@ -221,8 +228,31 @@ export function findFields(context: FieldContext): Fields {
 
   // Before the diagnostics are added, so that these change nothing for what is offered.
   const candidates = candidatesOf(context, surveyed, claims, privateThings);
+  const clear = new Set<FieldName>();
+  for (const name of SHARED) {
+    const all = (claims.get(name) ?? []).filter((claim) => !claim.chosen);
+    const sure = all.filter((claim) => isSure(name, claim, switching));
+    if (sure.length === 0) continue;
+    clear.add(name);
+    // The user decided about the field as a whole, or each of the others is a question of its own.
+    if (name !== "environment" || topics?.fields?.[name]) continue;
+    const unsure = all.filter((claim) => !sure.includes(claim));
+    claims.set(
+      name,
+      claims.get(name)!.filter((claim) => !unsure.includes(claim)),
+    );
+    candidates.push(
+      ...unsure.map(({ group, readings: own }) =>
+        sourceOf(group.id, own, faultsOf(own, faults), privateThings),
+      ),
+    );
+  }
+  for (const claim of energeticClaims(surveyed, claims)) addTo(claims, "energy", claim);
+  if (claims.get("energy")?.some((claim) => isSure("energy", claim, switching)))
+    clear.add("energy");
   for (const claim of technicalClaims(context, surveyed, claims, personalThings))
     addTo(claims, "technology", claim);
+  addKeeping(surveyed, claims);
 
   const fields = FIELD_NAMES.filter((name) => claims.has(name)).map((name): Field => {
     const all = claims.get(name)!;
@@ -245,7 +275,7 @@ export function findFields(context: FieldContext): Fields {
     );
     return {
       name,
-      status: statusOf(name, topics?.fields?.[name], byHand.length > 0),
+      status: statusOf(topics?.fields?.[name], isClear(name) || clear.has(name), byHand.length > 0),
       isPrivate: isPersonal(name),
       isNew: claimed.some(({ group }) =>
         belongsTo(name, { ...group, readings: group.readings.filter(isUnshown) }, unshownHome),
@@ -356,6 +386,56 @@ function technicalClaims(
   });
 }
 
+/** Integrations that tell nothing but diagnostics, and among them what the whole home uses or makes. */
+function energeticClaims(
+  { energetic, readings, switching }: Survey,
+  claims: ReadonlyMap<FieldName, Claim[]>,
+): Claim[] {
+  if (energetic.size === 0) return [];
+  const taken = new Set([
+    ...readings.map(({ fact }) => fact.platform),
+    ...[...claims.values()].flat().map(({ group }) => group.id),
+  ]);
+  return [...energetic].flatMap(([id, own]): Claim[] =>
+    taken.has(id) || !own.some((reading) => tellsOfHome(reading, switching))
+      ? []
+      : [{ group: { id, known: "energy", readings: own }, readings: own }],
+  );
+}
+
+/**
+ * Routers, watched addresses, the backup and the like join the technology. One that another field
+ * already has stays there, and a server keeps what it says of its load.
+ */
+function addKeeping({ keeping }: Survey, claims: Map<FieldName, Claim[]>): void {
+  if (keeping.size === 0) return;
+  const others = new Set(
+    [...claims]
+      .filter(([name]) => name !== "technology" && name !== "energy")
+      .flatMap(([, claimed]) => claimed.flatMap((claim) => claim.readings))
+      .map(({ thing }) => thing),
+  );
+  for (const [id, all] of keeping) {
+    const own = all.filter(({ thing }) => !others.has(thing));
+    if (own.length === 0) continue;
+    const claim = claims.get("technology")?.find(({ group, chosen }) => !chosen && group.id === id);
+    if (!claim) {
+      addTo(claims, "technology", {
+        group: { id, known: "technology", readings: own },
+        readings: own,
+      });
+      continue;
+    }
+    const known = new Set(claim.readings.map(({ fact }) => fact));
+    const added = own.filter(({ fact }) => !known.has(fact));
+    // New objects, because the group can still be that of a claim in another field.
+    Object.assign(claim, {
+      readings: [...claim.readings, ...added],
+      group: { ...claim.group, readings: [...claim.group.readings, ...added] },
+    });
+  }
+}
+
 function candidatesOf(
   context: FieldContext,
   survey: Survey,
@@ -431,14 +511,23 @@ export const entitiesOf = ({ values, faults }: Source): string[] => [
   ...faults,
 ];
 
+/**
+ * What belongs to a field without any doubt: a service tells of the air outside, while a device
+ * without an area may stand in a room, and a few sockets do not say what the home uses.
+ */
+const isSure = (name: FieldName, { readings }: Claim, switching: ReadonlySet<Thing>): boolean =>
+  name === "media" ||
+  (name === "environment" && readings.every(({ thing }) => thing.isService)) ||
+  (name === "energy" && readings.some((reading) => tellsOfHome(reading, switching)));
+
 function statusOf(
-  name: FieldName,
   choice: FieldChoice | undefined,
+  isKnown: boolean,
   hasSourceByHand: boolean,
 ): Field["status"] {
   if (choice === "leave_out" && !hasSourceByHand) return "left_out";
   if (choice) return "accepted";
-  if (isClear(name)) return "clear";
+  if (isKnown) return "clear";
   return hasSourceByHand ? "accepted" : "open";
 }
 
@@ -464,7 +553,7 @@ function choicesOf(topics: TopicsConfig | undefined): ChoiceFor {
 /** What an entity means for a field, if its device leaves that open. */
 function meaningOn(fact: Fact, thing: Thing, isUnderstood: boolean): Meaning | undefined {
   if (knownField(fact.platform) === "none") return undefined;
-  const meaning = meaningOf(fact);
+  const meaning = meaningIn(thing, fact);
   if (!meaning) return undefined;
   // What a machine uses is no part of its program, so it still counts. What proves that a device is
   // one of a person does as well: a part or a doubt beside it must not open its values to others.
@@ -482,11 +571,16 @@ function survey({ inventory, found, doubts }: FieldContext, choiceFor: ChoiceFor
   const everyday: Survey["everyday"] = new Map();
   const faults: Survey["faults"] = new Map();
   const technical: Survey["technical"] = new Map();
+  const energetic: Survey["energetic"] = new Map();
+  const keeping: Survey["keeping"] = new Map();
   const weather: Survey["weather"] = new Set();
   const switching: Survey["switching"] = new Set();
   const changingAir: Survey["changingAir"] = new Set();
   for (const thing of inventory.things) {
     const isUnderstood = understood.has(thing);
+    if (!isUnderstood)
+      for (const reading of keepingOf(thing))
+        if (!choiceFor(reading.fact, thing)) addTo(keeping, reading.fact.platform, reading);
     for (const fact of thing.facts) {
       if (fact.domain === "weather") weather.add(originOf(fact, thing));
       if (fact.domain === "switch" && !fact.category) switching.add(thing);
@@ -500,6 +594,16 @@ function survey({ inventory, found, doubts }: FieldContext, choiceFor: ChoiceFor
       if (knownField(fact.platform) === "none") continue;
       if (!isDecided && !isUnderstood && !CARRIERS.has(fact.platform) && isTechnical(fact))
         addTo(technical, fact.platform, technicalReading(fact, thing));
+      if (
+        fact.category === "diagnostic" &&
+        !isDecided &&
+        !isUnderstood &&
+        !CARRIERS.has(fact.platform)
+      ) {
+        const told = meaningIn(thing, { ...fact, category: undefined });
+        if (told?.field === "energy")
+          addTo(energetic, fact.platform, { fact, thing, field: "energy", meaning: told.name });
+      }
       if (!isDecided && !isUnderstood && !thing.isService && isOfEverydayLife(fact))
         addTo(everyday, thing, { fact, thing, meaning: fact.deviceClass });
       const meaning = meaningOn(fact, thing, isUnderstood);
@@ -519,11 +623,24 @@ function survey({ inventory, found, doubts }: FieldContext, choiceFor: ChoiceFor
     everyday,
     faults,
     technical,
+    energetic,
+    keeping,
     weather,
     switching,
     changingAir,
     understood,
   };
+}
+
+/** What a router, a watched address or the backup says. */
+function keepingOf(thing: Thing): Reading[] {
+  const found = technicalOf(thing);
+  if (!found) return [];
+  const facts = new Map(thing.facts.map((fact) => [fact.id, fact]));
+  return found.entities
+    .map((id) => facts.get(id)!)
+    .filter(({ platform }) => !CARRIERS.has(platform) && knownField(platform) !== "none")
+    .map((fact) => ({ fact, thing, field: "technology", meaning: found.kind }));
 }
 
 const technicalReading = (fact: Fact, thing: Thing): Reading => ({
@@ -553,7 +670,7 @@ function choose(
     ...{ things: new Set<Thing>(), technical: [] },
   };
   chosen.set(id, item);
-  const meaning = meaningOf(fact);
+  const meaning = meaningIn(thing, fact);
   if (meaning?.name === "fault") item.faults.push(fact.id);
   item.things.add(thing);
   if (isTechnical(fact)) item.technical.push(technicalReading(fact, thing));
@@ -652,20 +769,29 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
   },
   // By key, because a tracker may only ever speak of issues.
   development: (own) =>
-    new Set(own.map(({ fact }) => fact.key)).size >= 3 &&
+    (new Set(own.map(({ fact }) => fact.key)).size >= 3 || own.some(isLastBuild)) &&
     !own.some(({ thing }) => thing.facts.some(isAboutMedia)),
   energy: (_own, _all, { measuresEnergy: isMeasured }) => isMeasured,
-  media: () => true,
+  // One number about films can be that of a recorder.
+  media: (own) =>
+    own.some(({ meaning }) => meaning === "player") ||
+    new Set(own.map(({ fact }) => fact.key)).size >= 3,
   // One sensor or purifier inside silences the whole integration: it makes devices for rooms, and
-  // one without an area is more likely not assigned yet than outside.
+  // one without an area is more likely not assigned yet than outside. The area of a service is only
+  // that of the person who set it up.
   environment: (own, _all, { realAreas, weather, changingAir }) =>
     own.every(
       ({ fact, thing }) =>
         !weather.has(originOf(fact, thing)) &&
         !changingAir.has(thing) &&
-        !(fact.areaId && realAreas.has(fact.areaId)),
+        // The area of a service says nothing: what it tells of is outside all the same.
+        (thing.isService || !(fact.areaId && realAreas.has(fact.areaId))),
     ),
 };
+
+/** Only what builds software speaks of the last build, and it does so as a service. */
+const isLastBuild = ({ fact, thing, meaning }: Reading): boolean =>
+  thing.isService && meaning === "builds" && /(^|_)(last|latest)_/.test(fact.key);
 
 /** All that a device says, with what is hidden of it, and everything that it has. */
 function wholeOf(
@@ -688,15 +814,19 @@ function hasSteps(readings: Reading[]): boolean {
 /**
  * One socket with a meter says nothing about the home, so all sources count together. A helper
  * without a device only repeats what a device measures. A socket can call what it gives "import",
- * so it is no meter of the house.
+ * so it is no meter of the house. A service is no socket: what it measures is that of the house.
  */
 function measuresEnergy(readings: Reading[], switching: ReadonlySet<Thing>): boolean {
   const own = ofField("energy", readings);
   return (
-    own.some(({ meaning, thing }) => meaning === "grid" && !switching.has(thing)) ||
+    own.some((reading) => tellsOfHome(reading, switching)) ||
     new Set(own.map(({ thing }) => thing).filter(({ isDevice }) => isDevice)).size >= 3
   );
 }
+
+const tellsOfHome = ({ meaning, thing, fact }: Reading, switching: ReadonlySet<Thing>): boolean =>
+  isOfSolar(fact) ||
+  (!switching.has(thing) && (["grid", "price"].includes(meaning) || thing.isService));
 
 const ofField = (name: FieldName, readings: Reading[]): Reading[] =>
   readings.filter(({ field }) => field === name);

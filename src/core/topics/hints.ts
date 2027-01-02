@@ -1,6 +1,7 @@
+import { areaIdOf } from "../assumed-rooms";
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import { isHiddenValue } from "../discovery/personal";
+import { carriedSecrets, isHiddenValue } from "../discovery/personal";
 import { areaRank, deviceEntities, isBatteryLow, lowBatteries, POPUP_DOMAINS } from "../home-model";
 import type { Home } from "../home-model";
 import { languageOf, t, type LocaleKey } from "../i18n";
@@ -122,7 +123,7 @@ function dangersIn({ hass, config, home, discovery }: HintSource): Found[] {
         .map((id) => ({
           entity: id,
           kind: String(hass.states[id]!.attributes.device_class),
-          place: roomName(hass, config, areaOf(hass, id)),
+          place: roomName(hass, config, areaIdOf(hass, id, home.assumedAreas)),
           isUnreachable: reportedState(hass, id) === undefined,
         }))
     : dangerSigns(findingsOf(hass, config, discovery.items.security));
@@ -147,7 +148,7 @@ function dangersIn({ hass, config, home, discovery }: HintSource): Found[] {
       isDanger: true,
       tellers: [byState(entity, kind === "alarm" ? "triggered" : "on")],
       urgency: "danger",
-      areaId: areaOf(hass, entity),
+      areaId: areaIdOf(hass, entity, home.assumedAreas),
     };
   });
 }
@@ -173,7 +174,7 @@ function upkeepIn(
               ...batteryText(hass, battery),
               key: batteryKey(hass, battery ?? entity),
               tellers: tellersOf(ofKind),
-              areaId: thing.areaId ?? (battery && areaOf(hass, battery)),
+              areaId: thing.areaId ?? (battery && areaIdOf(hass, battery, home.assumedAreas)),
               icon: BATTERY_ICON,
               urgency: "battery",
             },
@@ -225,7 +226,7 @@ function batteriesIn(source: HintSource, leftOut: ReadonlySet<string>): Found[] 
         isDanger: false,
         tellers: [{ id, says: (later) => isBatteryLow(later, id) }],
         urgency: "battery",
-        areaId: areaOf(hass, id),
+        areaId: areaIdOf(hass, id, home.assumedAreas),
       };
     });
 }
@@ -255,10 +256,11 @@ function batteryOfPlant(hass: HomeAssistant, home: Home, plant: string): string 
 /** What stands for the device of a battery, in the order in which kinds of devices have a popup. */
 function mainEntityOf({ hass, config, discovery }: HintSource, battery: string): string {
   const rankOf = (id: string): number => POPUP_DOMAINS.indexOf(domainOf(id));
+  const isSecret = carriedSecrets(hass, battery);
   const [main] = deviceEntities(hass, battery, config.hide)
     .filter((id) => rankOf(id) >= 0 && lookupClass(hass, id) !== "battery")
     // The battery of a watch is no reason to show what it says about somebody.
-    .filter((id) => !isHiddenValue(hass, discovery, id))
+    .filter((id) => !isHiddenValue(hass, discovery, id) && !isSecret(id))
     // What a device reports beside its state, such as sabotage, has the longer id.
     .sort((a, b) => rankOf(a) - rankOf(b) || a.length - b.length);
   return main ?? battery;
@@ -268,9 +270,3 @@ const lookupClass = (hass: HomeAssistant, id: string): unknown =>
   hass.states[id]?.attributes.device_class;
 
 const deviceOf = (hass: HomeAssistant, id: string): string => hass.entities[id]?.device_id ?? id;
-
-function areaOf(hass: HomeAssistant, id: string): string | undefined {
-  const entry = hass.entities[id];
-  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-  return entry?.area_id ?? device?.area_id ?? undefined;
-}

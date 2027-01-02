@@ -103,6 +103,12 @@ describe.each(Object.entries(dictionaries))("the dictionary %s", (language, dict
     }
   });
 
+  it("quotes in the note about rooms the word with which a question about one begins", () => {
+    const quoted = /[«“„”]\s*([^»”“«]+?)\s*[»”“]/u.exec(dictionary.found_rooms_note)?.[1];
+    expect(quoted).toBeTruthy();
+    expect(dictionary.found_room_maybe.startsWith(quoted!)).toBe(true);
+  });
+
   it("has exactly the forms that its language tells apart", () => {
     const categories = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
     const isNeeded = (category: string): boolean =>

@@ -65,7 +65,9 @@ export interface ViewConfig {
 const TOPIC_NAMES = ["today", "household", "security"] as const;
 export type TopicName = (typeof TOPIC_NAMES)[number];
 /** The fields of life with a page of their own. */
-export const PAGE_FIELDS = ["development", "technology"] as const satisfies FieldName[];
+export const PAGE_FIELDS = [
+  ...["development", "technology", "energy", "environment", "media"],
+] as const satisfies FieldName[];
 export type PageField = (typeof PAGE_FIELDS)[number];
 /** The topics whose pages the user can name or hide. Activity is about health as well. */
 export const NAMED_TOPICS = [...TOPIC_NAMES, ...PAGE_FIELDS, "activity"] as const;
@@ -75,6 +77,10 @@ const FIELD_CHOICES = ["show", "leave_out"] as const;
 export type FieldChoice = (typeof FIELD_CHOICES)[number];
 const SOURCE_CHOICES = [...FIELD_NAMES, "leave_out"] as const;
 export type SourceChoice = FieldName | "leave_out";
+
+/** Machines that the power of a plug tells apart; one that cools is a refrigerator or a freezer. */
+export const PLUG_MACHINES = ["cooling", "dishwasher", "washing_machine"] as const;
+export type PlugMachine = (typeof PLUG_MACHINES)[number];
 
 /** Corrections of what the dashboard decides by itself; they win over its points. */
 export interface TopicsConfig {
@@ -86,6 +92,8 @@ export interface TopicsConfig {
   leave_out?: EntityItem[];
   /** Switches that were taken for the socket of an appliance by mistake. */
   switchable?: EntityItem[];
+  /** Which machine gets its power from a switch; false where there is none. */
+  machines?: Record<string, PlugMachine | false>;
   /** Which entity tells whether a person is at home, by the id of the person. */
   presence?: Record<string, string>;
   fields?: Partial<Record<FieldName, FieldChoice>>;
@@ -177,6 +185,12 @@ export interface FullHouseConfig {
    * of the lamp: that switch and its lamp stay two, and are not suggested again.
    */
   light_pairs?: Record<string, string | false>;
+  /**
+   * By the id of a device. `false`: no room is assumed for it, whatever its past tells. The id of an
+   * area: that room was accepted, and this page has written it into Home Assistant. It means nothing
+   * once Home Assistant has another area for the device, or none.
+   */
+  assumed_rooms?: Record<string, string | false>;
   weather?: string;
   popups?: PopupsConfig;
   /** Further pages. */
@@ -306,6 +320,14 @@ const TOPIC_CHOICES: [string, (entry: [string, unknown]) => boolean, LocaleKey][
   ["sources", ([, choice]) => isOneOf(SOURCE_CHOICES, choice), "config_sources"],
   ["names", ([topic, name]) => isOneOf(NAMED_TOPICS, topic) && isFilled(name), "config_names"],
   ["owners", ([, person]) => isPersonId(person), "config_owners"],
+  [
+    "machines",
+    ([id, machine]) =>
+      id.startsWith("switch.") &&
+      isEntityItem(id) &&
+      (machine === false || isOneOf(PLUG_MACHINES, machine)),
+    "config_machines",
+  ],
 ];
 
 function checkTopics(topics: unknown, fail: Fail): void {
@@ -350,6 +372,12 @@ function checkLightPairs(pairs: unknown, fail: Fail): void {
     fail("light_pairs", "config_light_pairs");
   const ids = entries.flat().filter((id) => id !== false);
   if (new Set(ids).size < ids.length) fail("light_pairs", "config_light_pair_twice");
+}
+
+function checkAssumedRooms(rooms: unknown, fail: Fail): void {
+  if (rooms === undefined) return;
+  if (!isRecord(rooms) || !Object.values(rooms).every((it) => it === false || isFilled(it)))
+    fail("assumed_rooms", "config_assumed_rooms");
 }
 
 function checkBar(bar: unknown, fail: Fail): void {
@@ -479,6 +507,7 @@ export function validateConfig(
   checkTopics(config.topics, fail);
   checkHints(config.hints, fail);
   checkLightPairs(config.light_pairs, fail);
+  checkAssumedRooms(config.assumed_rooms, fail);
   checkBar(config.bar, fail);
   checkMoment(config.moment, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {

@@ -8,13 +8,15 @@ import {
   type FieldTile,
   type Technology,
 } from "../core/discovery/field-topics";
+import { NOTE_FIELDS, type Note } from "../core/discovery/notes";
 import { integrationName } from "../core/found/rest";
 import { EveryMinute } from "../core/every-minute";
 import { t, type LocaleKey } from "../core/i18n";
 import { loadedNames } from "../core/integration-names";
 import { nameOfTopic } from "../core/page-names";
 import { modeOf, styleOf } from "../core/tokens";
-import { FIELD_TOPICS, maySeeFieldTopics, type FieldLine } from "../core/topics/field-pages";
+import { FIELD_TOPICS, maySeeFieldTopic, type FieldLine } from "../core/topics/field-pages";
+import { noteLines, noteNeeds } from "../core/topics/notes";
 import { watchedOfField } from "../core/topics/field-summary";
 import {
   plainLine,
@@ -28,6 +30,7 @@ import {
 import {
   connectionFigures,
   connectionLine,
+  keeperLines,
   serverLines,
   serviceLines,
   storageLines,
@@ -56,16 +59,17 @@ interface Opener {
 
 /** A part of an integration, with what stands above it. */
 interface Part {
-  title: LocaleKey;
+  title: string;
   content: TemplateResult;
 }
 
 /** What is known of a line that is no longer among those that need the user. */
-function settled(hass: HomeAssistant, line: FieldLine): FieldLine {
+function settled(hass: HomeAssistant, line: FieldLine): FieldLine | undefined {
   const isKnown = [line.opens || line.entity]
     .flat()
     .every((id) => reportedState(hass, id) !== undefined);
   const after = line.after?.(hass) ?? (isKnown ? "done" : "silent");
+  if (after === "told") return undefined;
   return { ...line, ...SETTLED[after](hass), level: undefined, isWarning: false };
 }
 /** Silence does not say that something is done, nor does a build that only started again. */
@@ -81,7 +85,7 @@ const SETTLED = {
   }),
 };
 
-/** The page of Projects, of Technology or of both: what needs the user, a few figures, short lists. */
+/** The page of Projects, of Technology, of both or of what is good to know: what needs the user, a few figures, short lists. */
 export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
   static override styles = [
     cardStyles,
@@ -129,6 +133,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
   private needs = {
     technology: new SteadyLines<FieldLine>(),
     development: new SteadyLines<FieldLine>(),
+    notes: new SteadyLines<FieldLine>(),
   };
   /** By integration. */
   private readonly recent = new Map<string, SteadyLines<FieldLine>>();
@@ -143,7 +148,11 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
   /** Home Assistant keeps a page that was shown; when it is opened again, its lines are sorted anew. */
   override connectedCallback(): void {
     super.connectedCallback();
-    this.needs = { technology: new SteadyLines(), development: new SteadyLines() };
+    this.needs = {
+      technology: new SteadyLines(),
+      development: new SteadyLines(),
+      notes: new SteadyLines(),
+    };
     this.recent.clear();
     this.opened.clear();
     this.requestUpdate();
@@ -160,7 +169,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
 
   private tile(hass: HomeAssistant): FieldTile | undefined {
     const { topic } = this.config ?? {};
-    return topic && maySeeFieldTopics(hass, this.dashboard)
+    return topic && maySeeFieldTopic(hass, this.dashboard, topic)
       ? fieldTileFor(this.discovery(hass), topic)
       : undefined;
   }
@@ -171,23 +180,50 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
   }
 
   protected override render(): TemplateResult | typeof nothing {
-    const { hass } = this;
-    if (!hass || !this.isLookKnown) return nothing;
-    if (!maySeeFieldTopics(hass, this.dashboard))
+    const { hass, config } = this;
+    if (!hass || !config || !this.isLookKnown) return nothing;
+    if (!maySeeFieldTopic(hass, this.dashboard, config.topic))
       return html`<p class="note">${t(hass, "admins_only")}</p>`;
     const tile = this.tile(hass);
     if (!tile) return html`<div class="surface empty">${t(hass, "found_none")}</div>`;
     const named = loadedNames(hass, this);
-    const { development, technology } = tile;
-    const isShared = this.config?.topic === "projects_technology";
+    const { development, technology, notes } = tile;
+    const isShared = config.topic === "projects_technology";
     const title = (name: "development" | "technology"): TemplateResult | typeof nothing =>
       isShared ? listHeading(nameOfTopic(hass, this.dashboard, name)) : nothing;
     return html`<div
       class="page"
       style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
     >
+      ${notes ? this.notes(named, notes) : nothing}
       ${technology ? html`${title("technology")} ${this.technology(named, technology, isShared)}` : nothing}
       ${development ? html`${title("development")} ${this.projects(named, development, isShared)}` : nothing}
+    </div>`;
+  }
+
+  /** What warns now, then a list for each field. */
+  private notes(hass: HomeAssistant, notes: Note[]): TemplateResult {
+    const canWarn = notes.some(({ warnings }) => warnings.length > 0);
+    return html`<div class="columns">
+      ${
+        canWarn
+          ? html`<div class="column">
+              ${this.needsList(hass, "notes", noteNeeds(hass, notes), false)}
+            </div>`
+          : nothing
+      }
+      ${NOTE_FIELDS.map((name) => {
+        const lines = noteLines(
+          hass,
+          notes.filter(({ field }) => field === name),
+        );
+        return lines.length === 0
+          ? nothing
+          : html`<div class="column">
+              ${listHeading(nameOfTopic(hass, this.dashboard, name))}
+              ${this.short(hass, `notes ${name}`, lines)}
+            </div>`;
+      })}
     </div>`;
   }
 
@@ -210,7 +246,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
         )}
         ${others === nothing ? nothing : html`<div class="column">${others}</div>`}
       </div>`;
-    const heading = (key: LocaleKey): TemplateResult => listHeading(t(hass, key), isShared);
+    const heading = (text: string): TemplateResult => listHeading(text, isShared);
     const parts = only && this.contentOf(hass, development, only, MAX_LINES);
     return html`<div class="columns">
       <div class="column">${needs}</div>
@@ -242,7 +278,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       ${listHeading(integrationName(hass, source.platform), isShared)}
       ${[figures, list].map((part) =>
         part
-          ? html`<p class="caption">${t(hass, part.title)}</p>
+          ? html`<p class="caption">${part.title}</p>
               ${part.content}`
           : nothing,
       )}
@@ -280,10 +316,15 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       lines: hidden,
     };
     return {
-      ...(figures.length > 0 && { figures: { title, content: figuresOf(figures) } }),
+      ...(figures.length > 0 && {
+        figures: { title: t(hass, title), content: figuresOf(figures) },
+      }),
       ...(lines.length > 0 && {
         list: {
-          title: first.length > 0 ? "title_recently_active" : "field_development",
+          title:
+            first.length > 0
+              ? t(hass, "title_recently_active")
+              : nameOfTopic(hass, this.dashboard, "development"),
           content: this.list(hass, shown, [opener]),
         },
       }),
@@ -300,6 +341,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     const { count, lines: services } = serviceLines(hass, technology);
     const storages = storageLines(hass, technology);
     const { lines } = technology;
+    const keepers = keeperLines(hass, technology);
     const running: Opener = {
       id: "services",
       name: t(hass, "services_running", { count }),
@@ -328,7 +370,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
           : nothing
       }
       ${
-        lines.length + technology.others.length > 0
+        lines.length + keepers.length + technology.others.length > 0
           ? html`<div class="column">
               ${
                 lines.length === 0
@@ -343,6 +385,11 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
                             lines.map((line) => connectionLine(hass, line)),
                           )
                     }`
+              }
+              ${
+                keepers.length === 0
+                  ? nothing
+                  : html`${heading("title_network")} ${this.short(hass, "keepers", keepers)}`
               }
               ${this.others(hass, "technology", technology.others, isShared)}
             </div>`
@@ -367,7 +414,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
   /** A line keeps its place while the page is open, and says when it is done. */
   private needsList(
     hass: HomeAssistant,
-    field: "development" | "technology",
+    field: "development" | "technology" | "notes",
     needs: FieldLine[],
     isShared: boolean,
   ): TemplateResult {

@@ -1,3 +1,4 @@
+import { areaIdOf } from "../assumed-rooms";
 import {
   entityIdSet,
   PAGE_FIELDS,
@@ -19,8 +20,13 @@ import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
 import { nameOfTopic } from "../page-names";
+import { closedTo, type Closed } from "./closed";
+import { feedLines } from "./feed-lines";
+import { isPageField } from "./field-choices";
 import { fieldLines } from "./field-lines";
+import { MACHINE_ICONS, MACHINE_NAMES, refusedMachineLines } from "./machine-lines";
 import { presenceLines } from "./people";
+import { roomLines } from "./room-lines";
 import {
   indexOf,
   isBrowser,
@@ -44,7 +50,8 @@ import {
   type LeftReason,
 } from "./words";
 
-export type FoundGroup = "suggested" | "shown" | "unsure" | "sockets" | "left_out";
+export type FoundGroup =
+  "suggested" | "rooms" | "shown" | "unsure" | "feeds" | "sockets" | "left_out";
 
 /** A line of the page "What was found". */
 export interface FoundLine {
@@ -87,8 +94,10 @@ export function foundIn(
   offered: Map<string, string> = new Map(),
   now = new Date(),
 ): FoundLine[] {
+  const closed = closedTo(hass, config, discovery);
   const context: Context = {
     hass,
+    closed,
     config,
     discovery,
     index: indexOf(discovery),
@@ -119,15 +128,21 @@ export function foundIn(
       .filter((topic) => hidden.has(topic) && hasAny(discovery, topic))
       .map((topic) => hiddenLine(context, topic)),
     ...PAGE_FIELDS.filter(
-      (name) => hidden.has(name) && discovery.fields.fields.some((field) => field.name === name),
+      (name) =>
+        !closed.isField(name) &&
+        hidden.has(name) &&
+        discovery.fields.fields.some((field) => field.name === name),
     ).map((name) => hiddenLine(context, name)),
     ...(discovery.layout.isActivityHidden && discovery.personal.length > 0
       ? [{ ...hiddenLine(context, "activity"), isPrivate: true }]
       : []),
     ...withoutTopic(context),
     ...fieldLines(context),
+    ...roomLines(context),
+    ...feedLines(context),
+    ...refusedMachineLines(context),
   ];
-  const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
+  const isForUser = ({ isPrivate, owner, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
     isMe(hass, owner) ||
     !(
@@ -135,12 +150,20 @@ export function foundIn(
       (subject?.thing && isUnnamed(hass, discovery, subject.thing.id)) ||
       subject?.ids.some((id) => isOnUnnamed(hass, discovery, id))
     );
-  const groups: FoundGroup[] = ["suggested", "shown", "unsure", "sockets", "left_out"];
+  const groups: FoundGroup[] = [
+    "suggested",
+    "rooms",
+    "shown",
+    "unsure",
+    "feeds",
+    "sockets",
+    "left_out",
+  ];
   const rank = ({ group, topic, place }: FoundLine): number =>
     groups.indexOf(group) * 100 +
     (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);
   return lines
-    .filter(isVisible)
+    .filter(isForUser)
     .map((line) =>
       line.group === "shown" && !line.place && line.topic
         ? { ...line, place: placeOf(discovery, line.topic, line.subject?.thing) }
@@ -159,6 +182,7 @@ export interface Context {
   discovery: Discovery;
   index: Index;
   chosen: ReadonlySet<string>;
+  closed: Closed;
   offered: Map<string, string>;
   now: Date;
 }
@@ -398,14 +422,14 @@ function doubtLines({ hass, discovery, index }: Context): FoundLine[] {
 function socketLine({ hass, config, discovery }: Context, id: string): FoundLine {
   const hasSwitch = !discovery.sockets.has(id);
   const shared = t(hass, hasSwitch ? "found_has_switch" : "found_no_switch");
-  const entry = hass.entities[id];
-  const area = entry?.area_id ?? hass.devices[entry?.device_id ?? ""]?.area_id ?? undefined;
+  const machine = config.topics?.machines?.[id];
+  const area = areaIdOf(hass, id, discovery.assumedAreas);
   return {
     key: `socket ${id}`,
     group: "sockets",
     name: friendlyName(hass.states[id], id),
-    text: join([shared, roomName(hass, config, area)]),
-    icon: SOCKET_ICON,
+    text: join([shared, machine && t(hass, MACHINE_NAMES[machine]), roomName(hass, config, area)]),
+    icon: machine ? MACHINE_ICONS[machine] : SOCKET_ICON,
     kind: `socket ${hasSwitch}`,
     things: "found_socket_list",
     shared,
@@ -423,7 +447,7 @@ function hiddenLine({ hass, config }: Context, topic: TopicName | NamedTopic): F
     key: `hidden ${topic}`,
     group: "left_out",
     name:
-      topic === "development" || topic === "technology" || topic === "activity"
+      isPageField(topic) || topic === "activity"
         ? nameOfTopic(hass, config, topic)
         : placeName(hass, config, topic),
     text,
@@ -435,7 +459,7 @@ function hiddenLine({ hass, config }: Context, topic: TopicName | NamedTopic): F
 }
 
 /** What the user wants to see in vain. An entity that does not exist has nothing to say here. */
-function withoutTopic({ hass, config, discovery, index, chosen }: Context): FoundLine[] {
+function withoutTopic({ hass, config, discovery, index, chosen, closed }: Context): FoundLine[] {
   const hidden = entityIdSet(config.hide);
   const text = t(hass, "found_no_topic");
   return [...chosen]
@@ -444,10 +468,12 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
         hass.states[id] &&
         !hidden.has(id) &&
         !isBrowser(hass, id) &&
+        !closed.isEntity(id) &&
         !index.rated.has(id) &&
         !index.doubts.has(id) &&
         !discovery.people.includes(id) &&
-        !discovery.presence.asked.includes(id),
+        !discovery.presence.asked.includes(id) &&
+        !discovery.presence.companions.some((companion) => companion.id === id),
     )
     .map((id) => ({
       key: `none ${id}`,

@@ -246,6 +246,27 @@ describe("fh-today-card", () => {
     });
   });
 
+  const paper = (day: string): FixtureEntity => ({
+    id: "sensor.paper",
+    state: day,
+    key: "paper_waste_pickup",
+    name: "Paper",
+    attributes: { device_class: "date" },
+  });
+
+  it("has the collection of waste among the events once it is due", async () => {
+    const element = await card(homeWith([CALENDARS[0]!, paper("2026-12-30")]));
+    connection.last(FAMILY).push([film]);
+    await element.updateComplete;
+    expect(rows(element)[1]).toMatch(/^Tomorrow \| Paper/);
+    await update(element, withState(element.hass!, "sensor.paper", "2027-01-05"));
+    expect(rows(element)).toHaveLength(1);
+  });
+
+  it("says that nothing is planned where only a later collection is known", async () => {
+    expect(rows(await card(homeWith([paper("2027-01-05")])))).toEqual(["Nothing planned"]);
+  });
+
   it("follows the time without a new state", async () => {
     const element = await card(homeWith(CALENDARS));
     connection.last(FAMILY).push([film]);
@@ -383,6 +404,46 @@ describe("fh-today-page-card", () => {
       "[ ] Task a",
       "# Garden",
       "No open tasks",
+    ]);
+  });
+
+  it("has the next collections and departures, without what a calendar says as well", async () => {
+    const pickup = (name: string, state: string): FixtureEntity => ({
+      id: `sensor.${name.toLowerCase()}`,
+      state,
+      key: `${name.toLowerCase()}_waste_pickup`,
+      name,
+      attributes: { device_class: "date" },
+    });
+    const bus: FixtureEntity = {
+      id: "sensor.bus",
+      state: "2026-12-29T18:42:00+01:00",
+      attributes: {
+        friendly_name: "Market",
+        device_class: "timestamp",
+        line: "7",
+        direction: "Lake",
+      },
+    };
+    const element = await page(
+      homeWith([
+        CALENDARS[0]!,
+        pickup("Glass", "2027-01-15"),
+        pickup("Paper", "2026-12-30"),
+        pickup("Organic", "2026-12-31"),
+        bus,
+      ]),
+    );
+    connection.last(FAMILY).push([event("Paper", "2026-12-30", "2026-12-31")]);
+    await element.updateComplete;
+    expect(lines(element)).toEqual([
+      "# Tomorrow",
+      "All day | Paper | Family",
+      "# Waste collection",
+      "Thursday | Organic",
+      "Fri, Jan 15 | Glass",
+      "# Departures",
+      "18:42 | Market | 7 · Lake",
     ]);
   });
 

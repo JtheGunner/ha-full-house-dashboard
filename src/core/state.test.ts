@@ -272,3 +272,19 @@ describe("devices that are only run", () => {
     expect(lookOf(entity(id, "off")).icon).toBe(icon);
   });
 });
+
+describe("looks of further kinds", () => {
+  const look = (id: string, state: string, device_class?: string) => {
+    const hass = fixtureHass({}, [{ id, state, attributes: { device_class } }]);
+    return lookOf(hass.states[id]).icon;
+  };
+
+  it.each([
+    ["valve.main", "open", undefined, "mdi:pipe-valve"],
+    ["sensor.air", "800", "carbon_dioxide", "mdi:molecule-co2"],
+    ["sensor.storage", "80", "battery", "mdi:battery-outline"],
+    ["sensor.odd", "1", undefined, "mdi:gauge"],
+  ])("%s that is %s has a fitting icon", (id, state, deviceClass, icon) => {
+    expect(look(id, state, deviceClass)).toBe(icon);
+  });
+});

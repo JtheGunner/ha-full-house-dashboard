@@ -371,9 +371,9 @@ describe("topics", () => {
     it("tell a heading that only they stand below it", () => {
       const flag = (entities: FixtureEntity[]): unknown =>
         viewsOf(entities)[0]!.sections[0]!.cards.find(({ heading }) => heading === "Topics")!
-          .for_field_topics;
-      expect(flag(CODE)).toBe(true);
-      expect(flag([...DOORS, ...CODE])).toBeUndefined();
+          .for_topics;
+      expect(flag(CODE)).toEqual(["projects"]);
+      expect(flag([...DOORS, ...CODE])).toEqual(["security", "projects"]);
     });
   });
 
@@ -419,8 +419,7 @@ describe("topics", () => {
 
     it("tell a heading that only they stand below it", () => {
       const heading = viewsOf(WATCH)[0]!.sections[0]!.cards.find((c) => c.heading === "Topics")!;
-      expect(heading).toMatchObject({ for_activity: true });
-      expect(heading).not.toHaveProperty("for_field_topics");
+      expect(heading.for_topics).toEqual(["activity"]);
     });
   });
 
@@ -535,13 +534,13 @@ describe("topics", () => {
       const all = barsOf([...MACHINES, ...DOORS, ...lost, calendar("family")], { views: own });
       expect(all.map(({ path, bars }) => [path, bars.map(({ current }) => current)])).toEqual([
         ["home", ["home"]],
+        ["topic-found", ["home"]],
         ["room-bath", ["home"]],
         ["room-living", ["home"]],
         ["topic-today", ["topic-today"]],
         ["topic-household", ["topic-household"]],
         ["topic-security", ["topic-security"]],
         ["topic-unassigned", ["home"]],
-        ["topic-found", ["home"]],
         ["page-1", ["page-1"]],
       ]);
       const pages = all[0]!.bars[0]!.pages;
@@ -604,14 +603,14 @@ describe("what was found", () => {
   const viewsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
     everything({ ...CONFIG, ...config }, fixtureHass({ living: "Living room" }, entities)).views;
 
-  it("is the last of our pages in every home, also in an empty one", () => {
+  it("comes right after the home view in every home, also in an empty one", () => {
     const bar = { type: "custom:fh-navigation-card" };
     for (const [entities, end] of [
       [[], []],
       [[light("lamp", "living")], []],
       [doors, [bar]],
     ])
-      expect(viewsOf(entities as FixtureEntity[]).at(-1)).toMatchObject({
+      expect(viewsOf(entities as FixtureEntity[])[1]).toMatchObject({
         path: "topic-found",
         title: "What was found",
         subview: true,
@@ -852,9 +851,9 @@ describe("pages of the user", () => {
     const all = views(ENERGY, GARDEN);
     expect(all.map((view) => view.path)).toEqual([
       "home",
+      "topic-found",
       "room-bath",
       "room-living",
-      "topic-found",
       "page-1",
       "garden",
     ]);

@@ -1,10 +1,12 @@
-/** What the pages Projects and Technology have in common. */
-import type { FullHouseConfig, PageField } from "../config";
+/** What the pages of fields of life have in common: Projects, Technology, what is good to know. */
+import { relative } from "../ago";
+import { PAGE_FIELDS, type FullHouseConfig, type PageField } from "../config";
+import { NOTE_FIELDS } from "../discovery/notes";
 import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
-import { languageOf, t } from "../i18n";
-import { nameOfDevice } from "../names";
-import { isUnavailable } from "../state";
+import { t } from "../i18n";
+import { nameOfDevice, nameOnDevice } from "../names";
+import { domainOf, isUnavailable, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
 
@@ -12,6 +14,7 @@ export const FIELD_TOPIC_ICONS: Record<FieldTopic, string> = {
   projects: "mdi:source-branch",
   technology: "mdi:server-network",
   projects_technology: "mdi:server-network",
+  good_to_know: "mdi:information-outline",
 };
 export const FIELD_TOPICS = Object.keys(FIELD_TOPIC_ICONS) as FieldTopic[];
 
@@ -19,16 +22,37 @@ export const isFieldTopic = (topic: unknown): topic is FieldTopic =>
   typeof topic === "string" && Object.hasOwn(FIELD_TOPIC_ICONS, topic);
 
 /** The fields that a page is about. */
-export const fieldsOf = (topic: FieldTopic): PageField[] =>
-  topic === "projects"
-    ? ["development"]
-    : topic === "technology"
-      ? ["technology"]
-      : ["development", "technology"];
+const FIELDS_OF: Record<FieldTopic, PageField[]> = {
+  projects: ["development"],
+  technology: ["technology"],
+  projects_technology: ["development", "technology"],
+  good_to_know: [...NOTE_FIELDS],
+};
+export const fieldsOf = (topic: FieldTopic): PageField[] => FIELDS_OF[topic];
 
-/** This keeps the dashboard of others tidy. It protects nothing. */
-export const maySeeFieldTopics = (hass: HomeAssistant, { topics }: FullHouseConfig): boolean =>
-  topics?.show_to_everyone === true || hass.user?.is_admin === true;
+/** The fields whose pages only administrators see, unless the user shows them to everybody. */
+export const CLOSED_FIELDS: readonly PageField[] = PAGE_FIELDS.filter(
+  (name) => !NOTE_FIELDS.some((field) => field === name),
+);
+
+/**
+ * Prices and the air outside concern everybody, servers only those who look after them. This keeps
+ * the dashboard of others tidy. It protects nothing.
+ */
+export const maySeeField = (
+  hass: HomeAssistant,
+  { topics }: FullHouseConfig,
+  name: PageField,
+): boolean =>
+  !CLOSED_FIELDS.includes(name) ||
+  topics?.show_to_everyone === true ||
+  hass.user?.is_admin === true;
+
+export const maySeeFieldTopic = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  topic: FieldTopic,
+): boolean => fieldsOf(topic).every((name) => maySeeField(hass, config, name));
 
 /** A line of these pages. */
 export interface FieldLine extends Line {
@@ -40,9 +64,10 @@ export interface FieldLine extends Line {
   key?: string;
   /**
    * What is so once the line no longer needs the user: `done`, `silent` where nobody knows, or
-   * `running`. Without it, the line is done when what a tap opens has a state.
+   * `running`; `told` where another line says the same, so that this one goes. Without it, the line
+   * is done when what a tap opens has a state.
    */
-  after?: (hass: HomeAssistant) => "done" | "silent" | "running";
+  after?: (hass: HomeAssistant) => "done" | "silent" | "running" | "told";
   /**
    * What a tap opens, if not `entity`: one value, or the values of a device, the most important
    * first. Those of several devices stand for one device each. Nothing for a whole integration.
@@ -70,22 +95,35 @@ function daysBetween(hass: HomeAssistant, date: Date, now: Date): number {
   return Math.max(0, Math.round(numberOf(now) - numberOf(date)));
 }
 
-const relatives = new Map<string, Intl.RelativeTimeFormat>();
-
-function relative(hass: HomeAssistant, value: number, unit: Intl.RelativeTimeFormatUnit): string {
-  const language = languageOf(hass);
-  const format =
-    relatives.get(language) ?? new Intl.RelativeTimeFormat(language, { numeric: "auto" });
-  relatives.set(language, format);
-  return format.format(-value, unit);
-}
-
 /** Such as "today", "yesterday" or "3 days ago". */
 export function dayText(hass: HomeAssistant, date: Date, now: Date): string {
   const count = daysBetween(hass, date, now);
   return count < 60
     ? relative(hass, count, "day")
     : relative(hass, Math.round(count / 30), "month");
+}
+
+/** What an entity says: a time as the day it was. */
+function valueText(hass: HomeAssistant, id: string): string {
+  const state = hass.states[id];
+  const date = state?.attributes.device_class === "timestamp" ? new Date(state.state) : undefined;
+  return date && !Number.isNaN(date.getTime())
+    ? dayText(hass, date, new Date())
+    : stateText(hass, state);
+}
+
+/** The values of a device on one line. Of several, each has its name, and what is unknown none. */
+export function valuesText(hass: HomeAssistant, ids: string[]): string {
+  const known = ids.filter((id) => reportedState(hass, id) !== undefined);
+  const told = known.length > 0 ? known : ids.slice(0, 1);
+  return told
+    .map((id) => {
+      const text = valueText(hass, id);
+      // A switch alone would read as if the whole device was off.
+      const isNamed = told.length > 1 || domainOf(id) === "switch";
+      return isNamed ? `${nameOnDevice(hass, id)}: ${text}` : text;
+    })
+    .join(" · ");
 }
 
 export const isSilent = (hass: HomeAssistant, { probes }: Origin): boolean =>
@@ -95,10 +133,14 @@ export const isSilent = (hass: HomeAssistant, { probes }: Origin): boolean =>
 export const silentIds = (hass: HomeAssistant, origins: Origin[]): ReadonlySet<string> =>
   new Set(origins.filter((origin) => isSilent(hass, origin)).flatMap(({ probes }) => probes));
 
+/** While Home Assistant starts, its integrations are still to come, so that nothing is out. */
+export const isStarting = ({ config }: HomeAssistant): boolean =>
+  ["NOT_RUNNING", "STARTING"].includes(config?.state ?? "");
+
 /** One line for everything that an integration no longer tells. */
 export const silentLines = (hass: HomeAssistant, origins: Origin[]): FieldLine[] =>
   origins
-    .filter((origin) => isSilent(hass, origin))
+    .filter((origin) => !isStarting(hass) && isSilent(hass, origin))
     .map(({ platform, thing, probes: [entity] }) => ({
       entity: entity!,
       name: thing ? nameOfDevice(hass, entity!) : integrationName(hass, platform),

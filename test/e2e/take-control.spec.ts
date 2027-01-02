@@ -13,6 +13,7 @@ import { expect, test, type Press } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
 import { entryOf, nameField, namesOf, openPages, save } from "./support/pages-settings";
+import { openSettingsGroup } from "./support/settings";
 import { takeControl } from "./support/take-control";
 
 const TYPE = "custom:full-house";
@@ -38,8 +39,7 @@ async function chooseStyle(page: Page, press: Press, label: string): Promise<voi
   await press(page.getByRole("button", { name: en.dashboard_settings }));
   const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
   await expect(dialog).toBeVisible();
-  const look = dialog.locator("[data-group=style_and_background]");
-  await press(look.locator("> summary"));
+  const look = await openSettingsGroup(dialog, "style_and_background", press);
   await press(look.locator("ha-selector-select").first());
   await press(page.getByText(label, { exact: true }).last());
   await press(dialog.getByRole("button", { name: en.save, exact: true }));
@@ -145,9 +145,9 @@ test("a choice on what was found counts for all cards after taking control", asy
 
   // Without loading the page again: the gear leads to the page.
   await press(page.getByRole("button", { name: en.dashboard_settings }));
-  await press(
-    page.getByRole("dialog", { name: en.dashboard_settings }).getByRole("link", { name: en.found }),
-  );
+  const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
+  await openSettingsGroup(dialog, "found", press);
+  await press(dialog.getByRole("link", { name: en.found }));
   await expect(page).toHaveURL(/\/topic-found$/);
   const card = page.locator("fh-found-card");
   await expect(card).toContainText(en.found_note_by_hand);

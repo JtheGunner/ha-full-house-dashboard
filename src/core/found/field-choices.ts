@@ -1,11 +1,11 @@
-import { PAGE_FIELDS, type FullHouseConfig, type PageField } from "../config";
+import { PAGE_FIELDS, type FullHouseConfig, type PageField, type TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import { isClear, type Field, type Fields } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { t, type LocaleKey } from "../i18n";
 import { keepLightsApart } from "../light-pairs-edit";
 import { nameOfTopic } from "../page-names";
-import { chooseField, chooseSources } from "../topics-edit";
+import { chooseField, chooseSources, nameMachine } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import type { Choice, LineState, Subject } from "./choices";
 import { placeOfField } from "./places";
@@ -203,10 +203,14 @@ export const leaveAllOut =
   (subjects: Subject[]) =>
   (config: FullHouseConfig): FullHouseConfig =>
     subjects.reduce((now, subject) => {
-      const { field, source, pair } = subject;
+      const { field, source, pair, machine } = subject;
       if (pair) {
         const isDecided = now.light_pairs?.[pair.switchId] !== undefined;
         return isDecided ? now : keepLightsApart(now, pair.switchId);
+      }
+      if (machine) {
+        const isDecided = now.topics?.machines?.[machine.switchId] !== undefined;
+        return isDecided ? now : nameMachine(now, machine.switchId, false);
       }
       if (source !== undefined) {
         const owner = now.topics?.owners?.[source];
@@ -236,7 +240,7 @@ export function fieldText(
   return source !== undefined && name ? `${nameOfField(hass, config, name)} · ${text}` : text;
 }
 
-const isPageField = (name: FieldName | undefined): name is PageField =>
+export const isPageField = (name: FieldName | TopicName | undefined): name is PageField =>
   PAGE_FIELDS.some((field) => field === name);
 
 /** A field has the name of its page, which the user can choose. */

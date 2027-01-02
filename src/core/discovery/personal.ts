@@ -4,8 +4,10 @@
  */
 import { entityIdSet, type TopicsConfig } from "../config";
 import { DANGER_CLASSES } from "../home-model";
+import { isCarried } from "../room-readings";
 import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
+import { applianceIn } from "./appliance";
 import { entitiesOf, type Fields, type Source } from "./fields";
 import { factOf, wholeThings, type Fact, type Inventory, type Thing } from "./inventory";
 import { ownersOf } from "./people";
@@ -15,6 +17,7 @@ import {
   isDailyKind,
   isHiddenAlone,
   isOfFieldOnly,
+  isOfPersonDespiteClass,
   isSyncTime,
   kindOf,
   type ValueKind,
@@ -242,12 +245,7 @@ function isForEverybody(hass: HomeAssistant, id: string): boolean {
   // A goal is set as well, but tells about the person.
   if (fact.domain === "number")
     return !isAboutPerson({ ...fact, domain: "sensor", category: undefined });
-  // A warning about the heart has the class of a fault, but is none of the device.
-  if (
-    fact.deviceClass === "problem" &&
-    isAboutPerson({ ...fact, domain: "sensor", deviceClass: "", category: undefined })
-  )
-    return false;
+  if (isOfPersonDespiteClass(fact)) return false;
   return (
     FOR_EVERYBODY.includes(fact.domain) ||
     (["sensor", "binary_sensor"].includes(fact.domain) &&
@@ -277,4 +275,55 @@ export function isHiddenValue(
   const device = hass.entities[id]?.device_id ?? id;
   if (!devices.has(device) || open.has(id) || isMe(hass, devices.get(device))) return false;
   return !isForEverybody(hass, id);
+}
+
+/** What weighs something else than people: food, an animal, or what a machine holds. */
+const weighsOther = (facts: Fact[]): boolean =>
+  applianceIn(facts) !== undefined ||
+  facts.some(
+    ({ domain, category, deviceClass }) =>
+      domain === "device_tracker" ||
+      // Any device can restart or make itself known.
+      (domain === "button" &&
+        !category &&
+        !["restart", "identify", "update"].includes(deviceClass)),
+  );
+
+/**
+ * The weights on a device that may be a scale for people. A weight alone does not prove that, so it
+ * is no secret elsewhere, but the popup of its battery does not add it unasked. Once the scale has
+ * an owner, `isHiddenValue` decides.
+ */
+export function weightsIn(
+  hass: HomeAssistant,
+  { privateOwners: { devices } }: { privateOwners: PrivateOwners },
+  entityId: string,
+): (id: string) => boolean {
+  const device = hass.entities[entityId]?.device_id;
+  if (!device || devices.has(device)) return () => false;
+  const facts = Object.values(hass.entities)
+    .filter(({ device_id, entity_id }) => device_id === device && hass.states[entity_id])
+    .map((entry, index) => factOf(hass, entry.entity_id, entry, undefined, index));
+  const weights = facts.filter((fact) => kindOf(fact) === "weight");
+  if (weights.length === 0 || weighsOther(facts)) return () => false;
+  const ids = new Set(weights.map(({ id }) => id));
+  return (id) => ids.has(id);
+}
+
+/**
+ * What the popup of something that somebody carries keeps to that person: what a phone says about
+ * their activity and their address, also without steps that would make it a device of a person.
+ */
+export function carriedSecrets(hass: HomeAssistant, entityId: string): (id: string) => boolean {
+  const device = hass.entities[entityId]?.device_id;
+  const entries = Object.values(hass.entities).filter(
+    ({ device_id }) => device && device_id === device,
+  );
+  if (!isCarried(hass, entries)) return () => false;
+  const ids = new Set(entries.map(({ entity_id }) => entity_id));
+  const isMine = Object.values(hass.states).some(
+    ({ entity_id: id, attributes: { device_trackers: trackers } }) =>
+      isMe(hass, id) && Array.isArray(trackers) && trackers.some((tracker) => ids.has(tracker)),
+  );
+  return (id) => !isMine && ids.has(id) && !isForEverybody(hass, id);
 }

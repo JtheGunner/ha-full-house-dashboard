@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { car, dog } from "../../../test/companions";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import {
   configOf,
@@ -21,12 +22,16 @@ import {
   level,
   light,
   list,
+  machine,
   many,
   single,
+  socket,
 } from "../../../test/homes/parts";
 import { checksWith, JUMPY, person, STEADY, template, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
-import { isAlone } from "./lines";
+import { discoveryOf } from "../discovery/discovery";
+import { buildHome } from "../home-model";
+import { foundIn, isAlone } from "./lines";
 
 describe("the lines", () => {
   it("say where a default list goes by the name of Today", () => {
@@ -195,6 +200,25 @@ describe("the lines", () => {
     expect(lines).toEqual([expect.stringMatching(/^left_out: light\.lamp \| .*no topic.* \[\]$/)]);
   });
 
+  it("name vehicles and animals beside the people, and let the user leave them out", () => {
+    const lines = (topics?: TopicsConfig): string[] =>
+      linesOf([person("ada", "home"), ...car(), ...dog()], topics).filter((line) =>
+        /Roadster|Rex/.test(line),
+      );
+    expect(lines()).toMatchInlineSnapshot(`
+      [
+        "shown: Roadster | Vehicle [leave_out]",
+        "shown: Rex | Animal [leave_out]",
+      ]
+    `);
+    expect(lines({ leave_out: ["device_tracker.rex"] })).toMatchInlineSnapshot(`
+      [
+        "shown: Roadster | Vehicle [leave_out]",
+        "left_out: Rex | Animal · Left out by you [show]",
+      ]
+    `);
+  });
+
   describe("of people", () => {
     const ada = [
       person("ada", "home", ["phone", "wifi"], "wifi"),
@@ -337,4 +361,23 @@ describe("a single device", () => {
     expect(lines.map(({ group }) => group)).toEqual(["unsure", "unsure"]);
     expect(isAlone(discovery, lines)).toBe(false);
   });
+});
+
+it("names the assumed room of a protected socket", () => {
+  const hass = fixtureHass({ kitchen: "Kitchen" }, [
+    ...machine("washer", "miele", "kitchen"),
+    ...socket("plug"),
+    single("binary_sensor", "motion", "kitchen"),
+  ]);
+  const config = configOf();
+  const beside = {
+    a: "switch.plug",
+    b: "binary_sensor.motion",
+    confidence: 1,
+    shown: true,
+    isSure: true,
+  };
+  const home = buildHome(hass, config, [{ relation: "same_room", ...beside }]);
+  const lines = foundIn(hass, config, discoveryOf(hass, config, home), checksWith());
+  expect(lines.find(({ key }) => key === "socket switch.plug")?.text).toContain("Kitchen");
 });

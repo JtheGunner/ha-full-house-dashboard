@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APPLIANCES, UNKNOWN_WORDS } from "../../../test/homes/appliances";
-import { levelMeaning, programState, timeMeaning } from "./words";
+import { levelMeaning, machineState, namesWork, programState, timeMeaning } from "./words";
 
 describe("programState", () => {
   it.each([
@@ -20,9 +20,27 @@ describe("programState", () => {
     ["force_stopped", "stopped"],
     ["idle", "off"],
     ["ready", "off"],
+    ["Delayed start", "waiting"],
+    ["pre-heating", "running"],
+    ["cooking_end", "finished"],
+    ["wash_cycle_complete", "finished"],
+    ["print_idle", "off"],
   ])("%s means %s", (word, meaning) => expect(programState(word)).toBe(meaning));
 
   it("does not guess", () => expect(programState("superheating")).toBeUndefined());
+
+  it.each([
+    ["tumbling", "running"],
+    ["self_clean_dehydrating", "running"],
+    ["charging", undefined],
+    ["cable_missing", undefined],
+    ["paused", "paused"],
+  ])("means %s of a machine as %s", (word, meaning) => expect(machineState(word)).toBe(meaning));
+
+  it("tells a work from a device that is only on", () =>
+    expect(
+      ["washing", "tumbling", "running", "heating", "charging", "off"].filter(namesWork),
+    ).toEqual(["washing", "tumbling"]));
 
   it("takes the resting state of a machine for off, so that it does not call for the user", () =>
     expect(programState("stop")).toBe("off"));
@@ -70,6 +88,12 @@ describe("levelMeaning", () => {
     ["roller", "%", "unclear"],
     ["mop_drying_remaining_time", "min", undefined], // The station is busy, nothing wears out
     ["battery", "%", undefined],
+    ["black_level", "%", "left"],
+    ["salt_level", "%", "left"],
+    ["food_level", "%", "left"],
+    ["waste_box", "%", "used"],
+    ["hot_water_tank_level", "%", undefined],
+    ["rain_tank", "%", undefined],
     ["drum_remaining_pages", "p", undefined],
   ])("the key %s in %s says %s", (key, unit, meaning) =>
     expect(levelMeaning(key, unit)).toBe(meaning),

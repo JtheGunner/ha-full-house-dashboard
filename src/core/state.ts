@@ -1,4 +1,5 @@
-import { languageOf, t, type LocaleKey } from "./i18n";
+import { agoText } from "./ago";
+import { asTitle, languageOf, t, type LocaleKey } from "./i18n";
 import type { ShownState } from "./light-pairs";
 import type { HassEntityState, HomeAssistant } from "./types";
 
@@ -16,7 +17,11 @@ export const DURATIONS: Record<string, number> = {
 /** What a device does for the home; each kind has a colour, see `KINDS` in tokens.ts. */
 export type KindName = "light" | "heat" | "cool" | "media" | "cover";
 
-export const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
+/** Asked many thousand times for one home, so it makes no list of the parts. */
+export function domainOf(entityId: string): string {
+  const end = entityId.indexOf(".");
+  return end < 0 ? entityId : entityId.slice(0, end);
+}
 
 const INACTIVE = new Set([
   "off",
@@ -108,6 +113,27 @@ const DOMAIN_LOOK: Record<string, { icon: string; kind: KindName }> = {
   script: { icon: "mdi:script-text-outline", kind: "media" },
   button: { icon: "mdi:gesture-tap-button", kind: "media" },
   input_button: { icon: "mdi:gesture-tap-button", kind: "media" },
+  water_heater: { icon: "mdi:water-boiler", kind: "heat" },
+  humidifier: { icon: "mdi:air-humidifier", kind: "cover" },
+  valve: { icon: "mdi:pipe-valve", kind: "cover" },
+  siren: { icon: "mdi:bullhorn-outline", kind: "media" },
+  lawn_mower: { icon: "mdi:robot-mower-outline", kind: "cover" },
+  remote: { icon: "mdi:remote", kind: "media" },
+  event: { icon: "mdi:gesture-tap", kind: "media" },
+  select: { icon: "mdi:format-list-bulleted", kind: "media" },
+  input_select: { icon: "mdi:format-list-bulleted", kind: "media" },
+  number: { icon: "mdi:tune-vertical", kind: "media" },
+  input_number: { icon: "mdi:tune-vertical", kind: "media" },
+  text: { icon: "mdi:form-textbox", kind: "media" },
+  input_text: { icon: "mdi:form-textbox", kind: "media" },
+  time: { icon: "mdi:clock-outline", kind: "media" },
+  date: { icon: "mdi:calendar-outline", kind: "media" },
+  datetime: { icon: "mdi:calendar-clock-outline", kind: "media" },
+  input_datetime: { icon: "mdi:calendar-clock-outline", kind: "media" },
+  image: { icon: "mdi:image-outline", kind: "media" },
+  update: { icon: "mdi:package-up", kind: "media" },
+  device_tracker: { icon: "mdi:map-marker-outline", kind: "media" },
+  weather: { icon: "mdi:weather-partly-cloudy", kind: "media" },
 };
 
 const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {
@@ -126,6 +152,48 @@ const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {
   temperature: { icon: "mdi:thermometer", kind: "media" },
   humidity: { icon: "mdi:water-outline", kind: "media" },
   battery: { icon: "mdi:battery-alert-variant-outline", kind: "media" },
+  carbon_dioxide: { icon: "mdi:molecule-co2", kind: "media" },
+  carbon_monoxide: { icon: "mdi:molecule-co", kind: "media" },
+  aqi: { icon: "mdi:air-filter", kind: "media" },
+  pm1: { icon: "mdi:blur", kind: "media" },
+  pm25: { icon: "mdi:blur", kind: "media" },
+  pm4: { icon: "mdi:blur", kind: "media" },
+  pm10: { icon: "mdi:blur", kind: "media" },
+  volatile_organic_compounds: { icon: "mdi:air-filter", kind: "media" },
+  volatile_organic_compounds_parts: { icon: "mdi:air-filter", kind: "media" },
+  nitrogen_dioxide: { icon: "mdi:molecule", kind: "media" },
+  ozone: { icon: "mdi:molecule", kind: "media" },
+  moisture: { icon: "mdi:water-percent", kind: "media" },
+  ph: { icon: "mdi:ph", kind: "media" },
+  conductivity: { icon: "mdi:sprout-outline", kind: "media" },
+  power: { icon: "mdi:flash-outline", kind: "media" },
+  energy: { icon: "mdi:lightning-bolt-outline", kind: "media" },
+  energy_storage: { icon: "mdi:home-battery-outline", kind: "media" },
+  current: { icon: "mdi:current-ac", kind: "media" },
+  water: { icon: "mdi:water-outline", kind: "media" },
+  volume: { icon: "mdi:water-outline", kind: "media" },
+  volume_storage: { icon: "mdi:storage-tank-outline", kind: "media" },
+  volume_flow_rate: { icon: "mdi:waves-arrow-right", kind: "media" },
+  gas: { icon: "mdi:meter-gas-outline", kind: "media" },
+  precipitation: { icon: "mdi:weather-rainy", kind: "media" },
+  precipitation_intensity: { icon: "mdi:weather-pouring", kind: "media" },
+  wind_speed: { icon: "mdi:weather-windy", kind: "media" },
+  wind_direction: { icon: "mdi:compass-outline", kind: "media" },
+  illuminance: { icon: "mdi:brightness-5", kind: "media" },
+  irradiance: { icon: "mdi:weather-sunny", kind: "media" },
+  sound_pressure: { icon: "mdi:ear-hearing", kind: "media" },
+  atmospheric_pressure: { icon: "mdi:gauge", kind: "media" },
+  pressure: { icon: "mdi:gauge", kind: "media" },
+  distance: { icon: "mdi:arrow-left-right", kind: "media" },
+  enum: { icon: "mdi:information-outline", kind: "media" },
+  doorbell: { icon: "mdi:bell-ring-outline", kind: "media" },
+  vibration: { icon: "mdi:vibrate", kind: "media" },
+  sound: { icon: "mdi:music-note-outline", kind: "media" },
+  smoke: { icon: "mdi:smoke-detector-variant", kind: "media" },
+  safety: { icon: "mdi:shield-alert-outline", kind: "media" },
+  problem: { icon: "mdi:alert-circle-outline", kind: "media" },
+  valve: { icon: "mdi:pipe-valve", kind: "cover" },
+  restart: { icon: "mdi:restart", kind: "media" },
 };
 
 const OPEN_ICONS: Record<string, string> = {
@@ -141,6 +209,11 @@ const OPEN_ICONS: Record<string, string> = {
 export const openIcon = (deviceClass: unknown): string | undefined =>
   typeof deviceClass === "string" ? OPEN_ICONS[deviceClass] : undefined;
 
+/** What is left for kinds that have no icon of their own, nor one from Home Assistant. */
+const GENERAL_ICONS: Record<string, string> = { sensor: "mdi:gauge" };
+/** From this charge on, a battery needs no warning in its icon. */
+const CHARGED = 21;
+
 /** What only the state tells: an air conditioner cools, and a lock or a window is open. */
 function lookOfState(
   state: HassEntityState | undefined,
@@ -148,6 +221,8 @@ function lookOfState(
   const domain = domainOf(state?.entity_id ?? "");
   if (domain === "lock" && state?.state === "unlocked")
     return { icon: "mdi:lock-open-variant-outline" };
+  if (domain === "sensor" && state?.attributes.device_class === "battery")
+    return Number(state.state) >= CHARGED ? { icon: "mdi:battery-outline" } : {};
   const opened = ["binary_sensor", "cover"].includes(domain) && isActive(state);
   const icon = opened ? openIcon(state?.attributes.device_class) : undefined;
   if (icon) return { icon };
@@ -171,7 +246,7 @@ export function lookOf(
   const cls = state?.attributes.device_class;
   const byKind = (typeof cls === "string" ? CLASS_LOOK[cls] : undefined) ??
     DOMAIN_LOOK[domainOf(state?.entity_id ?? "")] ?? {
-      icon: otherIcon?.() ?? "mdi:eye-outline",
+      icon: otherIcon?.() ?? GENERAL_ICONS[domainOf(state?.entity_id ?? "")] ?? "mdi:eye-outline",
       kind: "media",
     };
   const look = { ...byKind, ...lookOfState(state) };
@@ -213,6 +288,37 @@ export function canDim(state: HassEntityState | undefined): boolean {
   return Array.isArray(modes) && modes.some((mode) => mode !== "onoff");
 }
 
+/** Stands for a secret text, whatever its length. */
+const SECRET = "••••••";
+
+/** Whether the state is a text that nobody may read, such as a password or a code. */
+export const isSecret = (state: HassEntityState | undefined): boolean =>
+  ["text", "input_text"].includes(domainOf(state?.entity_id ?? "")) &&
+  state?.attributes.mode === "password";
+
+/** The state as Home Assistant writes it. Everything that shows one takes it from here. */
+export function writtenState(hass: HomeAssistant, state: HassEntityState): string {
+  if (isSecret(state) && !["unavailable", "unknown"].includes(state.state)) return SECRET;
+  return hass.formatEntityState?.(state) ?? state.state;
+}
+
+/** Their state is the time they were last used. */
+export const isTimed = (entityId: string): boolean =>
+  ["button", "input_button", "scene", "event"].includes(domainOf(entityId));
+
+/** When somebody last pressed a button, and for a remote control or a doorbell also what it was. */
+function usedText(hass: HomeAssistant, state: HassEntityState): string {
+  const isEvent = domainOf(state.entity_id) === "event";
+  const date = new Date(state.state);
+  if (Number.isNaN(date.getTime())) return t(hass, isEvent ? "no_event_yet" : "not_used_yet");
+  const when = agoText(hass, date, new Date());
+  if (!isEvent) return when;
+  const { event_type: type } = state.attributes;
+  if (typeof type !== "string" || type === "") return when;
+  const what = hass.formatEntityAttributeValue?.(state, "event_type") ?? type.replaceAll("_", " ");
+  return `${asTitle(what)} · ${when}`;
+}
+
 /** The state in words; for a lamp with a switch, take that of `shownState`. */
 export function stateText(
   hass: HomeAssistant,
@@ -224,7 +330,8 @@ export function stateText(
     const key = keys[state.state];
     if (key) return t(hass, key);
   }
-  const text = hass.formatEntityState?.(state) ?? state.state;
+  if (isTimed(state.entity_id)) return usedText(hass, state);
+  const text = writtenState(hass, state);
   if (state.state === "on" && domainOf(state.entity_id) === "light") {
     if (state.lamp?.is === "away") return t(hass, "lamp_not_reachable");
     // The lamp is still starting and has not said how bright it is.
@@ -232,7 +339,7 @@ export function stateText(
     const brightness = brightnessPercent(state);
     return brightness === undefined ? text : `${brightness} %`;
   }
-  if (domainOf(state.entity_id) === "climate") {
+  if (["climate", "water_heater"].includes(domainOf(state.entity_id))) {
     const measured = measuredTemperature(state);
     return measured === undefined ? text : `${text} · ${formatDegrees(hass, measured)}`;
   }
@@ -267,8 +374,9 @@ export function temperatureOf(hass: HomeAssistant, id: string | undefined): numb
 }
 
 function measuredTemperature(state: HassEntityState): number | undefined {
-  const raw =
-    domainOf(state.entity_id) === "climate" ? state.attributes.current_temperature : state.state;
+  const raw = ["climate", "water_heater"].includes(domainOf(state.entity_id))
+    ? state.attributes.current_temperature
+    : state.state;
   if (raw === null || raw === undefined || raw === "") return undefined;
   const value = Number(raw);
   return Number.isFinite(value) ? value : undefined;

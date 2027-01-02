@@ -3,7 +3,7 @@ import { UNASSIGNED_ICON } from "../cards/unassigned-card";
 import { TODAY_ICON } from "../core/bar";
 import type { FullHouseConfig } from "../core/config";
 import type { Discovery } from "../core/discovery/discovery";
-import type { FieldTopic } from "../core/discovery/field-topics";
+import { hasPage, type FieldTopic } from "../core/discovery/field-topics";
 import type { Tile } from "../core/discovery/layout";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
@@ -47,8 +47,10 @@ export function topicSections(
   ];
   const title = {
     ...heading(config, t(hass, "topics")),
-    ...(tiles.length === 0 && fieldTiles.length > 0 && { for_field_topics: true }),
-    ...(tiles.length === 0 && hasActivity && { for_activity: true }),
+    for_topics: [
+      ...[...tiles, ...fieldTiles].map(({ topic }) => topic),
+      ...(hasActivity ? ["activity"] : []),
+    ],
   };
   return {
     hasToday: today !== undefined,
@@ -75,18 +77,17 @@ export const topicViews = (
 ): GeneratedView[] => [
   ...(today ? [todayView(hass, config)] : []),
   ...tiles.map((tile) => topicView(hass, config, tile)),
-  ...fieldTiles.map(({ topic }) => fieldView(hass, config, topic)),
+  ...fieldTiles.filter(hasPage).map(({ topic }) => fieldView(hass, config, topic)),
   // Where most have no area, the home view itself shows them.
   ...(unassigned.entities.length > 0 && !unassigned.isMost
     ? [unassignedView(hass, config, unassigned.entities)]
     : []),
-  foundView(hass, config),
   // Last, because "What was found" can add it, and Home Assistant stays at the same place of the list.
   ...(hasActivity ? [activityView(hass, config)] : []),
 ];
 
 /** Says why something is shown or not. It is there in every home, for nothing found needs a word too. */
-function foundView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
+export function foundView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
   const title = t(hass, "found");
   return subview({
     config,

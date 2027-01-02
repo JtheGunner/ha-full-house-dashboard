@@ -43,4 +43,13 @@ describe("roomGroups", () => {
     ]);
     expect(roomGroups(room({}))).toEqual([]);
   });
+
+  it("lists what one operates with the devices, and only what measures as a value", () => {
+    const readings = ["sensor.co2", "button.gate", "binary_sensor.pump", "event.remote"];
+    expect(roomGroups(room({ readings }))).toEqual([
+      { title: "devices", entities: ["button.gate", "event.remote"] },
+      { title: "sensors", entities: ["binary_sensor.pump"] },
+      { title: "readings", entities: ["sensor.co2"] },
+    ]);
+  });
 });
