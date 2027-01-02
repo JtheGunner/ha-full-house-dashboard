@@ -9,7 +9,7 @@ import { kindOfClass } from "./relations/senses";
 import type { Relation } from "./relations/types";
 import { changeSettings } from "./settings-edit";
 import { domainOf } from "./state";
-import type { HomeAssistant } from "./types";
+import type { HassDevice, HomeAssistant } from "./types";
 
 /** Areas by the id of the device, or of a single entity that is one light with another. */
 export type AssumedAreas = Readonly<Record<string, string>>;
@@ -43,17 +43,21 @@ export function areaIdOf(
 
 /**
  * What is assumed for every device without a room, also where the user has said no. A device that
- * seems to be in two rooms has none. A hidden entity tells nothing and is told nothing.
+ * seems to be in two rooms has none. What is hidden or `isPrivate` tells nothing and is told nothing,
+ * also when it became so after the calculation.
  */
 export function assumedRooms(
   hass: HomeAssistant,
   relations: readonly Relation[] = [],
   hide: EntityItem[] = [],
+  isPrivate: (entityId: string) => boolean = () => false,
 ): AssumedRoom[] {
   const hidden = entityIdSet(hide);
+  const isSilent = (id: string): boolean =>
+    hidden.has(id) || hass.entities[id]?.hidden === true || isPrivate(id);
   const together = relations.filter(
     ({ relation, a, b, shown }) =>
-      relation === "same_room" && shown && !hidden.has(a) && !hidden.has(b),
+      relation === "same_room" && shown && !isSilent(a) && !isSilent(b),
   );
   if (together.length === 0) return [];
   const placed = new Set<string>();
@@ -87,6 +91,51 @@ export function assumedRooms(
   }
   return [...rooms.values()].filter((room) => room !== undefined);
 }
+
+/** A device without a room, and the areas among which its past cannot tell. */
+export interface AskedRoom {
+  deviceId: string;
+  entityId: string;
+  /** The most likely first. */
+  areaIds: string[];
+}
+
+/**
+ * The devices whose room only the user can tell, except those of `assumed`. What `isWithheld` names
+ * tells nothing and is not asked about.
+ */
+export function askedRooms(
+  hass: HomeAssistant,
+  relations: readonly Relation[],
+  assumed: readonly AssumedRoom[],
+  isWithheld: (entityId: string) => boolean,
+): AskedRoom[] {
+  const known = new Set(assumed.map(({ deviceId }) => deviceId));
+  const asked: AskedRoom[] = [];
+  for (const { relation, a: entityId, shown, candidates } of relations) {
+    if (relation !== "same_room" || shown || !candidates || isWithheld(entityId)) continue;
+    const deviceId = hass.entities[entityId]?.device_id;
+    if (!deviceId || known.has(deviceId) || !isWithoutArea(hass, deviceId)) continue;
+    const areas = candidates
+      .filter((id) => !isWithheld(id))
+      .flatMap((id) => areaIdOf(hass, id) ?? [])
+      .filter((areaId) => hass.areas[areaId]);
+    const areaIds = [...new Set(areas)];
+    // With a single one left, nothing tells it apart from the others.
+    if (areaIds.length < 2) continue;
+    known.add(deviceId);
+    asked.push({ deviceId, entityId, areaIds });
+  }
+  return asked;
+}
+
+/** Neither the device nor any of its entities has one. */
+const isWithoutArea = (hass: HomeAssistant, deviceId: string): boolean =>
+  hass.devices[deviceId] !== undefined &&
+  !hass.devices[deviceId].area_id &&
+  !Object.values(hass.entities).some(
+    ({ device_id, area_id }) => device_id === deviceId && Boolean(area_id),
+  );
 
 /**
  * Everything that the past can place counts, each kind apart: a sensor often tells motion, presence
@@ -143,6 +192,14 @@ export const acceptRoom = (
 export const refuseRoom = (config: FullHouseConfig, deviceId: string): FullHouseConfig =>
   remember(config, deviceId, false);
 
+/** Says about the room again what was said before. */
+export const answerAgain = (
+  config: FullHouseConfig,
+  deviceId: string,
+  answer: string | false | undefined,
+): FullHouseConfig =>
+  answer === undefined ? allowRoom(config, deviceId) : remember(config, deviceId, answer);
+
 /** Forgets what was said about the room, so that it may be assumed again. */
 export function allowRoom(config: FullHouseConfig, deviceId: string): FullHouseConfig {
   const assumed_rooms = { ...config.assumed_rooms };
@@ -159,14 +216,28 @@ export async function storeRoom(
   deviceId: string,
   areaId: string | null,
 ): Promise<void> {
-  if (!hass.callWS) throw new Error(t(hass, "no_connection"));
-  const question = {
+  await askRegistry(hass, {
     type: "config/device_registry/update",
     device_id: deviceId,
     area_id: areaId,
-  };
+  });
+}
+
+/** The area that a device has in Home Assistant at this moment, which the page may not know yet. */
+export async function storedRoom(hass: HomeAssistant, deviceId: string): Promise<string | null> {
+  const devices = await askRegistry(hass, { type: "config/device_registry/list" });
+  if (!Array.isArray(devices)) throw new Error(t(hass, "no_answer"));
+  const device = (devices as HassDevice[]).find(({ id }) => id === deviceId);
+  return device?.area_id ?? null;
+}
+
+async function askRegistry(
+  hass: HomeAssistant,
+  question: Record<string, unknown> & { type: string },
+): Promise<unknown> {
+  if (!hass.callWS) throw new Error(t(hass, "no_connection"));
   try {
-    await answerOf(hass.callWS<unknown>(question), () => new Error(t(hass, "no_answer")));
+    return await answerOf(hass.callWS<unknown>(question), () => new Error(t(hass, "no_answer")));
   } catch (error) {
     if (isRefusal(error)) throw new Refusal(messageOf(error), { cause: error });
     if (error instanceof Error) throw error;

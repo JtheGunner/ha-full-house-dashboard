@@ -37,6 +37,11 @@ export interface Relation {
   shown: boolean;
   /** Whether it may even count without an answer. */
   isSure?: boolean;
+  /**
+   * Where it is not shown, one sensor in each of the areas that are most likely, the best first. The
+   * user can be asked which of them it is.
+   */
+  candidates?: string[];
 }
 
 /** Work that can pause at each step, because without a worker it runs beside the display. */

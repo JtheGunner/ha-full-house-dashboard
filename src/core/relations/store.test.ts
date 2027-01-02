@@ -5,6 +5,7 @@ import { longestBlock } from "../../../test/longest-block";
 import { DAY, END, pastOf, roomsWithSensors, rowsOf } from "../../../test/past";
 import { limit } from "../../../test/speed";
 import type { HomeAssistant } from "../types";
+import type { Relation } from "./types";
 
 const KEY = "full-house-relations";
 const HOUR = DAY / 24;
@@ -360,6 +361,41 @@ describe("the relations", () => {
   });
 });
 
+describe("the rooms to ask about", () => {
+  const SENSORS = ["motion_0", "motion_1", "motion_2"].map((name) => `binary_sensor.${name}`);
+
+  it("are kept, but not those of a sensor that was hidden meanwhile", async () => {
+    const { hass } = server(roomsWithSensors(3));
+    const first = await open();
+    first.askForRelations(hass);
+    await settle();
+    const kept = JSON.parse(localStorage.getItem(KEY)!) as { relations: Relation[] };
+    const [a, b] = SENSORS as [string, string, string];
+    const unclear = { a, b, confidence: 0.5, shown: false, candidates: SENSORS.slice(1) };
+    kept.relations = [{ relation: "same_room", ...unclear }];
+    localStorage.setItem(KEY, JSON.stringify(kept));
+
+    const second = await open();
+    expect(second.relationsOf(hass)).toEqual(kept.relations);
+    second.askForRelations(hass, (id) => id === SENSORS[2]);
+    const [left] = second.relationsOf(hass)!;
+    expect(left!.candidates).toEqual([b]);
+    const after = JSON.parse(localStorage.getItem(KEY)!) as { relations: Relation[] };
+    expect(after.relations).toEqual([left]);
+  });
+
+  it("mean nothing where they are broken", async () => {
+    const { hass } = server();
+    const first = await open();
+    first.askForRelations(hass);
+    await settle();
+    const kept = JSON.parse(localStorage.getItem(KEY)!) as { relations: object[] };
+    kept.relations[0] = { ...kept.relations[0], candidates: [1] };
+    localStorage.setItem(KEY, JSON.stringify(kept));
+    expect((await open()).relationsOf(hass)).toBeUndefined();
+  });
+});
+
 describe("what the browser keeps", () => {
   it("is only what was found and for which entities", async () => {
     const { hass } = server();
@@ -382,9 +418,9 @@ describe("what the browser keeps", () => {
     ["[]"],
     ["{}"],
     [JSON.stringify({ algorithm: 0, relations: [], entities: [], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 4, relations: [{}], entities: [], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 4, relations: [], entities: [1], calculatedAt: END })],
-    [JSON.stringify({ algorithm: 1, relations: [], entities: [], calculatedAt: END + 1 })],
+    [JSON.stringify({ algorithm: 6, relations: [{}], entities: [], calculatedAt: END })],
+    [JSON.stringify({ algorithm: 6, relations: [], entities: [1], calculatedAt: END })],
+    [JSON.stringify({ algorithm: 6, relations: [], entities: [], calculatedAt: END + 1 })],
   ])("counts for nothing when it is %s", async (kept) => {
     localStorage.setItem(KEY, kept);
     const { hass } = server();
