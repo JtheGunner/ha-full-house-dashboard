@@ -79,19 +79,20 @@ describe("a night", () => {
     await night();
     day = 2;
     expect((await night({ differences: [GONE] })).builds.before).toBe("nightly-20270101");
-    day = 3;
+    // Not on a Sunday, which has the pinned version.
+    day = 4;
     expect((await night()).builds).toEqual({
-      ...{ before: "nightly-20270101", after: "nightly-20270103" },
+      ...{ before: "nightly-20270101", after: "nightly-20270104" },
     });
   });
 
   it("keeps the good build while a break is open, and until one is fine with it", async () => {
     await night();
-    for (day = 2; day <= 4; day += 1)
+    for (day = 4; day <= 5; day += 1)
       expect((await night({ differences: [GONE] })).builds.before).toBe("nightly-20270101");
     expect((await night()).builds.before).toBe("nightly-20270101");
-    day = 6;
-    expect((await night()).builds.before).toBe("nightly-20270105");
+    day = 7;
+    expect((await night()).builds.before).toBe("nightly-20270106");
   });
 
   it("is told of the nights before when they are not in its folder", async () => {

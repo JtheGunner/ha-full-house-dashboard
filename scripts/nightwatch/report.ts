@@ -95,11 +95,14 @@ export function readRecords(root: string): NightRecord[] {
   return records.sort((one, other) => one.started.localeCompare(other.started));
 }
 
-const isFine = ({ counts, result }: RecordedNight): boolean => counts && result === "fine";
+const isFine = ({ counts, isAlarm, result }: RecordedNight): boolean =>
+  counts && !isAlarm && result === "fine";
 
 /** Whether it says which build is good: a fine one is, and a break holds on to the one before it. */
 export const isDecisive = (night: RecordedNight): boolean => night.isAlarm || isFine(night);
 
+/** Sunday, in UTC. */
+const PINNED_DAY = 0;
 /** A week, but for the hours by which one start can be earlier than another. */
 const WEEK_MS = 6.5 * 24 * 60 * 60_000;
 
@@ -110,20 +113,27 @@ const WEEK_MS = 6.5 * 24 * 60 * 60_000;
  * Usually it is the build of the last night that was fine, so that a break is looked for in one night and
  * not in weeks. Two rules keep a break from becoming the new normal:
  * - While one is open, the build from before it stays, until a night is fine with that one.
- * - Once a week it is the pinned release, which shows what came in steps too small to be seen, or what a
- *   night did not say as it was.
+ * - Every Sunday it is the pinned release, which shows what came in steps too small to be seen, or what a
+ *   night did not say as it was. That is up to the calendar alone, for the Home Assistant of a night can
+ *   write whatever it likes into its record. When nothing is known of a Sunday, the next night makes up
+ *   for it.
  */
 export function basesFor(nights: RecordedNight[], pinned: string, now: Date): string[] {
-  const last = nights.filter(isDecisive).at(-1);
-  if (!last) return [pinned];
+  const decisive = nights.filter(isDecisive);
+  if (!decisive.length || now.getUTCDay() === PINNED_DAY) return [pinned];
   const good = nights
     .filter(isFine)
     .map(({ builds }) => builds.after!)
     .reverse();
-  if (last.isAlarm) {
-    const before = last.builds.before!;
+  const open = decisive.slice(decisive.map(isFine).lastIndexOf(true) + 1);
+  if (open.length) {
+    // On a Sunday it was compared with the pinned release in between.
+    const before = open
+      .map(({ builds }) => builds.before!)
+      .filter((id) => id !== pinned)
+      .at(-1);
+    if (!before) return [pinned];
     // Any later one may have the break already.
-    if (before === pinned) return [pinned];
     const older = good.slice(good.includes(before) ? good.indexOf(before) : good.length);
     return [...new Set([before, ...older, pinned])];
   }
@@ -186,7 +196,10 @@ export function describeNight(record: NightRecord | undefined): string {
     [
       "| Step | State | Duration |",
       "| --- | --- | --- |",
-      ...steps.map(({ name, state, seconds }) => `| ${name} | ${state} | ${durationOf(seconds)} |`),
+      ...steps.map(
+        ({ name, state, seconds }) =>
+          `| ${asCode(name)} | ${asCode(state)} | ${durationOf(seconds)} |`,
+      ),
       `| Together | | ${durationOf(record.seconds)} |`,
     ].join("\n"),
     ...(tests ? [`${tests.passed} browser tests passed.`] : []),

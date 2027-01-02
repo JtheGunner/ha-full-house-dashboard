@@ -45,31 +45,48 @@ describe("the build that the next one is compared with", () => {
     expect(basesOn(7, nights)[0]).toBe(nightly(6));
   });
 
-  it("is the pinned release once a week, so that nothing creeps in", () => {
+  // In January 2027 these are Sundays.
+  const [SUNDAY, NEXT_SUNDAY] = [3, 10];
+
+  it("is the pinned release every Sunday, whatever a record says", () => {
     const nights = [
-      night(1, PINNED),
-      ...[2, 3, 4, 5, 6, 7].map((day) => night(day, nightly(day - 1))),
+      night(SUNDAY, PINNED),
+      ...[4, 5, 6, 7, 8, 9].map((day) => night(day, nightly(day - 1))),
     ];
-    expect(basesOn(7, nights.slice(0, 6))[0]).toBe(nightly(6));
-    expect(basesOn(8, nights)).toEqual([PINNED]);
-    // The next start can be some hours earlier or later than the one of a week ago.
-    expect(basesFor(nights, PINNED, new Date("2027-01-08T00:30:00Z"))).toEqual([PINNED]);
+    expect(basesOn(9, nights.slice(0, 6))[0]).toBe(nightly(8));
+    expect(basesOn(NEXT_SUNDAY, nights)).toEqual([PINNED]);
+    // Somebody could write each night that it was compared just now.
+    const forged = nights.map((one) => ({ ...one, builds: { ...one.builds, before: PINNED } }));
+    expect(basesOn(NEXT_SUNDAY, forged)).toEqual([PINNED]);
+    const isOpen = [...forged, night(9, nightly(8), ALARM)];
+    expect(basesOn(NEXT_SUNDAY, isOpen)).toEqual([PINNED]);
+  });
+
+  it("is the pinned release also later in the week when nothing is known of a Sunday", () => {
+    const nights = [
+      ...[night(SUNDAY, PINNED), night(9, nightly(8))],
+      night(NEXT_SUNDAY, PINNED, { counts: false }),
+    ];
+    expect(basesOn(11, nights)).toEqual([PINNED]);
+    nights[2] = night(NEXT_SUNDAY, PINNED);
+    expect(basesOn(11, nights)[0]).toBe(nightly(10));
     // Another release is pinned.
-    expect(basesFor(nights.slice(0, 3), "2027.1.0", new Date(startOf(4)))).toEqual(["2027.1.0"]);
-    // One that says nothing does not do.
-    const lost = night(8, PINNED, { counts: false });
-    expect(basesOn(9, [...nights, lost])).toEqual([PINNED]);
+    expect(basesFor(nights, "2027.1.0", new Date(startOf(11)))).toEqual(["2027.1.0"]);
+  });
+
+  it("is the one from before an open break again after a Sunday", () => {
+    const nights = [
+      ...[night(4, PINNED), night(5, nightly(4)), night(6, nightly(5), ALARM)],
+      night(NEXT_SUNDAY, PINNED, ALARM),
+    ];
+    expect(basesOn(11, nights)[0]).toBe(nightly(5));
   });
 
   it("stays the pinned release when only that comparison showed a break", () => {
-    const nights = [night(7, nightly(6)), night(8, PINNED, ALARM)];
+    const nights = [night(9, nightly(8)), night(NEXT_SUNDAY, PINNED, ALARM)];
     // Not the night before it, in which the break was there already.
-    expect(basesOn(9, nights)).toEqual([PINNED]);
-    expect(basesOn(10, [...nights, night(9, PINNED)])[0]).toBe(nightly(9));
-  });
-
-  it("is not looked for in the week while another break is open", () => {
-    expect(basesOn(20, [night(1, PINNED), night(2, nightly(1), ALARM)])[0]).toBe(nightly(1));
+    expect(basesOn(11, nights)).toEqual([PINNED]);
+    expect(basesOn(12, [...nights, night(11, PINNED)])[0]).toBe(nightly(11));
   });
 });
 
@@ -89,7 +106,7 @@ describe("what the page of a run shows", () => {
     const text = describeNight(RECORD);
     for (const part of [
       ...["**Fine.**", "This night counts.", "`2026.12.2`", "`nightly-20270102`"],
-      ...["| builds | done | 5 minutes |", "| compare | done | 62 minutes |"],
+      ...["| `builds` | `done` | 5 minutes |", "| `compare` | `done` | 62 minutes |"],
       ...["417 browser tests passed", "`home.spec.ts › shows the rooms (desktop)`"],
     ])
       expect(text).toContain(part);
@@ -136,6 +153,10 @@ describe("what the page of a run shows", () => {
     expect(outside).not.toMatch(/^# Title/m);
     expect(text).not.toContain("\u202e");
     expect(text.match(/`[^`]*@someone[^`]*`/g)).toHaveLength(2);
+    const steps = [{ name: "a | @someone\n# b", state: "<b>" as "done", seconds: 1 }];
+    expect(describeNight({ ...RECORD, steps })).toContain(
+      "| `a @someone # b` | `<b>` | 1 seconds |",
+    );
   });
 
   it("stays short enough for GitHub", () => {
