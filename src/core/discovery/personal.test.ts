@@ -1,3 +1,4 @@
+import { limit } from "../../../test/speed";
 import { describe, expect, it } from "vitest";
 import {
   ADA,
@@ -338,6 +339,15 @@ describe("a device that is not one of a person", () => {
     expect(band.map((value) => isHiddenAlone(value, band))).toEqual([true, false, true]);
     const house = [of("blood_bank_lamp"), of("blood_bank_steps")];
     expect(house.map((value) => isHiddenAlone(value, house))).toEqual([false, false]);
+  });
+
+  it("decides about thousands of values of one device without a delay", () => {
+    const many = Array.from({ length: 2000 }, (_, index) =>
+      fact("", "", "enum", { id: `sensor.gate_value_${index}`, options: ["a", "b"] }),
+    );
+    const start = performance.now();
+    expect(many.some((value) => isHiddenAlone(value, many))).toBe(false);
+    expect(performance.now() - start).toBeLessThan(limit(50));
   });
 
   it("hides a value of a body also as a diagnostic, and never a battery", () => {

@@ -264,7 +264,9 @@ function isOfBody(fact: Fact, beside: readonly Fact[]): boolean {
     return false;
   if (!mayBeOfBody(fact)) return false;
   // What an integration names only in the id counts as well, but "steps" may be those of a house.
-  const named = fact.key || wordsOfId(fact, beside).replace(/(^|_)steps(?=_|$)/, "");
+  // Only an id with such a word is compared with the others, because a device can have thousands.
+  const inId = !fact.key && MAY_BE_OF_BODY.test(fact.id) ? wordsOfId(fact, beside) : "";
+  const named = fact.key || inId.replace(/(^|_)steps(?=_|$)/, "");
   const words = new Set(named.split("_"));
   if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;
   // A device that reports sleep as an event follows somebody who sleeps.

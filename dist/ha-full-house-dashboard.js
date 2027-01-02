@@ -22295,8 +22295,8 @@ function eh({ options: e }) {
 }
 function th(e, t) {
 	if (!Fh.includes(e.domain) || ["problem", "battery"].includes(e.deviceClass) || !Lh(e)) return !1;
-	let n = e.key || Ad(e, t).replace(/(^|_)steps(?=_|$)/, ""), r = new Set(n.split("_"));
-	return e.unit === "bpm" || r.has("heart") || eh(e) ? !0 : (e.domain === "event" && jh.test(e.key) && !Mh.test(e.key) || kh.some((t) => t(r, e)) || function(e, t) {
+	let n = !e.key && Ih.test(e.id) ? Ad(e, t) : "", r = e.key || n.replace(/(^|_)steps(?=_|$)/, ""), i = new Set(r.split("_"));
+	return e.unit === "bpm" || i.has("heart") || eh(e) ? !0 : (e.domain === "event" && jh.test(e.key) && !Mh.test(e.key) || kh.some((t) => t(i, e)) || function(e, t) {
 		let n = e.key || e.id.slice(e.domain.length + 1);
 		if (!Nh.test(n) && !jh.test(n) || !Ah(t)) return !1;
 		let r = e.key || Ad(e, t) || n;
