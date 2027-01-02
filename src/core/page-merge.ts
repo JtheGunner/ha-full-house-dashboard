@@ -19,6 +19,17 @@ export interface SettingsVersions {
 /** For each own page as it was edited, its address before the changes; nothing for a new page. */
 export type PageOrigins = (string | undefined)[];
 
+export interface PageOptions {
+  /** Without it, a page whose address was changed counts as a new one. */
+  origins?: PageOrigins;
+  /** What was edited may be there already, so an equal new page is the same one. */
+  isSentAgain?: boolean;
+}
+
+/** The address of a dashboard; the first one of Home Assistant has none of its own. */
+export type Dashboard = string | null | undefined;
+const DEFAULT_DASHBOARD = "lovelace";
+
 /** New addresses by the former ones. */
 export type Moved = ReadonlyMap<string, string>;
 
@@ -57,7 +68,8 @@ export function listIn<T>(value: T[] | undefined, instead: T[] = []): T[] {
 }
 
 /** The value with every link to a page that got another address; what is as `before` stays. */
-export function moveLinks<T>(value: T, moved: Moved, dashboard: string, before?: unknown): T {
+export function moveLinks<T>(value: T, moved: Moved, dashboard: Dashboard, before?: unknown): T {
+  const own = dashboard ?? DEFAULT_DASHBOARD;
   const move = (item: unknown, former: unknown, key?: string): unknown => {
     if (former !== undefined && isSame(item, former)) return item;
     if (typeof item === "string") {
@@ -66,9 +78,7 @@ export function moveLinks<T>(value: T, moved: Moved, dashboard: string, before?:
       return item.replace(
         /(^|[^\w.-])\/([\w-]+)\/([\w-]+)/g,
         (link: string, start: string, other: string, target: string) =>
-          other === dashboard && moved.has(target)
-            ? `${start}/${other}/${moved.get(target)}`
-            : link,
+          other === own && moved.has(target) ? `${start}/${other}/${moved.get(target)}` : link,
       );
     }
     if (Array.isArray(item)) {
@@ -87,7 +97,7 @@ export function moveLinks<T>(value: T, moved: Moved, dashboard: string, before?:
 }
 
 /** The next address that is free: after `page-3`, `page-4`; after `garden`, `garden-2`. */
-function freePath(path: string, isTaken: (path: string) => boolean): string {
+export function freePath(path: string, isTaken: (path: string) => boolean): string {
   const [, name = path, number] = /^(.+)-(\d+)$/.exec(path) ?? [];
   let next = number === undefined ? 2 : Number(number) + 1;
   while (isTaken(`${name}-${next}`)) next += 1;
@@ -111,11 +121,8 @@ function movedPages(entries: Entry<ViewConfig>[], { saved, edited }: SettingsVer
   ]);
   for (const entry of entries) {
     const path = pathOf(entry.edited);
-    if (path === undefined || entry.merged === undefined) continue;
-    if (isHeld(entry)) {
-      // Added on both sides, a page can already be there under another address.
-      if (pathOf(entry.merged) !== path) moved.set(path, pathOf(entry.merged)!);
-    } else if (taken.has(path)) {
+    if (path === undefined || entry.merged === undefined || isHeld(entry)) continue;
+    if (taken.has(path)) {
       const next = freePath(path, (other) => taken.has(other) || inUse.has(other));
       taken.add(next);
       moved.set(path, next);
@@ -130,41 +137,27 @@ function movedPages(entries: Entry<ViewConfig>[], { saved, edited }: SettingsVer
  */
 export function mergePages(
   versions: SettingsVersions,
-  origins: PageOrigins | undefined,
-  dashboard: string,
+  { origins, isSentAgain = false }: PageOptions,
   merge: (saved: ViewConfig, opened: ViewConfig, edited: ViewConfig) => ViewConfig,
 ): MergedPages {
   const opened = listIn(versions.opened.views).map(withPath);
   const edited = listIn(versions.edited.views).map(withPath);
   const saved = listIn(versions.saved.views, opened).map(withPath);
   const openedPaths = opened.map(pathOf);
-  const savedPaths = saved.map(pathOf);
   const placeOf = (origin: string | undefined): number | undefined => {
     const place = origin === undefined ? -1 : openedPaths.indexOf(origin);
     return place < 0 ? undefined : place;
   };
-  const editedPaths = edited.map(pathOf);
-  const former = origins ?? editedPaths;
-  /** Saved again after an answer that was lost, a page already has the address it got here. */
-  const formerPath = (path: string | undefined): string | undefined => {
-    const origin = former[editedPaths.indexOf(path)];
-    const isOurs = origin && !openedPaths.includes(path) && !savedPaths.includes(origin);
-    return isOurs ? origin : path;
-  };
+  const former = origins ?? edited.map(pathOf);
   const entries = mergeEntries(
     { saved, opened, edited },
     {
       places: {
-        saved: placesByKey(openedPaths, savedPaths.map(formerPath), (path) => path),
+        saved: placesByKey(opened, saved, pathOf),
         edited: former.map(placeOf),
       },
-      // Saved again after an answer that was lost, a new page can have got another address.
-      isTwin: (theirs, mine) => {
-        const [path, other] = [pathOf(mine), pathOf(theirs)];
-        if (path === undefined || other === undefined || !savedPaths.includes(path)) return false;
-        const same = { ...moveLinks(mine, new Map([[path, other]]), dashboard), path: other };
-        return isSame(theirs, same);
-      },
+      // Two people can each have added an empty page, so equal ones are two.
+      isTwin: (theirs, mine) => isSentAgain && isSame(theirs, mine),
       isChanged: (before, after) => !isSame(before, after),
       merge,
     },
@@ -190,7 +183,7 @@ export function movePages(
   edited: FullHouseConfig,
   opened: FullHouseConfig,
   moved: Moved,
-  dashboard: string,
+  dashboard: Dashboard,
 ): FullHouseConfig {
   const rename = (paths: string[]): string[] => paths.map((path) => moved.get(path) ?? path);
   const next = moveLinks(edited, moved, dashboard, opened);

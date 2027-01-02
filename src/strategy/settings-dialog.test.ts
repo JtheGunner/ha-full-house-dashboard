@@ -337,6 +337,37 @@ describe("fh-settings-dialog", () => {
       expect(savedViews()).toEqual([page("page-1", "Theirs"), page("page-2", "New page")]);
     });
 
+    it.each<[string, object, boolean, string[]]>([
+      ["lost, and another device added an equal one", { code: 3 }, true, ["page-1", "page-2"]],
+      [
+        "a refusal, and another device added an equal one",
+        { code: "no" },
+        false,
+        ["page-1", "page-2"],
+      ],
+      ["lost, and nobody else saved", { code: 3 }, true, ["page-1"]],
+    ])("saves a new page again: the answer was %s", async (_, error, isSaved, expected) => {
+      let failure: object | undefined = { message: "Failed", ...error };
+      const now: { strategy: FullHouseConfig } = { strategy: CONFIG };
+      const fail = (): null => {
+        if (!failure) return null;
+        if (isSaved) now.strategy = sent.at(-1)!.config!.strategy!;
+        throw failure;
+      };
+      const dialog = await open(CONFIG, fail, now, "strategy");
+      await pressIn(dialog, ".add-page");
+      await press(dialog, "button.primary");
+      failure = undefined;
+      const { views = [] } = now.strategy;
+      if (expected.length > views.length)
+        now.strategy = {
+          ...now.strategy,
+          views: [...views, page(`page-${views.length + 1}`, "New page")],
+        };
+      await press(dialog, "button.primary");
+      expect(savedViews()).toEqual(expected.map((path) => page(path, "New page")));
+    });
+
     it("keeps the lists of a dashboard after Take control, too", async () => {
       const before: FullHouseConfig = { ...CONFIG, hide: ["light.a"] };
       const theirs = { ...before, hide: ["light.a", "light.t"], bar: { order: ["garden"] } };

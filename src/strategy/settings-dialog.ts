@@ -5,7 +5,7 @@ import { t } from "../core/i18n";
 import { HOME_PATH, navigate, TOPIC_PATHS } from "../core/navigate";
 import type { SavedSettings, SettingsSource } from "../core/saved-dashboard";
 import type { PageOrigins } from "../core/page-merge";
-import { mergeSettings } from "../core/settings-merge";
+import { saveEdited, type Attempt } from "../core/save-attempt";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
 import { BackButton } from "../popup/back-button";
@@ -127,6 +127,8 @@ export class SettingsDialog extends LitElement {
   urlPath: string | null = null;
   /** Of the own pages in `edited`. */
   private pageOrigins: PageOrigins | undefined;
+  /** What was sent without an answer; nobody knows whether it was saved. */
+  private lost: Attempt | undefined;
   private path = "";
   private readonly backButton = new BackButton(() => this.requestClose());
 
@@ -279,14 +281,16 @@ export class SettingsDialog extends LitElement {
     this.yaml = "";
     const options = { origins: this.pageOrigins, dashboard: this.urlPath };
     let strategy = edited;
+    let attempt: Attempt | undefined;
     try {
-      await saveSettings(
-        hass,
-        this.urlPath,
-        (saved) => (strategy = mergeSettings(saved, opened, edited, options)),
-      );
+      await saveSettings(hass, this.urlPath, (saved) => {
+        const next = saveEdited(saved, opened, edited, options, this.lost);
+        ({ attempt, settings: strategy } = next);
+        return strategy;
+      });
       this.remove();
     } catch (error) {
+      if (error instanceof SaveError && error.isAnswerLost) this.lost = attempt;
       if (error instanceof SaveError && error.reason === "yaml") {
         this.message = t(hass, error.block ? "yaml_settings" : "yaml_strategy");
         this.yaml = toYaml(error.block ?? { strategy });

@@ -21,7 +21,9 @@ import {
   mergeBar,
   mergePages,
   movePages,
-  type PageOrigins,
+  type Dashboard,
+  type Moved,
+  type PageOptions,
   type SettingsVersions,
 } from "./page-merge";
 
@@ -100,6 +102,7 @@ const byContent = (likeness: Likeness<unknown>, merge: Merge): Merge =>
         saved: placesByContent(versions.opened, versions.saved, likeness),
         edited: placesByContent(versions.opened, versions.edited, likeness),
       },
+      // Nobody needs the same card or rule twice, also when two people have each added it.
       isTwin: isSame,
       isChanged: (before, after) => !isSame(before, after),
       merge,
@@ -199,15 +202,18 @@ function page(saved: ViewConfig, opened: ViewConfig, edited: ViewConfig): ViewCo
   return next;
 }
 
-export interface MergeOptions {
-  /** Without it, a page whose address was changed counts as a new one. */
-  origins?: PageOrigins;
-  /** The address of the dashboard, for links to its pages. */
-  dashboard?: string | null;
-}
+/** The pages edited here that get another address because somebody else has taken theirs. */
+export const movedAddresses = (
+  saved: FullHouseConfig,
+  opened: FullHouseConfig,
+  edited: FullHouseConfig,
+  options: MergeOptions,
+): Moved => mergePages({ saved, opened, edited }, options, page).moved;
 
-/** Home Assistant's first dashboard, which has no address of its own. */
-const DEFAULT_DASHBOARD = "lovelace";
+export interface MergeOptions extends PageOptions {
+  /** For links to its pages. */
+  dashboard?: Dashboard;
+}
 
 /**
  * Applies to `saved` what was changed between `opened` and `edited`. Whatever else has been saved
@@ -217,15 +223,14 @@ export function mergeSettings(
   saved: FullHouseConfig,
   opened: FullHouseConfig,
   edited: FullHouseConfig,
-  { origins, dashboard }: MergeOptions = {},
+  options: MergeOptions = {},
 ): FullHouseConfig {
   const versions: SettingsVersions = { saved, opened, edited };
-  const address = dashboard ?? DEFAULT_DASHBOARD;
-  const { views, pages, moved } = mergePages(versions, origins, address, page);
+  const { views, pages, moved } = mergePages(versions, options, page);
   if (moved.size > 0)
-    return mergeSettings(saved, opened, movePages(edited, opened, moved, address), {
-      origins: origins ?? edited.views?.map(viewPath),
-      dashboard,
+    return mergeSettings(saved, opened, movePages(edited, opened, moved, options.dashboard), {
+      ...options,
+      origins: options.origins ?? edited.views?.map(viewPath),
     });
   const merged = settings(saved, opened, edited) as FullHouseConfig;
   if (isSame([opened.views, opened.bar], [edited.views, edited.bar])) return merged;

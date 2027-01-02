@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { validateConfig, type FullHouseConfig, type ViewConfig } from "./config";
 import type { PageOrigins } from "./page-merge";
 import { addPage, changePage, hideInBar, orderBar, ownPaths, removePage } from "./settings-edit";
+import { saveEdited } from "./save-attempt";
 import { mergeSettings } from "./settings-merge";
 
 const type = "custom:full-house";
@@ -23,7 +24,7 @@ const garden = page("garden");
 const office = page("office");
 const opened: FullHouseConfig = { type, views: [garden, office] };
 
-/** Merges, and checks what always holds: the result is valid, and saving again changes nothing. */
+/** Merges, and checks what always holds: the result is valid, and sending it again changes nothing. */
 function merge(
   saved: FullHouseConfig,
   edited: FullHouseConfig,
@@ -31,9 +32,9 @@ function merge(
   origins: PageOrigins | undefined = undefined,
 ): FullHouseConfig {
   const options = { origins, dashboard: DASHBOARD };
-  const merged = mergeSettings(saved, before, edited, options);
+  const { settings: merged, attempt } = saveEdited(saved, before, edited, options);
   expect(() => validateConfig(merged)).not.toThrow();
-  expect(mergeSettings(merged, before, edited, options)).toEqual(merged);
+  expect(saveEdited(merged, before, edited, options, attempt).settings).toEqual(merged);
   return merged;
 }
 
@@ -61,7 +62,7 @@ describe("own pages that were changed at the same time", () => {
     const added = { type, views: [garden, office, page("attic", { title: "Mine" })] };
     expect(ownPaths(merge(saved, added)).slice(2)).toEqual(["attic", "attic-2"]);
     const renamed = { type, views: [{ ...garden, path: "attic" }, office] };
-    const merged = mergeSettings(saved, opened, renamed, { origins: ["garden", "office"] });
+    const merged = merge(saved, renamed, opened, ["garden", "office"]);
     expect(ownPaths(merged)).toEqual(["attic-2", "office", "attic"]);
   });
 
@@ -143,18 +144,12 @@ describe("own pages that were changed at the same time", () => {
     expect(ownPaths(merge(saved, edited)).slice(2)).toEqual(["Attic", "attic"]);
   });
 
-  it("does not add the same page twice", () => {
+  it("keeps both of two pages that happen to be equal", () => {
     const added = addPage(opened, "New page");
-    expect(merge(added, added)).toEqual(added);
-  });
-
-  it("does not add a page again that was saved under another address", () => {
-    const edited = {
-      type,
-      views: [garden, office, page("page-3", { title: "Mine", cards: [link("page-3")] })],
-    };
-    const merged = merge(addPage(opened, "Theirs"), edited);
-    expect(ownPaths(merged).slice(2)).toEqual(["page-3", "page-4"]);
+    expect(merge(added, added).views!.slice(2)).toEqual([
+      page("page-3", { title: "New page" }),
+      page("page-4", { title: "New page" }),
+    ]);
   });
 
   it("lets the later save win where both changed the same of a page, and keeps the rest", () => {
