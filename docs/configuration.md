@@ -175,7 +175,7 @@ After "Take control" the rules stay in the settings behind the gear, see [there]
 
 ## Topics
 
-What concerns the whole home has a page: **Today**, **Household** and **Security**. The next event stands beside the date at the top of the home view, or the number of open tasks where nothing is planned for seven days; the other two have a tile there. [**Projects** and **Technology**](#projects-and-technology) follow where the home has something of them. A home with too little for both Household and Security gets one shared tile, and a single machine or contact stays in its room.
+What concerns the whole home has a page: **Today**, **Household** and **Security**. The next event stands beside the date at the top of the home view, or the number of open tasks where nothing is planned for seven days; the other two have a tile there. [**Projects** and **Technology**](#projects-and-technology) follow where the home has something of them, and last [**Activity**](#activity), which only the person sees whom it is about. A home with too little for both Household and Security gets one shared tile, and a single machine or contact stays in its room.
 
 The dashboard decides in three steps:
 
@@ -204,18 +204,20 @@ topics:
     github: leave_out
 ```
 
-| Key                | Meaning                                                                                                                                                                                                                                                                                                                                                                                               | Without it                                       |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `show`             | Entities that are shown whatever their points are, as long as the dashboard recognised what they can do. It also answers an open question with yes, such as "Is this a window?" A calendar here also shows events that only count, such as week numbers                                                                                                                                               | The points decide; an open question stays open   |
-| `used`             | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question                                                                                                                                                                                                                                                                                 | Read from the key; if that is unclear, it asks   |
-| `leave_out`        | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part                                                                                                                                                                | Nothing is left out                              |
-| `switchable`       | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question, and the room tile counts them while they are on | No switch on the card, and the popup asks first  |
-| `hide`             | Whole topics: `today`, `household`, `security`, `development` (Projects) or `technology`. They have no tile, no page and nothing beside the date; a machine that runs is still under "Active now"                                                                                                                                                                                                     | Every topic that has something to show           |
-| `presence`         | For a person, the entity that tells whether it is at home, see [Who is at home](#who-is-at-home)                                                                                                                                                                                                                                                                                                      | The dashboard decides                            |
-| `names`            | What the pages are called instead: `today`, `household`, `security`, `development` (Projects) and `technology`, see [Names of the pages](#names-of-the-pages)                                                                                                                                                                                                                                         | The usual names                                  |
-| `show_to_everyone` | `true`: everybody sees the pages Projects and Technology, see [Projects and Technology](#projects-and-technology)                                                                                                                                                                                                                                                                                     | Only administrators see them                     |
-| `fields`           | Whether a whole field of life is wanted: `show` or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                                                                 | Three fields are clear, the others are suggested |
-| `sources`          | Where one integration or device belongs: the name of a field, or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                                                   | The dashboard decides                            |
+| Key                | Meaning                                                                                                                                                                                                                                                                                                                                                                                               | Without it                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `show`             | Entities that are shown whatever their points are, as long as the dashboard recognised what they can do. It also answers an open question with yes, such as "Is this a window?" A calendar here also shows events that only count, such as week numbers                                                                                                                                               | The points decide; an open question stays open            |
+| `used`             | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question                                                                                                                                                                                                                                                                                 | Read from the key; if that is unclear, it asks            |
+| `leave_out`        | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part. A value on the page Activity leaves out only that value, which stays hidden from others                                                                       | Nothing is left out                                       |
+| `switchable`       | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question, and the room tile counts them while they are on | No switch on the card, and the popup asks first           |
+| `hide`             | Whole topics: `today`, `household`, `security`, `development` (Projects), `technology` or `activity`. They have no tile, no page and nothing beside the date; a machine that runs is still under "Active now"                                                                                                                                                                                         | Every topic that has something to show                    |
+| `presence`         | For a person, the entity that tells whether it is at home, see [Who is at home](#who-is-at-home)                                                                                                                                                                                                                                                                                                      | The dashboard decides                                     |
+| `names`            | What the pages are called instead: `today`, `household`, `security`, `development` (Projects), `technology` and `activity`, see [Names of the pages](#names-of-the-pages)                                                                                                                                                                                                                             | The usual names                                           |
+| `show_to_everyone` | `true`: everybody sees the pages Projects and Technology, see [Projects and Technology](#projects-and-technology)                                                                                                                                                                                                                                                                                     | Only administrators see them                              |
+| `owners`           | Whose a watch, a phone or a scale is: the id of the device, then the person, see [Activity](#activity)                                                                                                                                                                                                                                                                                                | Only what is beyond doubt; else an administrator is asked |
+| `hide_weight`      | `true`: the page Activity has no weight                                                                                                                                                                                                                                                                                                                                                               | The last weight is at the end of the page                 |
+| `fields`           | Whether a whole field of life is wanted: `show` or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                                                                 | Four fields are clear, the others are suggested           |
+| `sources`          | Where one integration or device belongs: the name of a field, or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                                                   | The dashboard decides                                     |
 
 What wins, the strongest first:
 
@@ -230,7 +232,7 @@ What wins, the strongest first:
 Every automatic page can have a name of your own, in the settings under [Pages](#pages-in-the-settings) or with `names`. It is used wherever the page is named: on its tile, as its title, in the bar, on "What was found" and in the moment area. An empty field in the settings brings the usual name back. After "Take control" the title of a page and the headings of Household and Security on a shared page are cards that you change yourself, see [there](#after-take-control).
 
 - **A shared page** keeps its usual name until one of its two topics has a name of its own. Then it is called after both, such as "Chores and Security". In the settings its row has a field for each topic. When each topic gets a page of its own later, the names are already there.
-- **A page that is not there**, because its topic is hidden or has too little to show, is not in the settings. Its name stays stored and counts again when the page is back.
+- **A page that is not there**, because its topic is hidden or has too little to show, is not in the settings. Its name stays stored and counts again when the page is back. Only [Activity](#activity) has its row before.
 - **The home page** has its name in the bar only: `home` under [`bar`](#bar-at-the-bottom).
 - "Today" as a day stays as it is, such as in the calendar.
 
@@ -259,6 +261,43 @@ At first, only administrators see tile, page and entry in the bar. Show them to 
 > [!IMPORTANT]
 > This is no access control. It only keeps the dashboard of others tidy: every user of Home Assistant can still read the values, in other dashboards and in the details of an entity.
 
+### Activity
+
+A small tile shows the steps of today, and its page the rest: distance, floors and active calories, the last seven days, the last night, and at the end the pulse at rest and the weight. It reads watches, phones, scales and sleep trackers of any integration. What a device does not tell is not there, and there are no goals and no judgement.
+
+**Only the person whom the values are about sees them:** tile, page and entry in the bar are missing for everybody else, also for administrators. For that, the dashboard has to know two things:
+
+- **Who you are:** the person in Home Assistant needs its user, under **Settings > People**.
+- **Whose the device is:** this is clear where only one person is in Home Assistant, or where a tracker of exactly one person is on the same device, as with a phone. A name that looks alike is no proof. Otherwise "What was found" asks an administrator whose it is. The question names the device and what kinds of values it has, never a value. Until it is answered, nobody sees anything. If you delete the person you chose, the device does not pass to anybody else: it is asked about again. A tracker of a pet that tells pulse and breathing looks like one of a person: leave it out on "What was found", and its values stay hidden from others.
+
+Everything else on such a device is for its owner only as well, such as a calendar with workouts, a list, a picture, a camera or a goal. Visible to everybody stay where it is, its battery and charging state, its connection and faults, danger, and what operates it.
+
+The answer is stored under `owners`:
+
+```yaml
+topics:
+  owners:
+    0123456789abcdef0123456789abcdef: person.ada # a device, by its id in Home Assistant
+  hide_weight: true
+```
+
+In the settings, the row of the page under [Pages](#pages-in-the-settings) has its name and the switch **Hide the weight**. Every administrator sees this row, without a value and without the name of a device or a person.
+
+What the page says about time:
+
+- **Today** is the day where your home is. Values that are not from today never stand there. With none yet, the page says so and when the device was synchronised last, and shows the day before with its date.
+- If a service fails during the day, the steps that were known today stay, with the time of the last one.
+- What has had no value since before yesterday is at the end of the page, with the date of the last one. The last seven days stay, with a dash for each day without values.
+- A pulse or a weight stays with its date while its sensor is not reachable, such as a scale between two weighings. Only a pulse that has been missing since before yesterday moves to the end.
+- A watch and a phone that count the same steps are never added. The watch counts, and the phone only once the watch has fallen silent.
+- Where clocks differ from UTC by a part of an hour, as in India or Nepal, the statistics do not know the last minutes before midnight: an earlier day then ends with its last value before them.
+- A phone often counts all steps since it was switched on. The page shows what was added on a day, so a new phone has no number on its first day.
+- Whether a device starts from zero every day is told by its past. Until that is clear, only the days are shown that are certain, the others have a dash, and for today the page says that it is not known from when the values are. With a watch that is synchronised once each evening, this mostly takes about a week. One that is synchronised only in the morning has no number, because nobody knows what the rest of the day added.
+- The last seven days come from the long-term statistics and the history of Home Assistant. Where neither has them, they are missing, and the rest of the page is there.
+
+> [!IMPORTANT]
+> This is no access control. The dashboard shows the values to nobody else, but Home Assistant itself does: every user can still read them in other dashboards, in the history and in the details of an entity. On a device that is not one of a person, such as a radar for presence that feels pulse and breathing, a value is kept from others only where the key, class or unit that the integration gives it says that it is about a human body: pulse, breathing rate, values of the blood such as its pressure, temperature of body or skin, body fat and steps. A value whose integration does not say so, such as a plain temperature or percentage, is not recognised and stays visible, whatever its name is. The weight on a kitchen scale or of a cat, the oxygen in an aquarium and the sleep mode of a device stay visible. Whether somebody lies in bed also stays visible as presence in the room, when a sensor of class `occupancy` says so. Hiding an entity or leaving it out never shows others more of its device: without its hidden steps, a phone is still one of a person. An entity that is disabled in Home Assistant is unknown to the dashboard, though. If the rest of a device no longer tells that it is one of a person, name that person under `owners`. An entity that you choose yourself, for a card, a room tile or the moment area, is shown to everybody who sees that card.
+
 ### Fields and suggestions
 
 Many sensors belong to no topic, but still say something useful. The dashboard sorts them into seven **fields** of life. It goes by class, unit and the key of the integration, never by names or present values, and one sensor alone is mostly not enough:
@@ -266,7 +305,7 @@ Many sensors belong to no topic, but still say something useful. The dashboard s
 | Field         | Recognised by                                                                                                                                                | Without your choice |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
 | `activity`    | Steps. Distance, floors, calories and active minutes only count on the same device                                                                           | Recognised at once  |
-| `health`      | Two different values such as weight, pulse, sleep or body fat on one device, or one beside steps                                                             | Suggested           |
+| `health`      | Two different values such as weight, pulse, sleep or body fat on one device, two about a night, or one beside steps                                          | Recognised at once  |
 | `technology`  | Two different values such as storage, traffic, load, response time or a fault; one of the first three is needed; or the diagnostics of a server or a storage | Recognised at once  |
 | `development` | Three different values about repositories, changes, tickets, builds or releases. It is called "Projects" in the dashboard                                    | Recognised at once  |
 | `energy`      | Three devices that measure power or energy, or one meter for the grid or a solar system                                                                      | Suggested           |
@@ -274,7 +313,7 @@ Many sensors belong to no topic, but still say something useful. The dashboard s
 | `environment` | Air quality, pollen, UV or the carbon intensity of electricity, from outside. What measures a room, or also tells the weather, is none                       | Suggested           |
 
 > [!NOTE]
-> `development` and `technology` have [pages](#projects-and-technology). The others have none yet: "What was found" lists them under **Without a page yet**, and your choice is kept for the time when they have one.
+> `development` and `technology` have [pages](#projects-and-technology), and `activity` and `health` share [Activity](#activity). The others have none yet: "What was found" lists them under **Without a page yet**, and your choice is kept for the time when they have one.
 
 **Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, below the rooms and the topics. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. Its "Show" asks where it belongs. Several such devices of one integration are one question under its name, and the answer also covers those that are added later. If the integration has other things as well, such as sockets, or only carries devices of others, such as MQTT, ESPHome or Zigbee, devices that measure the same are one question ("MQTT · 300 devices"), and the answer is stored for each of them. After "Show", devices of that kind that are added later are therefore a new question. Once you leave a device out, the dashboard does not ask about others of the same integration that measure nothing further, also when they are added later; you can still add them at the end of the page. What you left out is listed in the same way under **Left out**, and **Show** there takes it back for all of them, so that the question comes again. Different integrations take turns, so that one with many kinds of devices does not push out the others.
 
@@ -282,7 +321,7 @@ Nothing is suggested that the dashboard shows already, that has no value at the 
 
 What fits nowhere is only counted at the end of the page, and so is everything that could be a question but is none at the moment. An administrator can put both into a field there with **Add**. Once opened, the list says for the latter which field it speaks of or what it measures, and why it is no question: it has no current value, other questions come first, the dashboard shows it elsewhere already, or you left out a device like it. Where an integration only carries devices of others, such as MQTT, this stands at each device.
 
-Lines about health are shown to administrators only.
+Lines about activity and health are shown to administrators and to the person whom they are about, and never have a value. Whose a device is comes first among the questions.
 
 The buttons store your choice, so you need not write it yourself:
 
@@ -290,7 +329,7 @@ The buttons store your choice, so you need not write it yourself:
 topics:
   fields:
     energy: show # or leave_out
-    health: leave_out
+    health: leave_out # no pulse, sleep and weight on the page Activity
   sources:
     github: leave_out # an integration
     0123456789abcdef0123456789abcdef: environment # a device, by its id in Home Assistant
@@ -353,11 +392,11 @@ You need not write it yourself. While the switch is off and the lamp is unavaila
 
 ## Own pages
 
-A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number, start with `room-` or be one of the paths of the topics: `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-projects`, `topic-technology`, `topic-projects-technology`, `topic-unassigned` and `topic-found`. Cards that are not from this project take on the colours, corners and font of the dashboard.
+A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number, start with `room-` or be one of the paths of the topics: `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-projects`, `topic-technology`, `topic-projects-technology`, `topic-activity`, `topic-unassigned` and `topic-found`. Cards that are not from this project take on the colours, corners and font of the dashboard.
 
 ## Bar at the bottom
 
-The bar changes between the pages, from every page and every room. It appears as soon as there is a second page besides the home page, and shows them in this order: the home page, Today, Household and Security, or the shared page of these two, then Projects and Technology, or the shared page of those two, and last your own pages as they stand in `views`. `order` changes this, also for your own pages. In a room, on devices without a room and on "What was found", the home page is marked, and a tap leads there.
+The bar changes between the pages, from every page and every room. It appears as soon as there is a second page besides the home page, and shows them in this order: the home page, Today, Household and Security, or the shared page of these two, then Projects and Technology, or the shared page of those two, then Activity for the person whom it is about, and last your own pages as they stand in `views`. `order` changes this, also for your own pages. In a room, on devices without a room and on "What was found", the home page is marked, and a tap leads there.
 
 A small number says how much is open, dangerous or needs you on a page. In the colour of a warning it means danger.
 
@@ -374,22 +413,23 @@ bar:
 | `hide`  | Paths of pages that the bar leaves out. You still reach them with their address and their tile | All pages       |
 | `order` | Paths of the pages that come first, after the home page. The others follow in the order above  | The order above |
 
-The paths of the automatic pages are `topic-today`, `topic-household`, `topic-security` and `topic-home`, the shared page of the last two, then `topic-projects`, `topic-technology` and `topic-projects-technology`, which is theirs. An own page has its `path`. The home page always comes first and cannot be hidden. A path without a page is ignored.
+The paths of the automatic pages are `topic-today`, `topic-household`, `topic-security` and `topic-home`, the shared page of the last two, then `topic-projects`, `topic-technology` and `topic-projects-technology`, which is theirs, and `topic-activity`. An own page has its `path`. The home page always comes first and cannot be hidden. A path without a page is ignored.
 
 The bar also leaves out a page whose topic is hidden with [`topics: hide`](#topics), a page that `visible` does not show to the user, and own pages with `subview: true`.
 
 ### Pages in the settings
 
-In the settings, **Pages** lists every page once, in the order of the bar. The automatic ones are there as soon as your home has enough for them.
+In the settings, **Pages** lists every page once, in the order of the bar. The automatic ones are there as soon as your home has enough for them. [Activity](#activity) is there as soon as a device tells about somebody: below the others while it has no page, for example because nobody has said yet whose the device is.
 
-| Page                             | Sort and hide in the bar | What you can change                                                                 |
-| -------------------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
-| The home page                    | No, it is always first   | Its name in the bar                                                                 |
-| Today, Household, Security       | Yes                      | Its name                                                                            |
-| Projects, Technology             | Yes                      | Its name, and whether everybody sees both                                           |
-| A page that two topics share     | Yes                      | A name for each topic; for Projects and Technology also whether everybody sees them |
-| An own page                      | Yes                      | Title, icon, address and cards; you can also remove it                              |
-| An own page with `subview: true` | No, it is not in the bar | The same                                                                            |
+| Page                             | Sort and hide in the bar        | What you can change                                                                 |
+| -------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| The home page                    | No, it is always first          | Its name in the bar                                                                 |
+| Today, Household, Security       | Yes                             | Its name                                                                            |
+| Projects, Technology             | Yes                             | Its name, and whether everybody sees both                                           |
+| Activity                         | Yes, once somebody has the page | Its name, and whether it has the weight                                             |
+| A page that two topics share     | Yes                             | A name for each topic; for Projects and Technology also whether everybody sees them |
+| An own page                      | Yes                             | Title, icon, address and cards; you can also remove it                              |
+| An own page with `subview: true` | No, it is not in the bar        | The same                                                                            |
 
 - The handle sorts, with the mouse, a finger or the arrow keys, and stores `bar: order`. The order of `views` stays as it is. **Default order** removes what is stored.
 - The eye hides a page in the bar only. To leave out a whole topic, use [`topics: hide`](#topics).

@@ -27,6 +27,7 @@ import {
 import { iconOf, momentAt, ruleCalendars } from "../core/moment/engine";
 import { LookTimer } from "../core/moment/look-timer";
 import { hasContent, isGoneForGood, type TileContext } from "../core/moment/tiles";
+import { isHiddenValue } from "../core/discovery/personal";
 import { memoryAfter, whenOf, type FormMemory } from "../core/moment/when-fields";
 import { joined, whenText } from "../core/moment/when-text";
 import { moveItem } from "../core/popup-edit";
@@ -44,11 +45,6 @@ import { form, partStyles, row, text, tool, type List } from "./settings-parts";
 const LIST = "moment";
 /** The key of the last row; the others have numbers. */
 const OTHERWISE = "otherwise";
-
-const calendarsIn = (hass: HomeAssistant): string[] =>
-  Object.keys(hass.states).filter(
-    (id) => domainOf(id) === "calendar" && !hass.entities[id]?.hidden,
-  );
 
 /** The day at home. */
 const todayAt = (hass: HomeAssistant): string => dayOf(hass, new Date());
@@ -196,7 +192,7 @@ export class MomentSettings extends LitElement {
       ${this.list(hass, config)}
       <div class="row">
         ${this.adding(hass, "time")} ${this.adding(hass, "date")}
-        ${calendarsIn(hass).length > 0 ? this.adding(hass, "calendar") : nothing}
+        ${this.calendarsIn(hass).length > 0 ? this.adding(hass, "calendar") : nothing}
         <button class="suggest" @click=${this.suggest}>
           <ha-icon icon="mdi:auto-fix"></ha-icon>${t(hass, "moment_suggest")}
         </button>
@@ -290,13 +286,13 @@ export class MomentSettings extends LitElement {
         html`${ruleForm(
           hass,
           rule,
-          { hasCalendars: calendarsIn(hass).length > 0, today, memory: this.memory },
+          { hasCalendars: this.calendarsIn(hass).length > 0, today, memory: this.memory },
           {
             rule: (changed) => change((moment, index) => changeRule(moment, index, changed)),
             kind: (type) => {
               this.memory = {};
               change((moment, index) =>
-                changeKind(moment, index, type, calendarsIn(hass)[0], today),
+                changeKind(moment, index, type, this.calendarsIn(hass)[0], today),
               );
             },
             when: (changed) =>
@@ -369,6 +365,16 @@ export class MomentSettings extends LitElement {
     return String(this.lastKey);
   }
 
+  /** What a new rule can begin with, without what is for somebody else only. */
+  private calendarsIn(hass: HomeAssistant): string[] {
+    const ids = Object.keys(hass.states).filter(
+      (id) => domainOf(id) === "calendar" && !hass.entities[id]?.hidden,
+    );
+    if (ids.length === 0 || !this.config) return ids;
+    const discovery = discoveryFor(hass, this.config);
+    return ids.filter((id) => !isHiddenValue(hass, discovery, id));
+  }
+
   private add(type: WhenType): void {
     const { hass } = this;
     if (!hass) return;
@@ -378,7 +384,7 @@ export class MomentSettings extends LitElement {
       this.moment,
       type,
       t(hass, "moment_new_rule"),
-      calendarsIn(hass)[0],
+      this.calendarsIn(hass)[0],
       todayAt(hass),
     );
     this.keys = [...this.keys.slice(0, index), key, ...this.keys.slice(index)];

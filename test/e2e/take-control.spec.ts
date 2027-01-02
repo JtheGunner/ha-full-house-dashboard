@@ -2,7 +2,12 @@ import type { Page } from "@playwright/test";
 import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
-import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
+import {
+  dashboardPath,
+  ownerOfWatch,
+  saveDashboard,
+  savePlainDashboard,
+} from "./support/dashboards";
 import { deviceOf } from "./support/devices";
 import { expect, test, type Press } from "./support/fixtures";
 import { asGuest } from "./support/guest";
@@ -173,6 +178,9 @@ test("a suggestion can be decided after taking control", async ({
   press,
   homeAssistant,
 }) => {
+  // Else the question whose the watch is would be among the first three.
+  const owned = await ownerOfWatch(homeAssistant, "person.ben");
+  await saveDashboard(homeAssistant, dashboard.slice(1), { topics: owned });
   await page.goto(`${dashboard}/home`);
   await takeControl(page, press);
   const before = await saved(homeAssistant, dashboard);
@@ -183,7 +191,7 @@ test("a suggestion can be decided after taking control", async ({
   await press(card.getByRole("button", { name: new RegExp(`^${en.show}: ${en.field_energy} · `) }));
   await expect
     .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)
-    .toEqual({ fields: { energy: "show" } });
+    .toEqual({ ...owned, fields: { energy: "show" } });
   await press(card.getByRole("button", { name: new RegExp(`^${en.keep_apart}: `) }));
   await expect
     .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.light_pairs)
@@ -197,6 +205,7 @@ test("a suggestion can be decided after taking control", async ({
   await expect
     .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)
     .toEqual({
+      ...owned,
       fields: { energy: "show" },
       sources: { [await deviceOf(homeAssistant, "sensor.pool_ph")]: "leave_out" },
     });
@@ -262,6 +271,8 @@ test("a page is renamed after taking control, on its tile and in the bar", async
     en.field_development,
     en.field_technology,
     "Garden",
+    // Not in the bar: nobody has said yet whose the watch is.
+    en.field_activity,
   ]);
   // Home Assistant edits the pages of the user now.
   await expect(dialog.getByRole("button", { name: `${en.move}: Garden` })).toBeVisible();

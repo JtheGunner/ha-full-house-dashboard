@@ -1,12 +1,10 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { languageOf, t } from "../core/i18n";
 import { isSameMonth, wordsOfDay } from "../core/topics/calendar-days";
-import { formatDay } from "../core/topics/events";
+import { formatDay, weekdaysOf } from "../core/topics/events";
 import type { HomeAssistant } from "../core/types";
 
 const WEEK = 7;
-/** A longer short form, such as "segunda", does not fit above a day on a phone. */
-const MAX_WEEKDAY_LETTERS = 4;
 
 /** The days of a month with the number of their events. Fires `fh-choose` with the day pressed. */
 export class MonthGrid extends LitElement {
@@ -137,11 +135,7 @@ export class MonthGrid extends LitElement {
   }
 
   private weekdays(hass: HomeAssistant, week: string[]): TemplateResult[] {
-    const named = (weekday: "short" | "narrow"): string[] =>
-      week.map((day) => formatDay(hass, day, { weekday }));
-    const short = named("short");
-    const isLong = short.some((name) => name.length > MAX_WEEKDAY_LETTERS);
-    return (isLong ? named("narrow") : short).map(
+    return weekdaysOf(hass, week).map(
       (name, index) =>
         html`<th scope="col" abbr=${formatDay(hass, week[index]!, { weekday: "long" })}>
           ${name}

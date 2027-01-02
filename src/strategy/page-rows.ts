@@ -30,7 +30,10 @@ export interface PageRows {
   start?: Page;
   /** In the order of the bar. */
   sorted: PageRow[];
-  /** Automatic pages that the bar of a dashboard edited by hand lacks: nothing to sort or hide. */
+  /**
+   * Automatic pages that the bar lacks, with nothing to sort or hide: on a dashboard edited by hand,
+   * and Activity while there is no page of it.
+   */
   outside: PageRow[];
   /** Own pages with `subview: true`. */
   subviews: PageRow[];
@@ -49,7 +52,12 @@ export function pageRows(
   isTakenOver: boolean,
   paths: string[],
 ): PageRows | undefined {
-  if (isTakenOver) return savedRows(hass, config);
+  const rows = isTakenOver ? savedRows(hass, config) : ownRows(hass, config, paths);
+  return rows && withActivity(hass, config, rows);
+}
+
+/** Those of a dashboard that builds itself. */
+function ownRows(hass: HomeAssistant, config: FullHouseConfig, paths: string[]): PageRows {
   const { layout } = discoveryFor(hass, config);
   const automatic = pagesOf(hass, { ...config, views: [] }, layout);
   const views = config.views ?? [];
@@ -64,6 +72,19 @@ export function pageRows(
     subviews: own.filter(({ index }) => views[index]!.subview),
     hasBar: true,
   });
+}
+
+/**
+ * Activity also has a row where a device tells about somebody, or where its settings were changed:
+ * it can be named and lose the weight before the device belongs to anybody.
+ */
+function withActivity(hass: HomeAssistant, config: FullHouseConfig, rows: PageRows): PageRows {
+  if ([...rows.sorted, ...rows.outside].some(({ topic }) => topic === "activity")) return rows;
+  const { names, hide_weight } = config.topics ?? {};
+  const isChanged = hide_weight === true || names?.activity !== undefined;
+  if (!isChanged && discoveryFor(hass, config).personal.length === 0) return rows;
+  const page = named(hass, config, pageOfTopic(hass, "activity"));
+  return { ...rows, outside: [...rows.outside, { page, topic: "activity" }] };
 }
 
 /** What Home Assistant has saved decides, and not what the home has by now. */

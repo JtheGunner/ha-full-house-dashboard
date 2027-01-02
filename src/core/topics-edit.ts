@@ -45,7 +45,7 @@ export const bringBack = (config: FullHouseConfig, id: string): FullHouseConfig 
 /** Stores a choice for names or takes it back; what is left empty goes. */
 function choose(
   config: FullHouseConfig,
-  part: "presence" | "fields" | "sources",
+  part: "presence" | "fields" | "sources" | "owners",
   names: string[],
   choice?: string,
 ): FullHouseConfig {
@@ -78,6 +78,24 @@ export function nameTopic(
   if (Object.keys(names).length === 0) delete topics.names;
   return changeSettings(config, { topics });
 }
+
+/** Whether the page Activity has no weight. */
+export function hideWeight(config: FullHouseConfig, isHidden: boolean): FullHouseConfig {
+  const topics: TopicsConfig = { ...config.topics, hide_weight: true };
+  if (!isHidden) delete topics.hide_weight;
+  return changeSettings(config, { topics });
+}
+
+/** Whose a device is, which also means that it is wanted. */
+export const chooseOwner = (
+  config: FullHouseConfig,
+  device: string,
+  person: string,
+): FullHouseConfig => {
+  const isLeftOut = config.topics?.sources?.[device] === "leave_out";
+  const wanted = isLeftOut ? chooseSource(config, device) : config;
+  return choose(wanted, "owners", [device], person);
+};
 
 /** What the home page is called in the bar; without a name, it has the usual one again. */
 export function nameStart(config: FullHouseConfig, text: string): FullHouseConfig {

@@ -1,5 +1,6 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
+import { isHiddenValue } from "../discovery/personal";
 import { areaRank, deviceEntities, isBatteryLow, lowBatteries, POPUP_DOMAINS } from "../home-model";
 import type { Home } from "../home-model";
 import { languageOf, t, type LocaleKey } from "../i18n";
@@ -42,7 +43,7 @@ export interface HintSource {
   hass: HomeAssistant;
   config: FullHouseConfig;
   home: Home;
-  discovery: Pick<Discovery, "items">;
+  discovery: Pick<Discovery, "items" | "privateOwners">;
   now: Date;
 }
 
@@ -209,11 +210,12 @@ function sayingOf(
   };
 }
 
-function batteriesIn({ hass, home, config }: HintSource, leftOut: ReadonlySet<string>): Found[] {
+function batteriesIn(source: HintSource, leftOut: ReadonlySet<string>): Found[] {
+  const { hass, home } = source;
   return lowBatteries(hass, home)
     .filter((id) => !leftOut.has(id))
     .map((id) => {
-      const entity = mainEntityOf(hass, config, id);
+      const entity = mainEntityOf(source, id);
       return {
         ...batteryText(hass, id),
         key: batteryKey(hass, id),
@@ -251,10 +253,12 @@ function batteryOfPlant(hass: HomeAssistant, home: Home, plant: string): string 
 }
 
 /** What stands for the device of a battery, in the order in which kinds of devices have a popup. */
-function mainEntityOf(hass: HomeAssistant, config: FullHouseConfig, battery: string): string {
+function mainEntityOf({ hass, config, discovery }: HintSource, battery: string): string {
   const rankOf = (id: string): number => POPUP_DOMAINS.indexOf(domainOf(id));
   const [main] = deviceEntities(hass, battery, config.hide)
     .filter((id) => rankOf(id) >= 0 && lookupClass(hass, id) !== "battery")
+    // The battery of a watch is no reason to show what it says about somebody.
+    .filter((id) => !isHiddenValue(hass, discovery, id))
     // What a device reports beside its state, such as sabotage, has the longer id.
     .sort((a, b) => rankOf(a) - rankOf(b) || a.length - b.length);
   return main ?? battery;
