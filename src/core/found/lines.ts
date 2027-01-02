@@ -20,6 +20,7 @@ import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
 import { nameOfTopic } from "../page-names";
+import { closedTo, type Closed } from "./closed";
 import { feedLines } from "./feed-lines";
 import { fieldLines } from "./field-lines";
 import { MACHINE_ICONS, MACHINE_NAMES, refusedMachineLines } from "./machine-lines";
@@ -92,8 +93,10 @@ export function foundIn(
   offered: Map<string, string> = new Map(),
   now = new Date(),
 ): FoundLine[] {
+  const closed = closedTo(hass, config, discovery);
   const context: Context = {
     hass,
+    closed,
     config,
     discovery,
     index: indexOf(discovery),
@@ -124,7 +127,10 @@ export function foundIn(
       .filter((topic) => hidden.has(topic) && hasAny(discovery, topic))
       .map((topic) => hiddenLine(context, topic)),
     ...PAGE_FIELDS.filter(
-      (name) => hidden.has(name) && discovery.fields.fields.some((field) => field.name === name),
+      (name) =>
+        !closed.isField(name) &&
+        hidden.has(name) &&
+        discovery.fields.fields.some((field) => field.name === name),
     ).map((name) => hiddenLine(context, name)),
     ...(discovery.layout.isActivityHidden && discovery.personal.length > 0
       ? [{ ...hiddenLine(context, "activity"), isPrivate: true }]
@@ -135,7 +141,7 @@ export function foundIn(
     ...feedLines(context),
     ...refusedMachineLines(context),
   ];
-  const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
+  const isForUser = ({ isPrivate, owner, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
     isMe(hass, owner) ||
     !(
@@ -156,7 +162,7 @@ export function foundIn(
     groups.indexOf(group) * 100 +
     (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);
   return lines
-    .filter(isVisible)
+    .filter(isForUser)
     .map((line) =>
       line.group === "shown" && !line.place && line.topic
         ? { ...line, place: placeOf(discovery, line.topic, line.subject?.thing) }
@@ -175,6 +181,7 @@ export interface Context {
   discovery: Discovery;
   index: Index;
   chosen: ReadonlySet<string>;
+  closed: Closed;
   offered: Map<string, string>;
   now: Date;
 }
@@ -451,7 +458,7 @@ function hiddenLine({ hass, config }: Context, topic: TopicName | NamedTopic): F
 }
 
 /** What the user wants to see in vain. An entity that does not exist has nothing to say here. */
-function withoutTopic({ hass, config, discovery, index, chosen }: Context): FoundLine[] {
+function withoutTopic({ hass, config, discovery, index, chosen, closed }: Context): FoundLine[] {
   const hidden = entityIdSet(config.hide);
   const text = t(hass, "found_no_topic");
   return [...chosen]
@@ -460,6 +467,7 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
         hass.states[id] &&
         !hidden.has(id) &&
         !isBrowser(hass, id) &&
+        !closed.isEntity(id) &&
         !index.rated.has(id) &&
         !index.doubts.has(id) &&
         !discovery.people.includes(id) &&

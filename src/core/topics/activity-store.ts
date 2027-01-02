@@ -14,8 +14,9 @@ import {
   type Point,
 } from "./past-values";
 
-/** The past changes slowly, and reading it costs Home Assistant something. */
+/** The past changes slowly, and reading it costs Home Assistant something, also where it has none. */
 const KEEP_MS = 60 * 60_000;
+/** After an error. */
 const RETRY_MS = 5 * 60_000;
 /** One more than the page shows, because a day is told by what was there before. */
 const DAYS = 7;
@@ -83,14 +84,14 @@ async function ask(hass: HomeAssistant, ids: string[], today: string): Promise<v
     entries.set(key, entry);
     return { id, entry };
   });
-  const answers = await readPasts(hass, ids, today);
+  const { pasts, failed } = await readPasts(hass, ids, today);
   for (const { id, entry } of asked) {
-    const known = answers.get(id) ?? { isWhole: false };
-    const isFailed = !known.past || !known.isWhole;
+    const known = pasts.get(id) ?? { isWhole: false };
+    const isPoor = !known.past || !known.isWhole;
     // What was known an hour ago is better than nothing.
-    entry.known = isFailed && entry.known?.past ? entry.known : known;
+    entry.known = isPoor && entry.known?.past ? entry.known : known;
     entry.isAsking = false;
-    entry.askAt = Date.now() + (isFailed ? RETRY_MS : KEEP_MS);
+    entry.askAt = Date.now() + (failed.has(id) ? RETRY_MS : KEEP_MS);
   }
   for (const listener of [...listeners]) listener();
 }
@@ -145,13 +146,13 @@ const statisticsOf = (
  * The statistics of a sensor that has some, and the history of the others. The statistics only know
  * the hour and come late, so the history tells the last two days of every sensor. Where it answers
  * that there was no value in them, the statistics alone say what was before. Where it fails, nobody
- * knows whether there was one.
+ * knows whether there was one. `failed` are the sensors of which not everything could be read.
  */
 async function readPasts(
   hass: HomeAssistant,
   ids: string[],
   today: string,
-): Promise<ReadonlyMap<string, KnownPast>> {
+): Promise<{ pasts: ReadonlyMap<string, KnownPast>; failed: ReadonlySet<string> }> {
   const startOf = (days: number): number => homeTime(hass, daysAfter(today, -days)).getTime();
   const [week, yesterday] = [startOf(DAYS), startOf(1)];
   const hasStatistics = (id: string): boolean =>
@@ -202,5 +203,10 @@ async function readPasts(
     if (!withoutWeek.has(id) || (before && isSame(before.value, past.points[0]!.value)))
       pasts.set(id, { past: joined(older, past), isWhole });
   }
-  return pasts;
+  const failed = new Set([
+    ...(statistics && recent ? [] : counted),
+    ...(history ? [] : others),
+    ...(long ? [] : unchanged),
+  ]);
+  return { pasts, failed };
 }

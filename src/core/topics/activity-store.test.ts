@@ -75,6 +75,36 @@ describe("the past of the sensors", () => {
     expect(pastOf(hass, STEPS, NOW)).toMatchObject({ isWhole: true });
   });
 
+  it("is asked for again after an hour where there is none, and not every five minutes", async () => {
+    callWS.mockResolvedValue({} as never);
+    askPasts(hass, [STEPS]);
+    await settled();
+    const { length } = callWS.mock.calls;
+    expect(pastOf(hass, STEPS, NOW)).toEqual({ isWhole: false });
+    await vi.advanceTimersByTimeAsync(HOUR - 60_000);
+    askPasts(hass, [STEPS]);
+    expect(callWS).toHaveBeenCalledTimes(length);
+    await vi.advanceTimersByTimeAsync(60_000);
+    askPasts(hass, [STEPS]);
+    expect(callWS.mock.calls.length).toBeGreaterThan(length);
+  });
+
+  it.each(["history", "recorder"])(
+    "is asked for again after five minutes where only %s fails",
+    async (part) => {
+      callWS.mockImplementation((async (message: { type: string }) => {
+        if (message.type.startsWith(part)) throw new Error("broken");
+        return {};
+      }) as typeof answers);
+      askPasts(hass, [STEPS]);
+      await settled();
+      const { length } = callWS.mock.calls;
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+      askPasts(hass, [STEPS]);
+      expect(callWS.mock.calls.length).toBeGreaterThan(length);
+    },
+  );
+
   it("is not whole without the statistics", async () => {
     callWS.mockImplementation((async (message: { type: string }) => {
       if (message.type.startsWith("recorder")) throw new Error("no statistics");

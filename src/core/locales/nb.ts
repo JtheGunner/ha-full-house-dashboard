@@ -298,6 +298,10 @@ export const nb: Locale = {
   figure_open: "Åpne saker",
   figure_solved: "Løste saker",
   figure_solved_week: "Løste saker på 7 dager",
+  figure_of_projects: {
+    one: "{known} av {count} prosjekt",
+    other: "{known} av {count} prosjekter",
+  },
   commits_month: { one: "{count} commit denne måneden", other: "{count} commits denne måneden" },
   commits_week: { one: "{count} commit på 7 dager", other: "{count} commits på 7 dager" },
   tickets_open: { one: "{count} åpen sak", other: "{count} åpne saker" },

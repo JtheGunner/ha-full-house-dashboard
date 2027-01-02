@@ -733,7 +733,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass } = context;
     const isOpen = this.session!.opened.has(REST);
     const waiting = isOpen ? this.waitingNow(context, view) : undefined;
-    const rest = restOf(hass, view.discovery, this.session!.localize, waiting);
+    const rest = restOf(hass, view.discovery, this.session!.localize, waiting, context.config);
     if (!rest) return nothing;
     const addable = isOpen ? addableIn(hass, context.config) : undefined;
     return html`<ul class="surface" role="list">
