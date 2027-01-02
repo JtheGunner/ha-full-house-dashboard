@@ -61,6 +61,11 @@ async function open(
     saved: { type, ...settings } as FullHouseConfig,
     sent: [] as Call[],
     failure: {} as Record<string, unknown>,
+    /** The area that Home Assistant has, also before the page knows. */
+    area: undefined as string | null | undefined,
+    /** Fails a single update; with `isDone` only its answer is lost. */
+    onUpdate: undefined as
+      ((call: Call) => { error: unknown; isDone: boolean } | undefined) | undefined,
   };
   const late: (() => void)[] = [];
   const setArea = (area_id: string | null): void => {
@@ -75,9 +80,13 @@ async function open(
     if (call.type === "lovelace/config") return { strategy: structuredClone(server.saved) };
     if (call.type === "lovelace/config/save") server.saved = call.config!.strategy;
     if (call.type === "config/device_registry/update") {
+      const broken = server.onUpdate?.(call);
+      if (broken && !broken.isDone) throw broken.error;
+      server.area = call.area_id;
       const apply = (): void => setArea(call.area_id!);
       if (isLate) late.push(apply);
       else apply();
+      if (broken) throw broken.error;
     }
     return null;
   }) as HomeAssistant["callWS"];
@@ -464,7 +473,11 @@ describe("the home view", () => {
 describe("a sensor whose past leaves several rooms open", () => {
   const ROOMS = { attic: "Attic", bath: "Bath", hall: "Hall", kitchen: "Kitchen", study: "Study" };
   const placed = ["hall", "bath", "study"].map((area) => sensor(area, area, `In ${area}`, area));
-  const entities = [sensor("lost", "lost", "Lost"), ...placed];
+  const entitiesIn = (area?: string | null): FixtureEntity[] => [
+    sensor("lost", "lost", "Lost", area ?? undefined),
+    ...placed,
+  ];
+  const entities = entitiesIn();
   const QUESTION = "Which room is it in? Your answer is entered in Home Assistant.";
   const ANSWERS = ["Hall", "Bath", "Study", "Another room", "No room"];
   const UNCLEAR: Relation = {
@@ -529,9 +542,98 @@ describe("a sensor whose past leaves several rooms open", () => {
     await press("Hall");
     expect(text()).toBe("Entered in Home Assistant: Hall");
     await press("No room");
-    expect(areasSent(server.sent)).toEqual(["bath", "hall", null]);
+    // It leaves the one room before the other is remembered, see `first` of `Choice`.
+    expect(areasSent(server.sent)).toEqual(["bath", null, "hall", null]);
     expect(server.saved.assumed_rooms).toEqual({ lost: false });
     expect(text()).toBe("No room is assumed");
+  });
+
+  const LOST = { type: "result", success: false, error: { code: 3, message: "Connection lost" } };
+
+  it.each([
+    ["leaving the one room", 1, false, "bath"],
+    ["leaving the one room, which was done", 1, true, "bath"],
+    ["entering the other", 2, false, "hall"],
+    ["entering the other, which was done", 2, true, "hall"],
+  ])(
+    "can still be changed and taken out when no answer comes to %s",
+    async (_, at, isDone, remembered) => {
+      const { element, server, press, text, problem, disabled } = await openHome();
+      await press("Bath");
+      let count = 0;
+      server.onUpdate = () => (++count === at ? { error: LOST, isDone } : undefined);
+      await press("Hall");
+      expect(problem()).toContain("Not saved: ");
+      expect(server.saved.assumed_rooms).toEqual({ lost: remembered });
+      expect([undefined, null, remembered]).toContain(server.area);
+      expect(disabled()).not.toContain(true);
+      server.onUpdate = undefined;
+      const { saved, area } = server;
+      await press("Study");
+      expect(text()).toBe("Entered in Home Assistant: Study");
+      await press("No room");
+      expect(server.area).toBeNull();
+      // The same after the page was loaded again.
+      element.remove();
+      window.history.replaceState(null, "", "/again/topic-found");
+      const again = await openHome(saved, { entities: entitiesIn(area) });
+      await again.press(area ? "Not there" : "No room");
+      expect(again.server.saved.assumed_rooms).toEqual({ lost: false });
+      expect(again.server.area ?? null).toBeNull();
+      expect(areasSent(again.server.sent)).toEqual([null]);
+    },
+  );
+
+  it("is back in the earlier room when Home Assistant refuses only the next one", async () => {
+    const { server, press, problem, pressed } = await openHome();
+    await press("Bath");
+    const refusal = { code: "not_found", message: "No such area" };
+    server.onUpdate = ({ area_id }) =>
+      area_id === "hall" ? { error: refusal, isDone: false } : undefined;
+    await press("Hall");
+    expect(problem()).toContain("Not saved: No such area");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "bath" });
+    expect(server.area).toBe("bath");
+    expect(pressed()[1]).toBe("true");
+  });
+
+  it("is back in the earlier room when the next one cannot be remembered", async () => {
+    const { server, press, pressed } = await openHome();
+    await press("Bath");
+    server.failure["lovelace/config/save"] = { code: "unauthorized", message: "No" };
+    await press("Hall");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "bath" });
+    expect(server.area).toBe("bath");
+    expect(pressed()[1]).toBe("true");
+  });
+
+  it("says what is on its way while Home Assistant still shows the earlier room", async () => {
+    const { server, press, text, update, disabled, setArea } = await openHome({}, { isLate: true });
+    await press("Bath");
+    await update();
+    await press("Hall");
+    expect(text()).toBe("Not in Home Assistant yet: Hall");
+    expect(disabled()).not.toContain(true);
+    await update();
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+    // Somebody has moved it back since, which is not what this page did.
+    setArea("bath");
+    await update();
+    await press("No room");
+    expect(areasSent(server.sent)).toEqual(["bath", null, "hall"]);
+  });
+
+  it("carries out quick answers one after the other", async () => {
+    const { element, server, press } = await openHome();
+    for (const label of ["Bath", "Hall"]) {
+      find<HTMLButtonElement>(element, `button[aria-label="${label}: Lost"]`).click();
+      await element.updateComplete;
+    }
+    await press("No room");
+    expect(server.saved.assumed_rooms).toEqual({ lost: false });
+    expect(areasSent(server.sent).at(-1)).toBeNull();
+    expect(server.area).toBeNull();
+    expect(server.sent.at(-1)!.type).toBe("lovelace/config/save");
   });
 
   it("keeps the earlier answer when Home Assistant refuses the next one", async () => {

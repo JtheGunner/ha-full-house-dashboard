@@ -18,7 +18,7 @@ import { relationsOf } from "../relations/store";
 import { roomName } from "../topics/security";
 import type { HomeAssistant } from "../types";
 import { askAgainChoices } from "./ask-again";
-import type { Choice, LineState } from "./choices";
+import type { Choice, LineState, Leaving } from "./choices";
 import type { Context, FoundGroup, FoundLine } from "./lines";
 import { isWithheld } from "./private";
 
@@ -144,15 +144,19 @@ export function roomStateOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
   { deviceId, areaId, choice }: RoomSubject,
+  /** The area that the last answer on this page takes the device out of. */
+  leaving?: string,
 ): LineState {
   const device = hass.devices[deviceId];
   const answer = config.assumed_rooms?.[deviceId];
   if (choice) {
     // Another area than the one that was chosen here is none of this page's business.
-    if (!device || (device.area_id && device.area_id !== answer)) return { is: "settled" };
+    const isAnswered = device?.area_id === answer;
+    const isLeaving = leaving !== undefined && device?.area_id === leaving;
+    if (!device || (device.area_id && !isAnswered && !isLeaving)) return { is: "settled" };
     if (answer === false) return { is: "left_out" };
     if (!answer) return { is: "shown" };
-    return device.area_id
+    return isAnswered
       ? { is: "accepted", option: answer }
       : { is: "shown", option: answer, isWritten: true };
   }
@@ -209,11 +213,22 @@ function choicesAmong(
     if (is === "left_out") return refuseRoom(config, deviceId);
     return option ? acceptRoom(config, deviceId, option) : allowRoom(config, deviceId);
   };
+  const first: Leaving | undefined =
+    option === undefined
+      ? undefined
+      : {
+          areaId: option,
+          apply: (hass) => storeRoom(hass, deviceId, null),
+          ...(isStored && {
+            undo: (hass: HomeAssistant) => storeRoom(hass, deviceId, option),
+          }),
+        };
   const store = ({ id, name }: NamedArea): Choice => ({
     label: "store_room",
     text: name,
     isPressed: isStored && option === id,
     isDisabled,
+    ...(first && option !== id && { first }),
     apply: (hass) => storeRoom(hass, deviceId, id),
     undo: before,
     change: (config) => acceptRoom(config, deviceId, id),

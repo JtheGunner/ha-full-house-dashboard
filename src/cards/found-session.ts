@@ -8,6 +8,7 @@ import { currentUrlPath, SETTINGS_KEY } from "../core/saved-dashboard";
 import { shownDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
+import type { Leaving } from "../core/found/choices";
 import type { Waiting } from "../core/found/waiting";
 
 type Change = (config: FullHouseConfig) => FullHouseConfig;
@@ -73,6 +74,10 @@ export class FoundSession {
   pressed: string | undefined;
 
   private made: Made[] = [];
+  /** What is being changed in Home Assistant, by line, so that the next answer waits for it. */
+  private readonly running = new Map<string, Promise<void>>();
+  /** The area that a device leaves, by line, until Home Assistant shows another one. */
+  private readonly leaving = new Map<string, string>();
   private readonly errors = new Map<string, Failure>();
   private count = 0;
   private isFile = false;
@@ -148,6 +153,13 @@ export class FoundSession {
     );
   }
 
+  /** The area `areaId` that a device has now, if the last answer takes it out of there. */
+  leavingOf(key: string, areaId: string | null | undefined): string | undefined {
+    const left = this.leaving.get(key);
+    if (left !== undefined && left !== areaId) this.leaving.delete(key);
+    return left === areaId ? left : undefined;
+  }
+
   hasFailed(key: string): boolean {
     return this.errors.has(key);
   }
@@ -190,11 +202,13 @@ export class FoundSession {
       sets = [key],
       apply,
       undo,
+      first,
     }: {
       setting?: string | undefined;
       sets?: string[];
       apply?: ((hass: HomeAssistant) => Promise<void>) | undefined;
       undo?: Change | undefined;
+      first?: Leaving | undefined;
     } = {},
   ): Promise<void> {
     const made: Made = {
@@ -211,6 +225,7 @@ export class FoundSession {
     for (const [other, failure] of this.errors)
       if (other === key || (failure.setting === setting && isWithin(failure.open, made.sets)))
         this.errors.delete(other);
+    if (first) this.leaving.set(key, first.areaId);
     this.changed();
     // What is only for Home Assistant leaves the dashboard as it is, so there is nothing to save.
     const isOnlyApplied = apply !== undefined && !this.changesSettings(change);
@@ -220,11 +235,13 @@ export class FoundSession {
       return;
     }
     try {
-      if (apply && undo) await this.saveAndApply(hass, made, apply, undo);
-      else {
-        await apply?.(hass);
-        if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
-      }
+      if (apply) {
+        await this.inTurn(key, async () => {
+          if (undo) return this.saveAndApply(hass, made, apply, undo, first);
+          await apply(hass);
+          if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
+        });
+      } else if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
       made.isSaved = true;
       // After "Take control" the cards have the new settings already, not only once Home Assistant
       // has drawn the dashboard anew.
@@ -235,7 +252,7 @@ export class FoundSession {
       if (error instanceof SaveError && error.reason === "yaml") {
         this.waitForFile(error, made);
       } else {
-        if (!made.isUncertain) this.drop(made);
+        if (!made.isUncertain && !made.isSaved) this.drop(made);
         const message = error instanceof Error ? error.message : String(error);
         const later = this.made.filter(
           ({ at, setting: other }) => at > made.at && other === setting,
@@ -245,6 +262,25 @@ export class FoundSession {
       }
     }
     this.changed();
+  }
+
+  /** Two answers about one device at the same time could end as a mix of both. */
+  private async inTurn(key: string, run: () => Promise<void>): Promise<void> {
+    const before = this.running.get(key);
+    const job = before ? before.then(run) : run();
+    const ended = job.catch(() => undefined);
+    this.running.set(key, ended);
+    try {
+      await job;
+    } finally {
+      if (this.running.get(key) === ended) this.running.delete(key);
+    }
+  }
+
+  /** The settings say it although it was not applied, or nobody knows whether it was. */
+  private keepSaved(made: Made): void {
+    made.isSaved = true;
+    this.replaceEarlier(made);
   }
 
   private waitForFile({ block }: SaveError, made: Made): void {
@@ -259,23 +295,42 @@ export class FoundSession {
     made: Made,
     apply: (hass: HomeAssistant) => Promise<void>,
     undo: Change,
+    first?: Leaving,
   ): Promise<void> {
+    const putBack = async (): Promise<void> =>
+      first?.undo?.(hass).catch((reason: unknown) =>
+        // Then it is in no area, and the line says that the earlier answer is not there yet.
+        console.warn("Full House: a device could not be put back into its room", reason),
+      );
+    await first?.apply(hass);
     let file: SaveError | undefined;
     try {
       await saveSettings(hass, this.urlPath, made.change);
     } catch (error) {
-      if (!(error instanceof SaveError) || error.reason !== "yaml") throw error;
+      if (!(error instanceof SaveError) || error.reason !== "yaml") {
+        if (error instanceof SaveError && error.isRefused) await putBack();
+        throw error;
+      }
       file = error;
     }
     try {
       await apply(hass);
     } catch (error) {
       // Without an answer it may be done all the same, and then has to be remembered.
-      if (!file && error instanceof Refusal)
-        await saveSettings(hass, this.urlPath, undo).catch((reason: unknown) =>
-          // What is left in the settings means nothing as long as it was not applied.
-          console.warn("Full House: an answer could not be taken back", reason),
-        );
+      if (error instanceof Refusal) {
+        const isTakenBack =
+          file !== undefined ||
+          (await saveSettings(hass, this.urlPath, undo).then(
+            () => true,
+            (reason: unknown) => {
+              // What is left in the settings means nothing as long as it was not applied.
+              console.warn("Full House: an answer could not be taken back", reason);
+              return false;
+            },
+          ));
+        if (isTakenBack) await putBack();
+        else this.keepSaved(made);
+      } else if (!file) this.keepSaved(made);
       if (file && !(error instanceof Refusal)) {
         this.waitForFile(file, made);
         made.isUncertain = true;

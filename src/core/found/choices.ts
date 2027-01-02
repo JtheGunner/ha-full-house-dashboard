@@ -101,6 +101,14 @@ export interface LineState {
   option?: string;
 }
 
+/** How a device leaves the area that this page has given it. */
+export interface Leaving {
+  areaId: string;
+  apply: (hass: HomeAssistant) => Promise<void>;
+  /** Puts it back where Home Assistant refuses what comes next. */
+  undo?: (hass: HomeAssistant) => Promise<void>;
+}
+
 export interface Choice {
   label: LocaleKey;
   /** A button for this field has its name, which the user can choose for those with a page. */
@@ -125,6 +133,12 @@ export interface Choice {
    * They are saved first, because without them it could not be taken back later.
    */
   undo?: (config: FullHouseConfig) => FullHouseConfig;
+  /**
+   * For an answer that replaces another one in Home Assistant: takes that one out before the new one
+   * is remembered. Wherever it breaks off, the settings then never name another area than Home
+   * Assistant has, which would look like one that somebody else has set.
+   */
+  first?: Leaving;
   change: (config: FullHouseConfig) => FullHouseConfig;
 }
 
@@ -133,13 +147,14 @@ export function stateOf(
   config: FullHouseConfig,
   discovery: Discovery,
   subject: Subject,
+  leaving?: string,
 ): LineState {
   const { type, question, thing, leads } = subject;
   if (type === "owner") return ownerStateOf(discovery, subject);
   if (type === "field" || type === "source") return fieldStateOf(hass, config, discovery, subject);
   if (subject.pair) return pairStateOf(hass, config, subject.pair);
   if (subject.machine) return machineStateOf(hass, config, discovery, subject.machine);
-  if (subject.room) return roomStateOf(hass, config, subject.room);
+  if (subject.room) return roomStateOf(hass, config, subject.room, leaving);
   const id = leads[0]!;
   // Browsers are in no list of what was found.
   if (isBrowser(hass, id))

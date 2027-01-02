@@ -1,4 +1,4 @@
-import { answerOf, messageOf } from "./answer";
+import { answerOf, messageOf, isRefusal } from "./answer";
 import { validateConfig, type FullHouseConfig, type PopupsConfig } from "./config";
 import { holdPlace } from "./hold-place";
 import { t } from "./i18n";
@@ -13,6 +13,8 @@ export class SaveError extends Error {
     message: string,
     /** What belongs at the top level of the file once Home Assistant has taken control. */
     readonly block?: object,
+    /** Whether Home Assistant has said no. After any other failure it may be saved all the same. */
+    readonly isRefused = false,
   ) {
     super(message);
   }
@@ -23,7 +25,7 @@ function toSaveError(error: unknown, block?: object): SaveError {
   const message = messageOf(error);
   return /not supported/i.test(message)
     ? new SaveError("yaml", message, block)
-    : new SaveError("other", message);
+    : new SaveError("other", message, undefined, isRefusal(error));
 }
 
 let savingCount = 0;

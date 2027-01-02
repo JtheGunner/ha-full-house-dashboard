@@ -30066,7 +30066,7 @@ var MF, NF, PF, FF = e((() => {
 function IF(e, t) {
 	if (e instanceof eI) return e;
 	let n = gd(e);
-	return /not supported/i.test(n) ? new eI("yaml", n, t) : new eI("other", n);
+	return /not supported/i.test(n) ? new eI("yaml", n, t) : new eI("other", n, void 0, hd(e));
 }
 async function LF(e) {
 	tI += 1, window.addEventListener("beforeunload", nI);
@@ -30108,8 +30108,8 @@ async function zF(e, t, n) {
 }
 var eI, tI, nI, rI, iI, aI = e((() => {
 	_d(), z(), FF(), O(), mT(), PT(), eI = class extends Error {
-		constructor(e, t, n) {
-			super(t), this.reason = e, this.block = n;
+		constructor(e, t, n, r = !1) {
+			super(t), this.reason = e, this.block = n, this.isRefused = r;
 		}
 	}, tI = 0, nI = (e) => e.preventDefault(), rI = /* @__PURE__ */ new Map(), iI = (e, t, n) => RF(e, t, ({ popups: e, ...t }) => {
 		let r = n(e);
@@ -36627,42 +36627,50 @@ function gq(e, t, n) {
 		isPrivate: !0
 	};
 }
-function _q(e, t, { deviceId: n, areaId: r, choice: i }) {
-	let a = e.devices[n], o = t.assumed_rooms?.[n];
-	if (i) return !a || a.area_id && a.area_id !== o ? { is: "settled" } : o === !1 ? { is: "left_out" } : o ? a.area_id ? {
-		is: "accepted",
-		option: o
-	} : {
-		is: "shown",
-		option: o,
-		isWritten: !0
-	} : { is: "shown" };
-	if (r && a?.area_id === r) return { is: "accepted" };
-	if (!a || r && a.area_id) return { is: "settled" };
+function _q(e, t, { deviceId: n, areaId: r, choice: i }, a) {
+	let o = e.devices[n], s = t.assumed_rooms?.[n];
+	if (i) {
+		let e = o?.area_id === s, t = a !== void 0 && o?.area_id === a;
+		return !o || o.area_id && !e && !t ? { is: "settled" } : s === !1 ? { is: "left_out" } : s ? e ? {
+			is: "accepted",
+			option: s
+		} : {
+			is: "shown",
+			option: s,
+			isWritten: !0
+		} : { is: "shown" };
+	}
+	if (r && o?.area_id === r) return { is: "accepted" };
+	if (!o || r && o.area_id) return { is: "settled" };
 	if (lb(t, n)) return { is: "left_out" };
-	let s = r !== void 0 && o === r;
+	let c = r !== void 0 && s === r;
 	return {
 		is: "shown",
-		...s && { isWritten: s }
+		...c && { isWritten: c }
 	};
 }
 function vq(e, { likely: t, others: n }, { is: r, option: i, isWritten: a }) {
-	let o = r === "settled", s = r === "accepted", c = (t) => r === "left_out" ? fb(t, e) : i ? db(t, e, i) : ab(t, e), l = ({ id: t, name: n }) => ({
+	let o = r === "settled", s = r === "accepted", c = (t) => r === "left_out" ? fb(t, e) : i ? db(t, e, i) : ab(t, e), l = i === void 0 ? void 0 : {
+		areaId: i,
+		apply: (t) => ob(t, e, null),
+		...s && { undo: (t) => ob(t, e, i) }
+	}, u = ({ id: t, name: n }) => ({
 		label: "store_room",
 		text: n,
 		isPressed: s && i === t,
 		isDisabled: o,
+		...l && i !== t && { first: l },
 		apply: (n) => ob(n, e, t),
 		undo: c,
 		change: (n) => db(n, e, t)
 	});
 	return [
-		...t.map(l),
+		...t.map(u),
 		...n.length > 0 ? [{
 			label: "other_room",
 			isPressed: s && n.some(({ id: e }) => e === i),
 			isDisabled: o,
-			asks: n.map(l),
+			asks: n.map(u),
 			asksFor: "rooms",
 			change: (e) => e
 		}] : [],
@@ -36687,10 +36695,10 @@ function yq(e, t, n, { is: r, option: i }, a = !1) {
 	}) : r === "accepted" ? D(e, a ? "found_room_stored_file" : "found_room_stored", { room: u }) : D(e, o ? "found_room_assumed" : "found_room_pending", { room: u });
 }
 z(), oS(), ov(), O();
-function bq(e, t, n, r) {
-	let { type: i, question: a, thing: o, leads: s } = r;
-	if (i === "owner") return xq(n, r);
-	if (i === "field" || i === "source") return function(e, t, n, r) {
+function bq(e, t, n, r, i) {
+	let { type: a, question: o, thing: s, leads: c } = r;
+	if (a === "owner") return xq(n, r);
+	if (a === "field" || a === "source") return function(e, t, n, r) {
 		let { alike: i, ...a } = r;
 		if (!i) return TK(e, t, n, r);
 		let [o, ...s] = i.map((r) => TK(e, t, n, {
@@ -36703,34 +36711,34 @@ function bq(e, t, n, r) {
 	}(e, t, n, r);
 	if (r.pair) return uq(e, t, r.pair);
 	if (r.machine) return oq(e, t, n, r.machine);
-	if (r.room) return _q(e, t, r.room);
-	let c = s[0];
-	if (pK(e, c)) return { is: y0(e, t.topics).has(c) ? "left_out" : "shown" };
-	if (i === "socket") return n.sockets.has(c) ? { is: "no_switch" } : { is: n.switchable.includes(c) ? "switch" : "settled" };
-	let { rated: l, doubts: u, leftWhole: d } = uK(n), f = l.get(c), p = f ? f.ability === "wears" : a === "left_or_used";
-	if (e.states[c] === void 0) return { is: "settled" };
-	if (i === "person") {
-		let e = R(t.topics?.leave_out).has(c);
-		return n.layout.people.includes(c) ? {
+	if (r.room) return _q(e, t, r.room, i);
+	let l = c[0];
+	if (pK(e, l)) return { is: y0(e, t.topics).has(l) ? "left_out" : "shown" };
+	if (a === "socket") return n.sockets.has(l) ? { is: "no_switch" } : { is: n.switchable.includes(l) ? "switch" : "settled" };
+	let { rated: u, doubts: d, leftWhole: f } = uK(n), p = u.get(l), m = p ? p.ability === "wears" : o === "left_or_used";
+	if (e.states[l] === void 0) return { is: "settled" };
+	if (a === "person") {
+		let e = R(t.topics?.leave_out).has(l);
+		return n.layout.people.includes(l) ? {
 			is: "shown",
-			option: t.topics?.presence?.[c]
+			option: t.topics?.presence?.[l]
 		} : { is: e ? "left_out" : "settled" };
 	}
-	if (i === "companion") {
-		let e = n.presence.companions.find((e) => e.id === c);
+	if (a === "companion") {
+		let e = n.presence.companions.find((e) => e.id === l);
 		return e ? { is: e.isShown ? "shown" : "left_out" } : { is: "settled" };
 	}
-	if (i === "presence") {
-		let { persons: e, asked: t, dismissed: r } = n.presence, i = e.find(({ chosen: e }) => e === c);
+	if (a === "presence") {
+		let { persons: e, asked: t, dismissed: r } = n.presence, i = e.find(({ chosen: e }) => e === l);
 		return i ? {
 			is: "shown",
 			option: i.id
-		} : r.includes(c) ? { is: "left_out" } : { is: t.includes(c) ? "unsure" : "settled" };
+		} : r.includes(l) ? { is: "left_out" } : { is: t.includes(l) ? "unsure" : "settled" };
 	}
-	return p && d.has(o?.id ?? "") ? { is: "taken" } : f ? f.isShown && !mK(n, f) ? {
+	return m && f.has(s?.id ?? "") ? { is: "taken" } : p ? p.isShown && !mK(n, p) ? {
 		is: "shown",
-		...a === "left_or_used" && { isUsed: f.parts?.find(({ sensor: e }) => e === c)?.isUsed === !0 }
-	} : { is: "left_out" } : { is: u.has(c) ? "unsure" : "settled" };
+		...o === "left_or_used" && { isUsed: p.parts?.find(({ sensor: e }) => e === l)?.isUsed === !0 }
+	} : { is: "left_out" } : { is: d.has(l) ? "unsure" : "settled" };
 }
 function xq({ fields: e, personal: t }, { source: n }) {
 	if (e.leftOut.some(({ id: e }) => e === n)) return { is: "left_out" };
@@ -37736,7 +37744,7 @@ var mY = 5e3, hY = l`
 _d(), aI(), mT(), PT(), dI();
 var vY = (e, t) => [...e].every((e) => t.has(e)), yY = class {
 	constructor() {
-		this.path = window.location.pathname, this.opened = /* @__PURE__ */ new Set(), this.offered = /* @__PURE__ */ new Map(), this.made = [], this.errors = /* @__PURE__ */ new Map(), this.count = 0, this.isFile = !1, this.isBlock = !1, this.urlPath = iT(), this.listeners = /* @__PURE__ */ new Set();
+		this.path = window.location.pathname, this.opened = /* @__PURE__ */ new Set(), this.offered = /* @__PURE__ */ new Map(), this.made = [], this.running = /* @__PURE__ */ new Map(), this.leaving = /* @__PURE__ */ new Map(), this.errors = /* @__PURE__ */ new Map(), this.count = 0, this.isFile = !1, this.isBlock = !1, this.urlPath = iT(), this.listeners = /* @__PURE__ */ new Set();
 	}
 	onChange(e) {
 		return this.listeners.add(e), () => this.listeners.delete(e);
@@ -37765,6 +37773,10 @@ var vY = (e, t) => [...e].every((e) => t.has(e)), yY = class {
 	isOnlyApplied(e) {
 		return this.isFile && this.made.some((t) => t.isDoneByApply && e.some((e) => t.sets.has(e)));
 	}
+	leavingOf(e, t) {
+		let n = this.leaving.get(e);
+		return n !== void 0 && n !== t && this.leaving.delete(e), n === t ? n : void 0;
+	}
 	hasFailed(e) {
 		return this.errors.has(e);
 	}
@@ -37788,8 +37800,8 @@ var vY = (e, t) => [...e].every((e) => t.has(e)), yY = class {
 		});
 		return sI(n.length > 0 ? Object.fromEntries(n) : { topics: {} }, "  ");
 	}
-	async choose(e, t, n, { setting: r, sets: i = [t], apply: a, undo: o } = {}) {
-		let s = {
+	async choose(e, t, n, { setting: r, sets: i = [t], apply: a, undo: o, first: s } = {}) {
+		let c = {
 			key: t,
 			setting: r,
 			sets: new Set(i),
@@ -37798,50 +37810,66 @@ var vY = (e, t) => [...e].every((e) => t.has(e)), yY = class {
 			isDoneByApply: o !== void 0,
 			at: this.count++
 		};
-		this.made = [...this.made, s];
-		for (let [e, n] of this.errors) (e === t || n.setting === r && vY(n.open, s.sets)) && this.errors.delete(e);
-		this.changed();
-		let c = a !== void 0 && !this.changesSettings(n);
-		if (this.isFile && !a) this.replaceEarlier(s), this.changed();
+		this.made = [...this.made, c];
+		for (let [e, n] of this.errors) (e === t || n.setting === r && vY(n.open, c.sets)) && this.errors.delete(e);
+		s && this.leaving.set(t, s.areaId), this.changed();
+		let l = a !== void 0 && !this.changesSettings(n);
+		if (this.isFile && !a) this.replaceEarlier(c), this.changed();
 		else {
 			try {
-				a && o ? await this.saveAndApply(e, s, a, o) : (await a?.(e), c || await RF(e, this.urlPath, n)), s.isSaved = !0;
-				let t = ST(e, this.urlPath);
-				typeof t == "object" && t.source !== "strategy" && (this.settled = void 0), this.replaceEarlier(s);
+				a ? await this.inTurn(t, async () => {
+					if (o) return this.saveAndApply(e, c, a, o, s);
+					await a(e), l || await RF(e, this.urlPath, n);
+				}) : l || await RF(e, this.urlPath, n), c.isSaved = !0;
+				let r = ST(e, this.urlPath);
+				typeof r == "object" && r.source !== "strategy" && (this.settled = void 0), this.replaceEarlier(c);
 			} catch (e) {
-				if (e instanceof eI && e.reason === "yaml") this.waitForFile(e, s);
+				if (e instanceof eI && e.reason === "yaml") this.waitForFile(e, c);
 				else {
-					s.isUncertain || this.drop(s);
-					let a = e instanceof Error ? e.message : String(e), o = this.made.filter(({ at: e, setting: t }) => e > s.at && t === r), c = new Set(i.filter((e) => !o.some((t) => t.sets.has(e))));
-					c.size > 0 && this.errors.set(t, {
+					!c.isUncertain && !c.isSaved && this.drop(c);
+					let a = e instanceof Error ? e.message : String(e), o = this.made.filter(({ at: e, setting: t }) => e > c.at && t === r), s = new Set(i.filter((e) => !o.some((t) => t.sets.has(e))));
+					s.size > 0 && this.errors.set(t, {
 						setting: r,
 						message: a,
 						change: n,
-						open: c,
-						at: s.at
+						open: s,
+						at: c.at
 					});
 				}
 			}
 			this.changed();
 		}
 	}
+	async inTurn(e, t) {
+		let n = this.running.get(e), r = n ? n.then(t) : t(), i = r.catch(() => void 0);
+		this.running.set(e, i);
+		try {
+			await r;
+		} finally {
+			this.running.get(e) === i && this.running.delete(e);
+		}
+	}
+	keepSaved(e) {
+		e.isSaved = !0, this.replaceEarlier(e);
+	}
 	waitForFile({ block: e }, t) {
 		this.isFile = !0, this.isBlock = e !== void 0, this.replaceEarlier(t);
 	}
-	async saveAndApply(e, t, n, r) {
-		let i;
+	async saveAndApply(e, t, n, r, i) {
+		let a = async () => i?.undo?.(e).catch((e) => console.warn("Full House: a device could not be put back into its room", e)), o;
+		await i?.apply(e);
 		try {
 			await RF(e, this.urlPath, t.change);
 		} catch (e) {
-			if (!(e instanceof eI) || e.reason !== "yaml") throw e;
-			i = e;
+			if (!(e instanceof eI) || e.reason !== "yaml") throw e instanceof eI && e.isRefused && await a(), e;
+			o = e;
 		}
 		try {
 			await n(e);
 		} catch (n) {
-			throw !i && n instanceof md && await RF(e, this.urlPath, r).catch((e) => console.warn("Full House: an answer could not be taken back", e)), i && !(n instanceof md) && (this.waitForFile(i, t), t.isUncertain = !0), n;
+			throw n instanceof md ? o !== void 0 || await RF(e, this.urlPath, r).then(() => !0, (e) => (console.warn("Full House: an answer could not be taken back", e), !1)) ? await a() : this.keepSaved(t) : o || this.keepSaved(t), o && !(n instanceof md) && (this.waitForFile(o, t), t.isUncertain = !0), n;
 		}
-		if (i) throw i;
+		if (o) throw o;
 	}
 	changesSettings(e) {
 		let { dashboard: t } = this;
@@ -38280,7 +38308,10 @@ var SY = 6, CY = "rest", wY = "left_out", TY = "all", EY = 50, DY = ({ key: e, s
     </button>`;
 	}
 	stateOf({ hass: e, config: t, discovery: n }, r) {
-		return r.subject && bq(e, t, n, r.subject);
+		let { subject: i } = r;
+		if (!i) return;
+		let a = i.room && e.devices[i.room.deviceId]?.area_id;
+		return bq(e, t, n, i, this.session?.leavingOf(DY(r), a));
 	}
 	changeOf(e, t) {
 		let { hass: n, discovery: r } = e;
@@ -38560,7 +38591,8 @@ var SY = 6, CY = "rest", wY = "left_out", TY = "all", EY = 50, DY = ({ key: e, s
 				setting: a.setting,
 				sets: OY(i),
 				apply: a.apply,
-				undo: a.undo
+				undo: a.undo,
+				first: a.first
 			});
 		}}
     >
