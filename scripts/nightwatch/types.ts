@@ -154,11 +154,14 @@ export interface Repair {
     count: number;
     /** These fail before the repair as well, and show nothing. */
     failsWithBoth?: string[];
+    /** The new and changed browser tests of the repair were run as they are now, and passed. */
+    ownTestsPassed?: true;
   }[];
   /** Why it was turned down; a repair that loosens or deletes a test always is. */
   rejected?: string;
   /**
-   * The repair works, but an original test passes only when it is changed. Then `rejected` is set, too,
+   * Nothing speaks against it but what only a person may allow, such as an original test that passes only
+   * when it is changed. Then `rejected` is set, too,
    * and the branch is there for a person to decide.
    */
   needsPerson?: boolean;

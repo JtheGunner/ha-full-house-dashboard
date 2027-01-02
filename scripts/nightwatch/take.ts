@@ -1,19 +1,15 @@
-import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { appendFileSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readRecord } from "./budget.ts";
+import { lineOf, readRecord } from "./budget.ts";
 import { plainFileIn } from "./confined-run.ts";
 import { COSTS } from "./costs.ts";
 
-interface Places {
-  proposal: string;
-  costs: string;
-}
-
 const PROPOSAL = ["proposal.json", "proposal.patch"];
-/** What the proxy counts and what is written down differ by rounding alone. */
+/** The limit that the proxy is started with, see `night-watch.yaml`. */
+const MOST_DOLLARS = 5;
+/** Sums of dollars differ by rounding alone. */
 const CENT = 0.01;
-/** The job ends long before. */
-const LONGEST_MS = 3 * 60 * 60_000;
 
 function read(folder: string, name: string): Buffer | undefined {
   let place: string;
@@ -33,46 +29,41 @@ function read(folder: string, name: string): Buffer | undefined {
 
 /**
  * Claude works as a user of its own, and whatever that user leaves could be made by somebody who got out
- * of the sandbox. So it is looked at before it counts: plain files only, and a record of the costs that
- * goes on from the one before, about this very break, with at least what the proxy has counted. Without
- * such a record nothing is taken at all, and the next run then waits for a person.
+ * of the sandbox. So nothing that it says about the costs is used: the record gets one line for this run,
+ * with what the proxy has counted. Of the proposal only plain files are taken; `assemble.ts` looks at
+ * what they say.
  */
 export function takeFrom({
   from,
   to,
   spent,
+  what,
   marks,
   now = new Date(),
 }: {
-  from: Places;
-  to: Places;
+  /** Folder in which Claude's user left the proposal. */
+  from: string;
+  to: { proposal: string; costs: string };
   /** Dollars, as the proxy says once it lets nothing through any more. */
   spent: number;
+  what: string;
   marks: string[];
   now?: Date;
 }): void {
-  const before = readFileSync(join(to.costs, COSTS.file), "utf8");
-  const after = read(from.costs, COSTS.file)?.toString("utf8") ?? before;
-  if (!after.startsWith(before)) throw new Error("The record of the costs does not go on");
-  const known = new Set(readRecord(before, now).map(({ id }) => id));
-  const added = readRecord(after.slice(before.length), now);
-  const isOwn = added.every(
-    ({ id, at, marks: own }) =>
-      id === added[0]!.id &&
-      !known.has(id) &&
-      now.getTime() - Date.parse(at) < LONGEST_MS &&
-      own.length === marks.length &&
-      own.every((mark, index) => mark === marks[index]),
-  );
-  if (!isOwn) throw new Error("The record of the costs is not about this run alone");
-  if ((added.at(-1)?.dollars ?? 0) + CENT < spent)
-    throw new Error("The record of the costs names less than the proxy has counted");
-
+  if (!(spent >= 0 && spent <= MOST_DOLLARS + CENT))
+    throw new Error(`The proxy says ${spent} dollars, which cannot be`);
+  // Without any costs Claude was never asked, as when the limit of the month was reached: that is no
+  // attempt.
+  if (spent > 0) {
+    const dollars = Math.min(spent, MOST_DOLLARS);
+    const line = lineOf({ id: randomUUID(), at: now.toISOString(), dollars, what, marks });
+    readRecord(line, now);
+    appendFileSync(join(to.costs, COSTS.file), line);
+  }
   const files = PROPOSAL.flatMap((name) => {
-    const content = read(from.proposal, name);
+    const content = read(from, name);
     return content ? [{ name, content }] : [];
   });
   if (files.length) mkdirSync(to.proposal, { recursive: true });
   for (const { name, content } of files) writeFileSync(join(to.proposal, name), content);
-  writeFileSync(join(to.costs, COSTS.file), after);
 }

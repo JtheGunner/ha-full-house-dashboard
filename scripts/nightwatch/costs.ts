@@ -28,23 +28,41 @@ const ORIGIN = {
 };
 /** Nothing can be spent before this step: the proxy is the only one that has the key. */
 const PROXY_STEP = "Start the proxy that has the key";
+/** Every step of the job before that one, by the names that GitHub gives them. */
+const STEPS_BEFORE =
+  /^(Look whether there is a key|Run actions\/(checkout|setup-node|download-artifact)@[0-9a-f]{40}|Run npm ci --ignore-scripts|Install the sandbox|Install Claude Code|Fetch the sources and read what was spent|Keep what runs later out of reach|Give Claude a user of its own|Make up the word that the proxy asks for)$/;
+export const isBeforeProxy = (name: string): boolean => STEPS_BEFORE.test(name);
+/** GitHub's own steps around ours. The last one is there only when the list has come to its end. */
+const FIRST_STEP = "Set up job";
+const LAST_STEP = "Complete job";
 const DAY_MS = 24 * 60 * 60_000;
 
 interface WorkflowRun {
   id: number;
   path: string;
+  status: string;
   head_branch: string;
   created_at: string;
   repository: { id: number };
   head_repository: { id: number } | null;
 }
 
-/** Whether a job could not spend anything: it did not run, or its proxy has never started. */
-function isFree({ conclusion, steps = [] }: Job): boolean {
+/**
+ * Whether a job could not spend anything: it did not run, it was stopped before it had a computer, or its
+ * proxy has never started. A list of steps without its end does not show that.
+ */
+function isFree({ conclusion, steps }: Job): boolean {
+  if (!conclusion) return false;
   if (conclusion === "skipped") return true;
+  if (!steps) return false;
+  if (!steps.length) return true;
   const [start, ...more] = steps.filter(({ name }) => name === PROXY_STEP);
-  const hasEnded = Boolean(conclusion && start?.conclusion);
-  return hasEnded && !more.length && start!.conclusion !== "success";
+  if (start) return !more.length && Boolean(start.conclusion) && start.conclusion !== "success";
+  const own = steps.filter(({ name }) => ![FIRST_STEP, LAST_STEP].includes(name));
+  return (
+    steps.some(({ name, conclusion: end }) => name === LAST_STEP && end) &&
+    own.every(({ name }) => isBeforeProxy(name) || name.startsWith("Post Run "))
+  );
 }
 
 export interface CostOptions {
@@ -97,13 +115,14 @@ function readLast(options: CostOptions): string {
     // Runs before the last record were looked at when that one was made.
     if (!record && last !== undefined) continue;
     // Of every attempt: when a run was repeated, the one before may have spent something.
-    const { jobs, total_count: count = jobs.length } = ask<{ jobs: Job[]; total_count?: number }>(
+    const { jobs, total_count: count } = ask<{ jobs: Job[]; total_count?: number }>(
       `runs/${run.id}/jobs?filter=all&per_page=${PAGE}`,
     );
     const own = jobs.filter(({ name }) => name === JOB);
     const spending = own.filter((job) => !isFree(job));
     if (!record) {
-      if (own.length && !spending.length && count <= jobs.length) continue;
+      const isAll = run.status === "completed" && count === jobs.length;
+      if (isAll && !spending.length) continue;
       throw new Error(`Run ${run.id} may have spent something and left no record`);
     }
     const text = readOwn(api, repository, { artifact: record, jobs: spending, origin: ORIGIN });
