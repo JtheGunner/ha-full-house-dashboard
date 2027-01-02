@@ -198,6 +198,10 @@ describe.each(WHO)("on the cards of the home, for %s", (_, user, isAdmin, isSeen
   const inRoom = (entities: FixtureEntity[]): FixtureEntity[] =>
     entities.map((entity) => ({ ...entity, area }));
   const camera: FixtureEntity = { id: "camera.watch", device: "watch", area };
+  const bed: FixtureEntity = {
+    ...{ id: "binary_sensor.watch_in_bed", device: "watch", area },
+    attributes: { device_class: "occupancy" },
+  };
   const outside = (key: string): FixtureEntity =>
     measured("station", key, "3", { platform: "mystery_station", service: true });
   const pulse = measured("station", "heart_rate", "62", {
@@ -215,6 +219,7 @@ describe.each(WHO)("on the cards of the home, for %s", (_, user, isAdmin, isSeen
     ...radar,
     ...["pollen", "uv_index", "co2"].map(outside),
     { ...camera },
+    bed,
     pulse,
     light("lamp", area),
     ADA,
@@ -239,6 +244,16 @@ describe.each(WHO)("on the cards of the home, for %s", (_, user, isAdmin, isSeen
       expect(values.filter((id) => personal.test(id))).toEqual([]);
     },
   );
+
+  it("only the person sees whether they are in bed", () => {
+    const home = {
+      ...topicHass([...entities.filter(({ id }) => id !== camera.id)], { [area]: "Living room" }),
+      user: hass.user,
+    };
+    const [room] = homeOf(home, generated(OF_ADA)).rooms;
+    expect(room!.presence.includes(bed.id)).toBe(isSeen);
+    expect(room!.presence).toContain("binary_sensor.radar");
+  });
 
   it("nobody is asked for the room of a camera that they may not see", () => {
     const config = generated(OF_ADA);

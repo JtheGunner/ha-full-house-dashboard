@@ -5,7 +5,7 @@ import {
   type FullHouseConfig,
   type TopicsConfig,
 } from "./config";
-import { applianceOf, makesSteam, type Appliance } from "./discovery/appliance";
+import { applianceOf, vehicleOf, makesSteam, type Appliance } from "./discovery/appliance";
 import { BROWSERS } from "./discovery/integrations";
 import { factOf } from "./discovery/inventory";
 import { isDeviceOfPerson, isHiddenAlone } from "./discovery/value-kinds";
@@ -29,7 +29,7 @@ import {
   readingsOfDevice,
 } from "./room-readings";
 import { isOfTechnology, readingsOfService } from "./service-readings";
-import { reportedState } from "./state";
+import { domainOf, reportedState } from "./state";
 import { ROOM_COLORS } from "./tokens";
 import type { HassArea, HassEntityRegistryEntry, HomeAssistant } from "./types";
 
@@ -123,8 +123,6 @@ export const POPUP_DOMAINS = [
   "switch",
   "binary_sensor",
 ];
-
-const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
 
 /** All areas in the order of the user, then by name. */
 export function areasInOrder(hass: HomeAssistant, config: FullHouseConfig): HassArea[] {
@@ -309,9 +307,9 @@ class HomeBuilder {
   /** The values of vehicles by the leading one, also of those that no room shows. */
   private looseVehicles(): Record<string, string[]> {
     return Object.fromEntries(
-      [...this.byDevice.values()].flatMap(([entry]) => {
-        const appliance = entry && this.applianceWith(entry.entity_id);
-        return appliance?.kind === "vehicle" ? [[appliance.values[0]!, appliance.values]] : [];
+      [...this.byDevice.values()].flatMap((entries) => {
+        const values = vehicleOf(this.hass, this.withoutHidden(entries))?.values;
+        return values ? [[values[0]!, values]] : [];
       }),
     );
   }
@@ -476,14 +474,16 @@ class HomeBuilder {
     );
   }
 
+  private withoutHidden(entries: HassEntityRegistryEntry[]): HassEntityRegistryEntry[] {
+    return entries.filter(({ entity_id: id }) => !this.hiddenIds.has(id));
+  }
+
   /** The appliance that an entity is a part of, whose state or temperature stands for it. */
   private applianceWith(id: string): Appliance | undefined {
     const device = this.hass.entities[id]?.device_id;
     if (!device) return undefined;
     if (!this.appliances.has(device)) {
-      const entries = (this.byDevice.get(device) ?? []).filter(
-        ({ entity_id }) => !this.hiddenIds.has(entity_id),
-      );
+      const entries = this.withoutHidden(this.byDevice.get(device) ?? []);
       this.appliances.set(device, applianceOf(this.hass, entries));
     }
     return this.appliances.get(device);

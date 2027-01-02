@@ -13,7 +13,7 @@ import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { isHiddenValue } from "../core/discovery/personal";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
-import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
+import { buildHome, presenceSensors, roomOf, type Home, type Room } from "../core/home-model";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
 import { partsOfLight, shownState, type ShownState } from "../core/light-pairs";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
@@ -97,7 +97,11 @@ function withoutHidden(hass: HomeAssistant, config: FullHouseConfig, home: Home)
   const discovery = discoveryOf(hass, config, home);
   const isHidden = (id: string): boolean => isHiddenValue(hass, discovery, id);
   const shown = [
-    ...home.rooms.flatMap(({ devices, readings }) => [...devices, ...readings]),
+    ...home.rooms.flatMap((room) => [
+      ...room.devices,
+      ...room.readings,
+      ...presenceSensors(room).flat(),
+    ]),
     ...Object.values(home.readings).flat(),
   ];
   if (!shown.some(isHidden)) return home;
@@ -106,6 +110,11 @@ function withoutHidden(hass: HomeAssistant, config: FullHouseConfig, home: Home)
     ...room,
     devices: seen(room.devices),
     readings: seen(room.readings),
+    // Whether somebody lies in the bed of a person is theirs as well.
+    presence: seen(room.presence),
+    presenceParts: Object.fromEntries(
+      Object.entries(room.presenceParts ?? {}).map(([lead, ids]) => [lead, seen(ids)]),
+    ),
   }));
   const readings = Object.fromEntries(
     Object.entries(home.readings)

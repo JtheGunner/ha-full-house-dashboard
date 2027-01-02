@@ -313,6 +313,29 @@ describe("a device that is not one of a person", () => {
     expect(hiddenOf(device)).toEqual(["sensor.band_heart_rate"]);
   });
 
+  it("hides what a sensor for blood sugar says beside the value, but not the air", () => {
+    const sugar = [
+      measured("sugar", "glucose_value", "6", { kind: "blood_glucose_concentration" }),
+      about("sensor.sugar_glucose_trend", "sugar", {
+        attributes: { device_class: "enum", options: ["steady", "falling_quickly"] },
+      }),
+      temperature("sugar"),
+    ];
+    expect(hiddenOf(sugar)).toEqual(sugar.slice(0, 2).map(({ id }) => id));
+  });
+
+  it("hides the events of an app that follows somebody who sleeps", () => {
+    const of = (key: string, ...event_types: string[]): FixtureEntity =>
+      about(`event.app_${key}`, "app", { attributes: { event_types } });
+    const app = [
+      of("sleep_phase", "deep_sleep", "rem", "awake"),
+      of("sound_event", "snore", "talk"),
+      of("user_notification", "alarm_snooze_clicked"),
+    ];
+    expect(hiddenOf(app)).toEqual(app.map(({ id }) => id));
+    expect(hiddenOf([of("button_1", "press", "long_press")])).toEqual([]);
+  });
+
   it("hides all of it once the user says that it is about a person", () => {
     const all = RADAR.map(({ id }) => id);
     expect(hiddenOf(RADAR, { sources: { radar: "health" } })).toEqual(all);

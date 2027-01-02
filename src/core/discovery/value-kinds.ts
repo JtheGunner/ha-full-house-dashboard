@@ -222,16 +222,75 @@ function tellsSleeper(fact: Fact, beside: readonly Fact[]): boolean {
   return SLEEP_CLASSES.includes(fact.deviceClass) && SLEEP.test(words) && !OWN_SLEEP.test(words);
 }
 
+/** What may tell about a body: a measured value, and an event such as "snoring". */
+const TELLING = [...WITH_STATES, "event"];
+
+/** One of the words that the rules below look for. Few values have one, and a home has thousands. */
+const MAY_BE_OF_BODY =
+  /heart|hrv|respir|breath|blood|body|skin|steps|sleep|awake|bedtime|wake_time|out_of_bed|restful|restless|snoring|apnea/;
+const mayBeOfBody = ({ key, id, unit, deviceClass, options }: Fact): boolean =>
+  MAY_BE_OF_BODY.test(key || id) ||
+  ["bpm", "steps"].includes(unit) ||
+  deviceClass === "blood_glucose_concentration" ||
+  options.length > 0;
+
+/** Whether a value or an event says by itself that it is about a human body. */
+function isOfBody(fact: Fact, beside: readonly Fact[]): boolean {
+  if (!TELLING.includes(fact.domain) || fact.category || fact.deviceClass === "problem")
+    return false;
+  if (!mayBeOfBody(fact)) return false;
+  const words = new Set(fact.key.split("_"));
+  if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;
+  // A device that reports sleep as an event follows somebody who sleeps.
+  const isNight = fact.domain === "event" && SLEEP.test(fact.key) && !OWN_SLEEP.test(fact.key);
+  const isTold = isNight || OF_BODY.some((fits) => fits(words, fact)) || tellsSleeper(fact, beside);
+  return isTold && !hasTask(beside);
+}
+
+/** These alone prove nothing about the rest: a valve has steps, and music has beats per minute. */
+const isProof = (fact: Fact): boolean =>
+  fact.unit !== "steps" &&
+  !fact.key.split("_").includes("steps") &&
+  (fact.unit !== "bpm" || fact.key.split("_").includes("heart"));
+
+const COMMON_WORDS = ["average", "current", "last", "rate", "state", "status", "value"];
+const subjectsOf = ({ key }: Fact): string[] =>
+  key.split("_").filter((word) => word !== "" && !COMMON_WORDS.includes(word));
+
+const followed = new WeakMap<readonly Fact[], ReadonlySet<string> | undefined>();
+/**
+ * What a device that is there for a body tells about it, by the words of its keys, such as "blood"
+ * and "glucose"; nothing for any other. What feels a room or has a task of its own is there for
+ * more than that, and a tracker on an animal or a phone has rules of its own.
+ */
+function subjectsOfBody(facts: readonly Fact[]): ReadonlySet<string> | undefined {
+  if (followed.has(facts)) return followed.get(facts);
+  const proofs = facts.filter((fact) => isOfBody(fact, facts) && isProof(fact));
+  const isOther =
+    feelsPeople(facts) || hasTask(facts) || facts.some(({ domain }) => domain === "device_tracker");
+  const subjects = proofs.length > 0 && !isOther ? new Set(proofs.flatMap(subjectsOf)) : undefined;
+  followed.set(facts, subjects);
+  return subjects;
+}
+
+/**
+ * Whether a value belongs to what the device tells about a body, such as where the blood sugar is
+ * heading: it speaks in words, or about the same. The air that is measured beside it does not.
+ */
+function isBesideBody(fact: Fact, beside: readonly Fact[]): boolean {
+  if (!TELLING.includes(fact.domain) || fact.category) return false;
+  const subjects = subjectsOfBody(beside);
+  if (!subjects) return false;
+  const isInWords = fact.domain === "event" || fact.deviceClass === "enum";
+  return isInWords || subjectsOf(fact).some((word) => subjects.has(word));
+}
+
 /**
  * Whether a value is hidden although its device is not one of a person. Only evidence of a human
  * body counts: a weight can be that of flour or of a cat, oxygen that of an aquarium, and a device
- * sleeps as well, unless it feels people. `beside` is all that the device has.
+ * sleeps as well, unless it feels people. `beside` is all that the device has, always the same
+ * array for one device, because what it is there for is decided once.
  */
 export function isHiddenAlone(fact: Fact, beside: readonly Fact[]): boolean {
-  if (!WITH_STATES.includes(fact.domain) || fact.category || fact.deviceClass === "problem")
-    return false;
-  const words = new Set(fact.key.split("_"));
-  if (fact.unit === "bpm" || words.has("heart") || tellsPhases(fact)) return true;
-  const isOfBody = OF_BODY.some((fits) => fits(words, fact)) || tellsSleeper(fact, beside);
-  return isOfBody && !hasTask(beside);
+  return isOfBody(fact, beside) || isBesideBody(fact, beside);
 }

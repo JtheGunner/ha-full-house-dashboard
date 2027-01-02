@@ -17,7 +17,11 @@ export const DURATIONS: Record<string, number> = {
 /** What a device does for the home; each kind has a colour, see `KINDS` in tokens.ts. */
 export type KindName = "light" | "heat" | "cool" | "media" | "cover";
 
-export const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
+/** Asked many thousand times for one home, so it makes no list of the parts. */
+export function domainOf(entityId: string): string {
+  const end = entityId.indexOf(".");
+  return end < 0 ? entityId : entityId.slice(0, end);
+}
 
 const INACTIVE = new Set([
   "off",

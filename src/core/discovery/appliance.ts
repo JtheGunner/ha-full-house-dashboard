@@ -133,6 +133,12 @@ export const applianceOf = (
   entries: HassEntityRegistryEntry[],
 ): Appliance | undefined => applianceIn(factsOf(hass, entries));
 
+/** Only whether it is a vehicle, which takes less than to look for a machine. */
+export const vehicleOf = (
+  hass: HomeAssistant,
+  entries: HassEntityRegistryEntry[],
+): Appliance | undefined => vehicleIn(factsOf(hass, entries));
+
 /** What one does with a vehicle every day: warm it up, lock it and charge it. */
 const isUsedDaily = ({ domain, key, category }: Fact): boolean =>
   !category &&

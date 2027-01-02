@@ -565,3 +565,17 @@ describe("a sensor that feels people", () => {
     expect(living([LAMP, { ...printer, state: "sleeping" }]).readings).toEqual([printer.id]);
   });
 });
+
+it("gives a sensor for blood sugar and an app for sleep no card in the room", () => {
+  const sugar = (id: string, key: string, attributes: Record<string, unknown>): FixtureEntity => ({
+    ...{ id, key, device: "sugar", attributes },
+  });
+  const room = living([
+    LAMP,
+    sugar("sensor.ada_value", "glucose_value", cls("blood_glucose_concentration")),
+    sugar("sensor.ada_trend", "glucose_trend", { ...cls("enum"), options: ["steady", "falling"] }),
+    { id: "event.app_phase", key: "sleep_phase", device: "app" },
+    { id: "event.app_alarm", key: "alarm", device: "app", attributes: cls("button") },
+  ]);
+  expect(room.readings).toEqual([]);
+});
