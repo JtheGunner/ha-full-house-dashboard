@@ -52,7 +52,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
 
   /** Only energy has them; the tile shows the same figures as its page. */
   private prefs(hass: HomeAssistant, { energy }: FieldTile): PrefsState {
-    return energy ? this.answers.of(() => energyPrefs(hass)) : { is: "none" };
+    return energy ? this.answers.of(() => energyPrefs(hass, this.dashboard)) : { is: "none" };
   }
 
   protected override watched(hass: HomeAssistant): string[] {

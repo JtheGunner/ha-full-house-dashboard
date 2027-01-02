@@ -101,6 +101,7 @@ const known = (prefs: Partial<EnergyPrefs>): PrefsState => ({
     batteryEnergy: [],
     cost: [],
     isPowerWhole: WHOLE,
+    isEnergyWhole: true,
     roofs: 0,
     ...prefs,
   },

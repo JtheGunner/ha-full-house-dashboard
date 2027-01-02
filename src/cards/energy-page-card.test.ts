@@ -122,10 +122,12 @@ const homeOf = (entities: FixtureEntity[], language = "en"): HomeAssistant => {
     callWS: callWS as HomeAssistant["callWS"],
   };
 };
-const dashboard = (): FullHouseConfig => {
+const SHOW = { energy: "show" } as const;
+const dashboard = (own: Partial<FullHouseConfig> = {}): FullHouseConfig => {
   const config: FullHouseConfig = {
     type: "custom:full-house",
-    topics: { fields: { energy: "show" } },
+    ...own,
+    topics: { fields: SHOW, ...own.topics },
   };
   markGenerated(config);
   return config;
@@ -137,10 +139,11 @@ const settled = async (element: { updateComplete: Promise<unknown> }): Promise<v
 const show = async <T extends EnergyPageCard | FieldCard>(
   tag: string,
   hass: HomeAssistant,
+  own?: Partial<FullHouseConfig>,
 ): Promise<T> => {
   const element = await mount<T>(tag, {
     hass,
-    config: { type: "", topic: "energy", dashboard: dashboard() },
+    config: { type: "", topic: "energy", dashboard: dashboard(own) },
   });
   await settled(element);
   return element;
@@ -678,5 +681,86 @@ describe("the tile of energy", () => {
     });
     await settled(element);
     expect(callWS).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the user left out", () => {
+  /** Only the preferences know that this is the meter of the home. */
+  const MAIN = of("main", [
+    ["flow", 777, WATT],
+    ["counter", 5000, KWH],
+  ]);
+  const HOME = [...MAIN, ...ROOF, ...STORE, ...PRICES, ...PLUGS];
+  const [GRID, SUN, BATTERY] = SET_UP.energy_sources;
+  const SOURCES = [
+    { ...GRID, stat_energy_from: "sensor.main_counter", stat_rate: "sensor.main_flow" },
+    SUN,
+    BATTERY,
+  ];
+  const idsOf = (name: string): string[] =>
+    HOME.filter(({ device: owner }) => owner === name).map(({ id }) => id);
+  /** Every way to leave out a device, or what it says. */
+  const waysFor = (name: string): [string, Partial<FullHouseConfig>][] => [
+    ["hide", { hide: idsOf(name) }],
+    ["topics.leave_out", { topics: { leave_out: idsOf(name) } }],
+    ["a source by its device", { topics: { sources: { [name]: "leave_out" } } }],
+    ["a source by its integration", { topics: { sources: { [`mystery_${name}`]: "leave_out" } } }],
+  ];
+  const askedIds = (): unknown[] =>
+    askedFor(SUMS).flatMap(([message]) => (message as { statistic_ids?: string[] }).statistic_ids!);
+  const drawsOf = (element: EnergyPageCard | FieldCard) =>
+    vi.spyOn(element as unknown as { render(): unknown }, "render");
+
+  beforeEach(() => {
+    answers[PREFS] = { energy_sources: SOURCES };
+    answers[SUMS] = { ...PAST, "sensor.main_counter": rows(5, 3) };
+  });
+
+  it("is there as long as nothing is left out", async () => {
+    const element = await show<EnergyPageCard>(PAGE, homeOf(HOME));
+    expect(mainOf(element)).toBe("777 W from the grid");
+    expect(askedIds()).toEqual(expect.arrayContaining(["sensor.main_counter", "shop:cost"]));
+  });
+
+  it.each(waysFor("main"))("is no meter of the home, with %s", async (_, own) => {
+    const hass = homeOf(HOME);
+    const page = await show<EnergyPageCard>(PAGE, hass, own);
+    const tile = await show<FieldCard>(TILE, hass, own);
+    for (const element of [page, tile]) {
+      expect(textOf(element.shadowRoot as unknown as Element)).not.toContain("777");
+      expect(textOf(element.shadowRoot as unknown as Element)).toContain("easured at 6 devices");
+    }
+    expect(figuresIn(partOf(page, "Now"))).not.toHaveProperty("Use");
+    expect(textOf(page.shadowRoot as unknown as Element)).not.toContain("€1.50");
+    expect(askedIds()).not.toContain("sensor.main_counter");
+    // What it cost would tell what was used.
+    expect(askedIds()).not.toContain("shop:cost");
+    const draws = [page, tile].map(drawsOf);
+    for (const element of [page, tile])
+      await update(element, withState(hass, "sensor.main_flow", "800"));
+    for (const draw of draws) expect(draw).not.toHaveBeenCalled();
+  });
+
+  it.each(waysFor("roof"))("is no sun and leaves no use, with %s", async (_, own) => {
+    const hass = homeOf(HOME);
+    const page = await show<EnergyPageCard>(PAGE, hass, own);
+    const tile = await show<FieldCard>(TILE, hass, own);
+    expect(textOf(find(tile, ".label"))).toBe("From the grid");
+    expect(mainOf(page)).toBe("777 W from the grid");
+    expect(figuresIn(partOf(page, "Now"))).toEqual({ Battery: "64 %" });
+    expect(textOf(page.shadowRoot as unknown as Element)).toContain("From the grid, in kilowatt");
+    expect(figuresIn(partOf(page, WEEK))).toEqual({ Today: "3 kWh", "Cost today": "€1.50" });
+    expect(askedIds()).not.toContain("sensor.roof_solar_energy");
+  });
+
+  it.each(waysFor("store"))("is no battery and leaves no use, with %s", async (_, own) => {
+    const page = await show<EnergyPageCard>(PAGE, homeOf(HOME), own);
+    expect(figuresIn(partOf(page, "Now"))).toEqual({ Solar: "1.8 kW" });
+  });
+
+  it("counts again where the device is wanted although its integration is left out", async () => {
+    const sources = { mystery_main: "leave_out", main: "energy" } as const;
+    const page = await show<EnergyPageCard>(PAGE, homeOf(HOME), { topics: { sources } });
+    expect(mainOf(page)).toBe("777 W from the grid");
   });
 });

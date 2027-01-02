@@ -542,13 +542,20 @@ const understoodIn = ({ found, doubts }: Pick<FieldContext, "found" | "doubts">)
 type ChoiceFor = (fact: Fact, thing: Thing) => { key: string; choice: SourceChoice } | undefined;
 
 /** What the user decided about an entity: the choice about its device wins over its integration. */
-function choicesOf(topics: TopicsConfig | undefined): ChoiceFor {
+export function choiceOfOrigin(
+  topics: TopicsConfig | undefined,
+): (platform: string, thingId: string) => ReturnType<ChoiceFor> {
   const sources = new Map(Object.entries(topics?.sources ?? {}));
-  return ({ platform }, { id }) => {
-    const key = sources.has(id) ? id : platform;
+  return (platform, thingId) => {
+    const key = sources.has(thingId) ? thingId : platform;
     const choice = sources.get(key);
     return choice && { key, choice };
   };
+}
+
+function choicesOf(topics: TopicsConfig | undefined): ChoiceFor {
+  const choiceFor = choiceOfOrigin(topics);
+  return ({ platform }, { id }) => choiceFor(platform, id);
 }
 
 /** What an entity means for a field, if its device leaves that open. */

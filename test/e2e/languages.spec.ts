@@ -2,7 +2,14 @@ import type { Locator, Page } from "@playwright/test";
 import { dictionaries } from "../../src/core/i18n";
 import type { HomeAssistantClient } from "./support/client";
 import { ownerOfWatch, saveDashboard, savePlainDashboard } from "./support/dashboards";
-import { movedByAnswers, ONLY_DEVICES } from "./support/energy";
+import {
+  daysBefore,
+  MEASURED,
+  movedByAnswers,
+  ONLY_DEVICES,
+  USED,
+  withoutEnergySources,
+} from "./support/energy";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 import { misfits, ownTexts } from "./support/text-fit";
@@ -205,10 +212,15 @@ for (const language of LANGUAGES)
     await page.setViewportSize({ width: 320, height: 780 });
     await choose(page, homeAssistant, language);
     const url = `${dashboard}/topic-energy`;
-    for (const topics of [{}, ONLY_DEVICES]) {
-      await saveDashboard(homeAssistant, dashboard.slice(1), { topics });
-      expect.soft(await movedByAnswers(page, url, /13[.,]5/), JSON.stringify(topics)).toEqual([]);
-    }
+    expect
+      .soft(await movedByAnswers(page, url, daysBefore(USED)[0]!), "a home with a meter")
+      .toEqual([]);
+    await saveDashboard(homeAssistant, dashboard.slice(1), { topics: ONLY_DEVICES });
+    await withoutEnergySources(homeAssistant, async () =>
+      expect
+        .soft(await movedByAnswers(page, url, daysBefore(MEASURED)[0]!), "devices only")
+        .toEqual([]),
+    );
   });
 
 test("switching a light moves no card in Russian", async ({

@@ -29,6 +29,8 @@ export default async function globalSetup(config: FullConfig): Promise<() => Pro
     // The tests run in processes of their own, which inherit these.
     process.env.E2E_TOKEN = await setUp(server.url, dashboards, login);
     process.env.E2E_URL = server.url;
+    // The invented past ends on this day, also for tests that run after midnight.
+    process.env.E2E_STARTED = new Date().toISOString();
     process.env.E2E_LOGIN = login;
   } catch (error) {
     await tearDown();

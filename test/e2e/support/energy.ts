@@ -7,23 +7,59 @@ import { watchLayout, type Shift } from "./layout";
 const SUPPLIER = "full_house_demo_energy";
 
 /** Without it, nothing but devices measures something, and whether that is shown is a question. */
-export const WITHOUT_SUPPLIER = { [SUPPLIER]: "leave_out" };
+export const WITHOUT_SUPPLIER = { [SUPPLIER]: "leave_out" } as const;
 
 /** The settings for a page of only what devices measure, which the user has accepted. */
-export const ONLY_DEVICES = { fields: { energy: "show" }, sources: WITHOUT_SUPPLIER };
+export const ONLY_DEVICES = { fields: { energy: "show" }, sources: WITHOUT_SUPPLIER } as const;
+
+/**
+ * As `ENERGY_SOURCES` in `const.py` of the invented home. Never what was there before a test: one that
+ * was broken off can have left nothing, and that would be put back for all that follow.
+ */
+const SOURCES = [
+  {
+    type: "grid",
+    stat_energy_from: "sensor.grid_import",
+    stat_energy_to: "sensor.grid_export",
+    stat_cost: `${SUPPLIER}:cost`,
+    stat_rate: "sensor.grid_power",
+  },
+  { type: "solar", stat_energy_from: "sensor.roof_energy", stat_rate: "sensor.roof_power" },
+];
 
 /** Runs `use` while nothing is set up on the energy page of Home Assistant. */
 export async function withoutEnergySources(
   client: HomeAssistantClient,
   use: () => Promise<void>,
 ): Promise<void> {
-  const { energy_sources } = await client.call<{ energy_sources: object[] }>("energy/get_prefs");
   await client.call("energy/save_prefs", { energy_sources: [] });
   try {
     await use();
   } finally {
-    await client.call("energy/save_prefs", { energy_sources });
+    await client.call("energy/save_prefs", { energy_sources: SOURCES });
   }
+}
+
+/** What the home used, and what devices measured, before the day on which Home Assistant started. */
+export const USED = ["13.5", "13.1", "13.4", "16.4", "14.3", "13.5"];
+export const MEASURED = ["5.7", "4.5", "5.6", "5.9", "5.1", "5.5"];
+
+/** As in `configuration.yaml`. */
+const TIME_ZONE = "Europe/Zurich";
+const DAY_MS = 24 * 60 * 60_000;
+const dayAtHome = (date: Date): number =>
+  Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(date)) / DAY_MS;
+
+/**
+ * The six days before today as they have to be written, in any language. Once it is past midnight,
+ * the first is gone, and of the day on which Home Assistant started nothing but a number is known.
+ */
+export function daysBefore(values: string[]): RegExp[] {
+  const passed = dayAtHome(new Date()) - dayAtHome(new Date(process.env.E2E_STARTED!));
+  return [
+    ...values.slice(passed).map((value) => new RegExp(`^\\s*${value.replace(".", "[.,]")}(?!\\d)`)),
+    ...Array<RegExp>(passed).fill(/^\s*\d/),
+  ];
 }
 
 /** All that is drawn inside of the page and could be pushed by what arrives late. */
@@ -36,11 +72,7 @@ const BETWEEN_MS = 500;
  * Opens the page of energy and holds back the preferences and then the sums of the days. Returns
  * what moved while they arrived; `first` is the value of the first day.
  */
-export async function movedByAnswers(
-  page: Page,
-  url: string,
-  first: string | RegExp,
-): Promise<Shift[]> {
+export async function movedByAnswers(page: Page, url: string, first: RegExp): Promise<Shift[]> {
   const days = page.locator("fh-energy-page-card .bars li");
   const unknown = Array<RegExp>(7).fill(/^\s*–/);
   const answers = await holdAnswers(page, ENERGY_PREFS, DAY_SUMS);

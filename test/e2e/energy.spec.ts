@@ -1,11 +1,16 @@
 import type { Locator, Page } from "@playwright/test";
-import { t } from "../../src/core/i18n";
+import { relative } from "../../src/core/ago";
+import type { TopicsConfig } from "../../src/core/config";
+import { asTitle, t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import { saveDashboard } from "./support/dashboards";
 import { deviceOf } from "./support/devices";
 import {
+  daysBefore,
+  MEASURED,
   movedByAnswers,
   ONLY_DEVICES,
+  USED,
   withoutEnergySources,
   WITHOUT_SUPPLIER,
 } from "./support/energy";
@@ -18,9 +23,8 @@ import { changeState, stateOf } from "./support/states";
 const ENERGY = en.field_energy;
 const TOLERANCE_PX = 1;
 
-/** The days before today, see `COUNTED` in `const.py` of the invented home. */
-const USED = ["13.5", "13.1", "13.4", "16.4", "14.3", "13.5"];
-const MEASURED = ["5.7", "4.5", "5.6", "5.9", "5.1", "5.5"];
+/** As the card names it. */
+const YESTERDAY = asTitle(relative({}, 1, "day"));
 
 const DISHWASHER = "Geschirrspüler";
 const WASHER = "Steckdose Waschmaschine";
@@ -48,10 +52,7 @@ const line = (page: Page, name: string): Locator =>
 
 /** Seven days, of which the last has a value once its first hour is over. */
 async function expectWeek(page: Page, before: string[]): Promise<void> {
-  await expect(bars(page)).toHaveText([
-    ...before.map((value) => new RegExp(`^\\s*${value.replace(".", "\\.")}\\s`)),
-    /^\s*(\d+\.?\d*|–)\s/,
-  ]);
+  await expect(bars(page)).toHaveText([...daysBefore(before), /^\s*(\d+\.?\d*|–)\s/]);
   const today = (await bars(page).last().locator("span").first().innerText()).trim();
   await expect(figure(page, en.today)).toHaveText(today === "–" ? "–" : `${today} kWh`);
   const heights = await bars(page)
@@ -124,7 +125,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(card(page)).toContainText(t({}, "measured_at", { count: 7 }));
       await expect(card(page).getByRole("heading", { name: en.title_week_measured })).toBeVisible();
       await expectWeek(page, MEASURED);
-      await expect(figure(page, "Yesterday")).toHaveText("5.5 kWh");
+      await expect(figure(page, YESTERDAY)).toHaveText(daysBefore(MEASURED).at(-1)!);
       await expect(
         card(page).getByRole("heading", { name: en.title_electricity, exact: true }),
       ).toHaveCount(0);
@@ -179,10 +180,10 @@ test("somebody who is no administrator sees the same figures", async ({
 
 for (const [home, topics, figures, week] of [
   ["a meter", {}, ["2.5 kW", "1.8 kW"], USED],
-  ["devices only", ONLY_DEVICES, ["5.5 kWh"], MEASURED],
+  ["devices only", ONLY_DEVICES, [], MEASURED],
   // Home Assistant knows the meter, but the user has left it out of the dashboard.
-  ["a meter only in the preferences", ONLY_DEVICES, ["2.5 kW", "1.8 kW"], USED],
-] as const)
+  ["a meter that is left out", ONLY_DEVICES, [], MEASURED],
+] satisfies [string, TopicsConfig, string[], string[]][])
   test(`nothing moves while the answers arrive in a home with ${home}`, async ({
     page,
     dashboard,
@@ -191,15 +192,23 @@ for (const [home, topics, figures, week] of [
   }) => {
     await saveDashboard(homeAssistant, dashboard.slice(1), { topics });
     const check = async (): Promise<void> => {
-      expect(await movedByAnswers(page, `${dashboard}/topic-energy`, week[0]!)).toEqual([]);
+      expect(await movedByAnswers(page, `${dashboard}/topic-energy`, daysBefore(week)[0]!)).toEqual(
+        [],
+      );
       for (const text of figures)
         await expect(card(page).locator("dd", { hasText: text })).toBeVisible();
+      if (topics === ONLY_DEVICES) {
+        await expect(figure(page, YESTERDAY)).toHaveText(daysBefore(MEASURED).at(-1)!);
+        await expect(card(page).getByText(en.from_grid, { exact: true })).toHaveCount(0);
+        for (const label of [en.use, en.solar, en.solar_today, en.cost_today])
+          await expect(figure(page, label)).toHaveCount(0);
+      }
 
       // What was kept for the answers is given free once everything is known from the start.
       await expect(card(page).locator(".reserved")).not.toHaveCount(0);
       await leave(page, press);
       await press(entryOf(page, ENERGY));
-      await expectWeek(page, [...week]);
+      await expectWeek(page, week);
       await expect(card(page).locator(".reserved")).toHaveCount(0);
     };
     if (home === "devices only") await withoutEnergySources(homeAssistant, check);

@@ -123,7 +123,7 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private prefs(hass: HomeAssistant): PrefsState {
-    return this.answers.of(() => energyPrefs(hass));
+    return this.answers.of(() => energyPrefs(hass, this.dashboard));
   }
 
   /** The preferences decide which sums are needed, so these wait for them. */

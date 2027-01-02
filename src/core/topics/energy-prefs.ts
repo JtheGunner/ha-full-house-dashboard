@@ -1,12 +1,15 @@
 /** Which sensors and counters Home Assistant's own energy page uses for grid, solar and battery. */
-import { isRecord } from "../config";
+import { isRecord, type FullHouseConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import { KeptAnswers, recordOf, RETRY_MS } from "./kept-answers";
+import { wantedPrefs } from "./wanted-prefs";
 
 /** One sensor of a power or an energy, and whether it counts for or against. */
 export interface Term {
   id: string;
   sign: 1 | -1;
+  /** The sensors that Home Assistant made it from. */
+  madeOf?: string[];
 }
 
 export interface EnergyPrefs {
@@ -25,6 +28,8 @@ export interface EnergyPrefs {
   cost: string[];
   /** Whether every source of a kind has its power, so that their sum is the whole. */
   isPowerWhole: { grid: boolean; solar: boolean; battery: boolean };
+  /** Whether nothing that the preferences count is missing here. */
+  isEnergyWhole: boolean;
   /** How many solar systems there are, also those without a sensor. */
   roofs: number;
 }
@@ -66,14 +71,21 @@ export const onEnergyPrefs = (listener: () => void): (() => void) => answers.lis
 
 export const forgetEnergyPrefs = (): void => answers.forget();
 
-/** What is known of the preferences. They hardly ever change, so one answer with the cost is enough. */
-export function energyPrefs(hass: HomeAssistant): PrefsState {
+/**
+ * What is known of the preferences, without what the user left out of the dashboard. They hardly
+ * ever change, so one answer with the cost is enough.
+ */
+export function energyPrefs(hass: HomeAssistant, config: FullHouseConfig): PrefsState {
   const state = answers.stateOf(hass, {
     key: "",
     read: () => readPrefs(hass),
     keepMs: ({ isCostKnown }) => (isCostKnown ? Infinity : RETRY_MS),
   });
-  return state.is === "known" ? state.value.answer : state;
+  if (state.is !== "known") return state;
+  const { answer } = state.value;
+  return answer.is === "known"
+    ? { is: "known", prefs: wantedPrefs(hass, config, answer.prefs) }
+    : answer;
 }
 
 async function readPrefs(hass: HomeAssistant): Promise<Read> {
@@ -130,6 +142,7 @@ function prefsOf(sources: Fields[], costSensors: Fields): EnergyPrefs {
       solar: solar.every(hasPower),
       battery: battery.every(hasPower),
     },
+    isEnergyWhole: true,
     roofs: solar.length,
   };
 }
@@ -149,9 +162,12 @@ const flowsOf = (grid: Fields): Fields[] =>
 /** Home Assistant makes `stat_rate` from `power_config`, so only one of them counts. */
 function powerOf(source: Fields): Term[] {
   const made = termsOf(source, { stat_rate: 1 });
-  if (made.length > 0) return made;
   const { power_config, power } = source;
   const configured = isRecord(power_config) ? firstTerms(power_config, POWER) : [];
+  if (made.length > 0)
+    return configured.length > 0
+      ? made.map((term) => ({ ...term, madeOf: configured.map(({ id }) => id) }))
+      : made;
   return configured.length > 0 ? configured : recordsIn(power).flatMap(powerOf);
 }
 

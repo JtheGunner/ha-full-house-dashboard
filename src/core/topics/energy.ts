@@ -395,7 +395,8 @@ function barsOf(items: EnergyItems, state: PrefsState): Bars {
   const prefs = prefsIn(state);
   const chosen = distinct(prefs?.gridEnergy);
   const imported = chosen.filter(({ sign }) => sign > 0);
-  const isWhole = prefs && prefs.solarEnergy.length === prefs.roofs && !leaveOutSun(prefs, items);
+  const isWhole =
+    prefs?.isEnergyWhole && prefs.solarEnergy.length === prefs.roofs && !leaveOutSun(prefs, items);
   if (imported.length > 0 && isWhole)
     return {
       terms: [...chosen, ...distinct(prefs.solarEnergy), ...distinct(prefs.batteryEnergy)],

@@ -273,7 +273,7 @@ What your home uses and what is around it has one list: prices, meters and solar
 
 Energy leaves the list for a page of its own where a meter of the grid is recognised, or where there are three of these: the price, that of the next hour, the carbon intensity, a solar system, a device that measures its own use. What that page has no place for, such as the gas of a contract or a battery alone, stays in the list. A meter is that of the grid only if one of its values names the grid or a tariff. A charger that counts what it took from the grid or the sun is a device, and the phases of a meter belong to it. While there is less than a page needs, "What was found" says how much there is. A dashboard [edited by hand](#after-take-control) that has neither the tile nor the page of Energy keeps all of it in the list.
 
-From three lines on, the list has a page and an entry in the bar. With fewer, a tap on the tile opens them. Meters also stay in their rooms. Sockets that measure what they use are not listed; add them with `fields: { energy: show }` or `sources`. To take something away, use `hide`, `fields`, `sources` or `leave_out`, or the buttons on "What was found".
+From three lines on, the list has a page and an entry in the bar. With fewer, a tap on the tile opens them. Meters also stay in their rooms. Sockets that measure what they use are not listed; add them with `fields: { energy: show }` or `sources`. To take something away, use `hide`, `fields`, `sources` or `leave_out`, or the buttons on "What was found". The page of Energy also leaves out what you left out where the energy page of Home Assistant uses it; without a part, it shows no use, no cost or no sun rather than a wrong number.
 
 ### Activity
 

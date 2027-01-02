@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeConnection } from "../../../test/connection";
+import type { FullHouseConfig } from "../config";
 import type { HomeAssistant } from "../types";
-import { energyPrefs, forgetEnergyPrefs, onEnergyPrefs, type EnergyPrefs } from "./energy-prefs";
+import {
+  energyPrefs as energyPrefsFor,
+  forgetEnergyPrefs,
+  onEnergyPrefs,
+  type EnergyPrefs,
+} from "./energy-prefs";
+
+const CONFIG: FullHouseConfig = { type: "custom:full-house" };
+const energyPrefs = (hass: HomeAssistant) => energyPrefsFor(hass, CONFIG);
 
 const MINUTE = 60_000;
 const PREFS = "energy/get_prefs";
@@ -176,7 +185,7 @@ describe("the energy preferences", () => {
         stat_rate: "sensor.made",
         power_config: { stat_rate_inverted: "sensor.original" },
       });
-      expect(gridPower).toEqual([{ id: "sensor.made", sign: 1 }]);
+      expect(gridPower).toEqual([{ id: "sensor.made", sign: 1, madeOf: ["sensor.original"] }]);
     });
 
     it("is not whole for a kind of which one source has none", async () => {
@@ -259,6 +268,7 @@ describe("the energy preferences", () => {
       batteryEnergy: [{ id: "sensor.battery_out", sign: 1 }],
       cost: [],
       isPowerWhole: { grid: false, solar: true, battery: false },
+      isEnergyWhole: true,
       roofs: 1,
     });
   });
