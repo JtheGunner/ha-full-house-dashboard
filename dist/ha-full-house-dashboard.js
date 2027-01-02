@@ -26861,12 +26861,73 @@ var TC, EC, DC = e((() => {
 				y7,
 				T4,
 				l`
+      dialog {
+        width: min(960px, calc(100vw - 48px));
+        height: min(820px, calc(100dvh - var(--edge-above) - var(--edge-below)));
+        max-height: none;
+        margin: max(var(--edge-above), calc((100dvh - 820px) / 2)) auto auto;
+      }
+      header {
+        flex: none;
+        border-bottom: 1px solid var(--fh-line);
+      }
       .body {
-        padding-bottom: 0;
+        flex: 1;
+        min-height: 0;
+        display: block;
+        padding: 12px 18px 20px;
+        overflow-y: auto;
+      }
+      .footer {
+        flex: none;
+        position: static;
+        max-height: 55%;
+        margin: 0;
+        padding: 12px 18px calc(18px + var(--popup-inset-below, 0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-top: 1px solid var(--fh-line);
       }
       /* Home Assistant's elements inside must not rise above the footer. */
       fh-settings-editor {
         isolation: isolate;
+      }
+      @media (min-width: 768px) {
+        .body {
+          padding: 0;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+        fh-settings-editor {
+          flex: 1;
+          min-height: 0;
+          height: 100%;
+        }
+      }
+      @media (max-width: 600px) {
+        dialog {
+          --popup-inset-below: var(--bar-below);
+          width: 100vw;
+          height: calc(100dvh - var(--edge-above));
+          max-height: none;
+          margin: var(--edge-above) 0 0;
+          border-radius: var(--fh-radius-popup) var(--fh-radius-popup) 0 0;
+        }
+        .body {
+          padding: 12px 18px 20px;
+        }
+      }
+      @media (max-height: 500px) {
+        header {
+          padding: 12px 18px 10px;
+        }
+        .footer {
+          padding: 10px 18px calc(12px + var(--popup-inset-below, 0px));
+        }
+        .footer pre {
+          max-height: 110px;
+        }
       }
     `
 			];
@@ -26927,8 +26988,8 @@ var TC, EC, DC = e((() => {
 				this.isValid = e.detail.isValid, this.message = "", this.yaml = "";
 			}}
         ></fh-settings-editor>
-        ${this.footer(e)}
       </div>
+      ${this.footer(e)}
     </dialog>` : b;
 		}
 		onChange(e) {
@@ -41522,22 +41583,28 @@ function iB(e, { pages: t, outside: n, own: r, subviews: i, hasBar: a }) {
 	};
 }
 $(), OS(), R(), Ev(), S(), x3(), $(), OS(), H(), Ot(), O3(), Tf(), k(), R(), z5(), Ev(), v7(), I(), E4(), N4();
-var aB = {
+var aB = 720, oB = {
 	title: Tz,
 	name: Tz,
 	icon: Tz,
 	path: (e) => Tz(e).trim(),
 	weather: Tz,
-	color: (e) => cB(e),
-	accent_color: (e) => cB(e)
-}, oB = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, aB[e]?.(t) ?? t])), sB = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), cB = (e) => Array.isArray(e) ? e.join(", ") : void 0, lB = C(Io.base).join(", "), uB = class extends x {
+	color: (e) => lB(e),
+	accent_color: (e) => lB(e)
+}, sB = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, oB[e]?.(t) ?? t])), cB = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), lB = (e) => Array.isArray(e) ? e.join(", ") : void 0, uB = C(Io.base).join(", "), dB = class extends x {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
 			isTakenOver: { attribute: !1 },
-			isInOwnDialog: { attribute: !1 },
+			isInOwnDialog: {
+				attribute: "in-own-dialog",
+				type: Boolean,
+				reflect: !0
+			},
 			config: { state: !0 },
 			opened: { state: !0 },
+			activeGroup: { state: !0 },
+			isWide: { state: !0 },
 			hasForm: { state: !0 },
 			message: { state: !0 },
 			announcement: { state: !0 },
@@ -41551,6 +41618,7 @@ var aB = {
 			Ez,
 			l`
       :host {
+        container-type: inline-size;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
@@ -41560,6 +41628,33 @@ var aB = {
         /* No device is shown here, so there is no colour of a kind either. */
         --fh-accent-foreign: var(--fh-accent-text);
         ${c(D3)}
+      }
+      :host([in-own-dialog]) {
+        display: flex;
+        flex-direction: column;
+      }
+      .layout,
+      .panels,
+      .no-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      :host([in-own-dialog]) .no-form {
+        flex: 1;
+        min-height: 0;
+        align-content: start;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      @media (min-width: 768px) {
+        :host([in-own-dialog]) .no-form {
+          padding: 20px 24px 24px;
+        }
+      }
+      .nav,
+      .pane-title {
+        display: none;
       }
       details {
         border-radius: var(--fh-radius);
@@ -41629,6 +41724,148 @@ var aB = {
         border-radius: var(--fh-radius-control);
         background: color-mix(in srgb, var(--fh-warning) 14%, var(--fh-surface-solid));
       }
+      @container (min-width: 720px) {
+        .layout {
+          grid-template-columns: 220px minmax(0, 1fr);
+          gap: 0;
+          align-items: start;
+        }
+        :host([in-own-dialog]) .layout {
+          flex: 1;
+          min-height: 0;
+          align-items: stretch;
+        }
+        .nav {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          padding: 12px;
+          border-inline-end: 1px solid var(--fh-line);
+        }
+        :host([in-own-dialog]) .nav,
+        :host([in-own-dialog]) .panels {
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+        :host(:not([in-own-dialog])) .nav {
+          position: sticky;
+          top: 0;
+          align-self: start;
+          max-height: calc(100dvh - 160px);
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+        .nav [role="tab"] {
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 12px;
+          width: 100%;
+          min-height: 44px;
+          padding: 8px 12px 8px 14px;
+          text-align: start;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--fh-text);
+          background: transparent;
+          border-radius: var(--fh-radius-control);
+          --mdc-icon-size: 20px;
+        }
+        .nav [role="tab"] ha-icon {
+          flex: none;
+          color: var(--fh-text-soft);
+        }
+        .nav [role="tab"] span {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+        .nav [role="tab"].secondary {
+          margin-top: 12px;
+        }
+        .nav [role="tab"].secondary::before {
+          content: "";
+          position: absolute;
+          inset-inline: 4px;
+          top: -7px;
+          border-top: 1px solid var(--fh-line);
+          pointer-events: none;
+        }
+        .nav [role="tab"][aria-selected="true"] {
+          background: var(--fh-surface);
+          font-weight: 600;
+        }
+        :host(:not([in-own-dialog])) .nav [role="tab"][aria-selected="true"] {
+          background: color-mix(in srgb, var(--fh-text) 8%, transparent);
+        }
+        .nav [role="tab"][aria-selected="true"] ha-icon {
+          color: var(--fh-accent-text);
+        }
+        .nav [role="tab"][aria-selected="true"]::after {
+          content: "";
+          position: absolute;
+          inset-inline-start: 0;
+          inset-block: 8px;
+          border-inline-start: 3px solid var(--fh-accent-text);
+          border-radius: 2px;
+        }
+        .panels {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          padding: 20px 24px 24px;
+        }
+        [data-group]:not([data-active]) {
+          display: none;
+        }
+        details {
+          background: transparent;
+          border-radius: 0;
+        }
+        details > summary {
+          display: none;
+        }
+        .content {
+          padding: 0;
+        }
+        .pane-title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin: 0 0 16px;
+          font-size: 19px;
+          font-weight: 600;
+          line-height: 1.25;
+          --mdc-icon-size: 22px;
+        }
+        .pane-title ha-icon {
+          flex: none;
+          color: var(--fh-text-soft);
+        }
+        .found-link {
+          gap: 12px;
+        }
+        .found-link .pane-title {
+          margin-bottom: 4px;
+        }
+        .found {
+          background: var(--fh-surface);
+          box-shadow: var(--fh-shadow);
+        }
+      }
+      @container (min-width: 720px) {
+        @media (hover: hover) {
+          .nav [role="tab"]:not([aria-selected="true"]):hover {
+            background: color-mix(in srgb, var(--fh-text) 6%, transparent);
+          }
+        }
+      }
+      @container (min-width: 840px) {
+        .layout {
+          grid-template-columns: 248px minmax(0, 1fr);
+        }
+      }
       /* A name of any length moves neither the buttons of its row nor the field it is typed in. */
       [data-group="pages"] .grow {
         overflow: hidden;
@@ -41652,59 +41889,209 @@ var aB = {
 			this.pageKeys = [...this.pageKeys, n];
 			let r = y5(t, O(e, "new_page"), this.pathsInBar);
 			this.pathsInBar = [...this.pathsInBar, r.views.at(-1).path], this.change(r);
-		}, this.isTakenOver = !1, this.isInOwnDialog = !1, this.message = "", this.announcement = "", this.draftPair = {};
+		}, this.isTakenOver = !1, this.isInOwnDialog = !1, this.activeGroup = "general", this.isWide = !1, this.message = "", this.announcement = "", this.draftPair = {};
 	}
 	setConfig(e) {
 		pl(e, this.hass);
 		let t = JSON.stringify(e);
-		t !== this.known && (this.known = t, this.config = e, this.pageKeys = (e.views ?? []).map(() => this.newPageKey()), this.pathsInBar = I5(e), this.opened = void 0, this.message = "", this.draftPair = {}, this.isCodeInvalid = !1, this.isMomentCodeInvalid = !1, this.revision += 1);
+		t !== this.known && (this.known = t, this.config = e, this.pageKeys = (e.views ?? []).map(() => this.newPageKey()), this.pathsInBar = I5(e), this.opened = void 0, this.activeGroup = "general", this.message = "", this.draftPair = {}, this.isCodeInvalid = !1, this.isMomentCodeInvalid = !1, this.revision += 1, this.isWide && this.updateComplete.then(() => this.ensureOpen("general")));
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.stopListening = sv(() => this.requestUpdate()), D4().then(({ form: e }) => this.hasForm = e);
+		super.connectedCallback(), this.stopListening = sv(() => this.requestUpdate()), typeof ResizeObserver < "u" && (this.resizeObserver = new ResizeObserver((e) => {
+			let t = e[0];
+			if (!t) return;
+			let n = t.contentRect.width >= aB, r = n && !this.isWide;
+			this.isWide = n, r && this.updateComplete.then(() => this.ensureOpen(this.activeId()));
+		}), this.resizeObserver.observe(this)), D4().then(({ form: e }) => this.hasForm = e);
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this.stopListening?.();
+		super.disconnectedCallback(), this.stopListening?.(), this.resizeObserver?.disconnect(), this.resizeObserver = void 0;
 	}
 	willUpdate() {
 		this.hass && this.config && !document.documentElement.dataset.fhStyle && Fo(this.hass, this.config);
 	}
+	updated() {
+		this.isWide && this.hasForm && this.ensureOpen(this.activeId());
+	}
 	render() {
 		let { hass: e, config: t } = this;
 		if (!e || !t) return b;
-		if (this.hasForm === void 0) return y`<p class="note">${O(e, "loading")}</p>`;
+		if (this.hasForm === void 0) return y`<div class="no-form"><p class="note">${O(e, "loading")}</p></div>`;
 		let n = this.message ? y`<p class="problem" role="alert">${this.message}</p>` : b;
-		return this.hasForm ? y`${n}
-      ${this.group("general", "mdi:tune-variant", this.general(e, t), !0)}
-      ${this.group("style_and_background", "mdi:palette-outline", this.look(e, t))}
-      ${this.group("rooms", "mdi:floor-plan", this.rooms(e, t))}
-      ${this.group("moment", "mdi:clock-star-four-points-outline", this.moment(e, t))}
-      ${this.group("light_pairs", "mdi:light-switch", this.lightPairs(e, t))}
-      ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(e, t))}
-      ${this.group("left_out_hints", "mdi:bell-off-outline", this.leftOutHints(e, t))}
-      ${this.pages(e, t)}
-      ${this.group("popups", "mdi:card-text-outline", this.popups(e, t))}
-      ${this.foundLink(e, t)}
-      <div class="announcement" aria-live="polite">${this.announcement}</div>` : y`${n}
+		if (!this.hasForm) return y`<div class="no-form">
+        ${n}
         <p class="note">${O(e, "no_form")}</p>
-        ${this.background(e, t)}`;
+        ${this.background(e, t)}
+      </div>`;
+		let r = this.visibleGroups(e, t), i = r.some(({ id: e }) => e === this.activeGroup) ? this.activeGroup : r[0]?.id ?? "general";
+		return y`<div class="layout">
+        <div
+          class="nav"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label=${O(e, "dashboard_settings")}
+          @keydown=${(e) => this.onNavKey(e, r)}
+        >
+          ${r.map((t) => {
+			let n = t.id === i;
+			return y`<button
+              type="button"
+              role="tab"
+              id="tab-${t.id}"
+              data-tab=${t.id}
+              class=${t.isSecondary ? "secondary" : ""}
+              aria-selected=${n ? "true" : "false"}
+              tabindex=${n ? "0" : "-1"}
+              @click=${() => this.selectGroup(t.id)}
+            >
+              <ha-icon .icon=${t.icon}></ha-icon>
+              <span>${O(e, t.title)}</span>
+            </button>`;
+		})}
+        </div>
+        <div class="panels">
+          ${n}
+          ${q(r, ({ id: e }) => e, (e) => this.renderGroup(e, e.id === i))}
+        </div>
+      </div>
+      <div class="announcement" aria-live="polite">${this.announcement}</div>`;
 	}
-	foundLink(e, t) {
+	visibleGroups(e, t) {
+		let n = [
+			{
+				id: "general",
+				icon: "mdi:tune-variant",
+				title: "general",
+				content: this.general(e, t)
+			},
+			{
+				id: "style_and_background",
+				icon: "mdi:palette-outline",
+				title: "style_and_background",
+				content: this.look(e, t)
+			},
+			{
+				id: "rooms",
+				icon: "mdi:floor-plan",
+				title: "rooms",
+				content: this.rooms(e, t)
+			},
+			{
+				id: "moment",
+				icon: "mdi:clock-star-four-points-outline",
+				title: "moment",
+				content: this.moment(e, t)
+			},
+			{
+				id: "light_pairs",
+				icon: "mdi:light-switch",
+				title: "light_pairs",
+				content: this.lightPairs(e, t)
+			},
+			{
+				id: "hidden_devices",
+				icon: "mdi:eye-off-outline",
+				title: "hidden_devices",
+				content: this.hiddenDevices(e, t)
+			},
+			{
+				id: "left_out_hints",
+				icon: "mdi:bell-off-outline",
+				title: "left_out_hints",
+				content: this.leftOutHints(e, t)
+			}
+		], r = this.pages(e, t);
+		r && n.push({
+			id: "pages",
+			icon: "mdi:file-document-multiple-outline",
+			title: "pages",
+			content: r
+		}), n.push({
+			id: "popups",
+			icon: "mdi:card-text-outline",
+			title: "popups",
+			content: this.popups(e, t)
+		});
+		let i = this.foundContent(e, t);
+		return i && n.push({
+			id: "found",
+			icon: "mdi:text-search",
+			title: "found",
+			isSecondary: !0,
+			isFound: !0,
+			content: i
+		}), n;
+	}
+	renderGroup(e, t) {
+		let { hass: n } = this, r = this.isWide && t ? "tabpanel" : b, i = this.isWide && t ? `tab-${e.id}` : b, a = y`<h3 class="pane-title">
+      <ha-icon .icon=${e.icon}></ha-icon>${O(n, e.title)}
+    </h3>`;
+		return e.isFound ? y`<div
+        class="found-link"
+        data-group="found"
+        ?data-active=${t}
+        role=${r}
+        aria-labelledby=${i}
+      >
+        ${a}${e.content}
+      </div>` : y`<details
+      data-group=${e.id}
+      ?data-active=${t}
+      ?open=${e.id === "general"}
+      @toggle=${(t) => this.onToggle(e.id, t.currentTarget.open)}
+    >
+      <summary>
+        <ha-icon .icon=${e.icon}></ha-icon>${O(n, e.title)}
+        <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
+      </summary>
+      ${a}
+      <div class="content" role=${r} aria-labelledby=${i}>${e.content}</div>
+    </details>`;
+	}
+	activeId() {
+		let { hass: e, config: t } = this;
+		if (!e || !t) return "general";
+		let n = this.visibleGroups(e, t);
+		return n.some(({ id: e }) => e === this.activeGroup) ? this.activeGroup : n[0]?.id ?? "general";
+	}
+	ensureOpen(e) {
+		let t = this.renderRoot.querySelector(`details[data-group="${e}"]`);
+		t && !t.open && (t.open = !0);
+	}
+	selectGroup(e) {
+		this.activeGroup = e, this.ensureOpen(e);
+		let t = this.renderRoot.querySelector(".panels");
+		t && (t.scrollTop = 0);
+	}
+	onToggle(e, t) {
+		t ? this.isWide || (this.activeGroup = e) : this.isWide && e === this.activeId() && this.ensureOpen(e);
+	}
+	onNavKey(e, t) {
+		if (t.length === 0) return;
+		let n = Math.max(0, t.findIndex(({ id: e }) => e === this.activeId())), r;
+		if (e.key === "ArrowDown" ? r = (n + 1) % t.length : e.key === "ArrowUp" ? r = (n - 1 + t.length) % t.length : e.key === "Home" ? r = 0 : e.key === "End" && (r = t.length - 1), r === void 0) return;
+		e.preventDefault();
+		let i = t[r];
+		this.selectGroup(i.id), this.updateComplete.then(() => {
+			let e = this.renderRoot.querySelector(`[data-tab="${i.id}"]`);
+			e?.focus(), e?.scrollIntoView?.({ block: "nearest" });
+		});
+	}
+	foundContent(e, t) {
 		let n = mv(e), r = typeof n == "object" && n.canSavePopups && n.hasPage(L.found);
-		if (this.isTakenOver && !r) return b;
+		if (this.isTakenOver && !r) return;
 		let i = window.location.pathname.split("/")[1] ?? "", a = r && !this.isInOwnDialog && JSON.stringify(n.config) !== JSON.stringify(t);
-		return y`<div class="found-link">
-      ${r && !t.hide_found ? y`<a class="found" href="/${i}/${L.found}">
-                <ha-icon icon="mdi:text-search"></ha-icon>${O(e, "found")}
-                <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
-              </a>
-              <p class="note">${O(e, a ? "found_unsaved" : "found_link_note")}</p>` : b}
-      ${kz(e, [{
+		return y`${r && !t.hide_found ? y`<a class="found" href="/${i}/${L.found}">
+              <ha-icon icon="mdi:text-search"></ha-icon>${O(e, "found")}
+              <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
+            </a>
+            <p class="note">${O(e, a ? "found_unsaved" : "found_link_note")}</p>` : b}
+    ${kz(e, [{
 			name: "hide_found",
 			label: "hide_found",
 			helper: "hide_found_note",
 			selector: { boolean: {} }
-		}], { hide_found: t.hide_found === !0 }, (e) => this.change(g5(t, e)))}
-    </div>`;
+		}], { hide_found: t.hide_found === !0 }, (e) => this.change(g5(t, e)))}`;
 	}
 	list(e) {
 		return {
@@ -41713,15 +42100,6 @@ var aB = {
 			opened: this.opened,
 			open: (e) => this.open(e)
 		};
-	}
-	group(e, t, n, r = !1) {
-		return y`<details data-group=${e} ?open=${r}>
-      <summary>
-        <ha-icon .icon=${t}></ha-icon>${O(this.hass, e)}
-        <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
-      </summary>
-      <div class="content">${n}</div>
-    </details>`;
 	}
 	general(e, t) {
 		return kz(e, [{
@@ -41763,7 +42141,7 @@ var aB = {
 			...o ? [i] : []
 		], {
 			style: P(t),
-			...a && { accent_color: sB(t.accent_color ?? lB) },
+			...a && { accent_color: cB(t.accent_color ?? uB) },
 			...o && { theme_color: t.theme_color === !0 }
 		}, (e) => this.changeFields(t, e))}
     ${a && t.accent_color ? y`<button
@@ -41775,8 +42153,8 @@ var aB = {
     ${this.background(e, t)}`;
 	}
 	changeFields(e, t) {
-		let n = oB(t);
-		(t.style ?? P(e)) === P({}) && (n.style = void 0), n.accent_color === lB && (n.accent_color = void 0), this.change(g5(e, n));
+		let n = sB(t);
+		(t.style ?? P(e)) === P({}) && (n.style = void 0), n.accent_color === uB && (n.accent_color = void 0), this.change(g5(e, n));
 	}
 	background(e, t) {
 		return y`<fh-background-settings
@@ -41802,7 +42180,7 @@ var aB = {
 		let r = t.rooms?.[n.id], i = {
 			name: r?.name,
 			icon: r?.icon,
-			color: sB(n.color)
+			color: cB(n.color)
 		};
 		return Dz(this.list(e), {
 			list: "rooms",
@@ -41828,7 +42206,7 @@ var aB = {
 					label: "room_color",
 					selector: { color_rgb: {} }
 				}
-			], i, (e) => this.change(v5(t, n.id, oB(e))))}
+			], i, (e) => this.change(v5(t, n.id, sB(e))))}
         ${r?.color ? y`<button
                 class="reset-color"
                 @click=${() => this.change(v5(t, n.id, { color: void 0 }))}
@@ -41899,21 +42277,21 @@ var aB = {
 	}
 	pages(e, t) {
 		let { isTakenOver: n } = this, r = rB(e, t, n, this.pathsInBar);
-		if (!r) return b;
+		if (!r) return;
 		let { start: i, sorted: a, outside: o, subviews: s, hasBar: c } = r;
-		if (!i && a.length + o.length === 0) return b;
+		if (!i && a.length + o.length === 0) return;
 		let l = c ? "pages_note_by_hand" : "pages_note_without_bar", u = (n, r) => r.length === 0 ? b : y`<ul data-list=${n} @keydown=${this.sort.onKey}>
             ${q(r, (e) => this.keyOf(e), (r) => this.page(e, t, n, r, n === "pages" && c))}
           </ul>`;
-		return this.group("pages", "mdi:file-document-multiple-outline", y`<p class="note">${O(e, n ? l : "pages_note")}</p>
-        ${u("start", i ? [{ page: i }] : [])} ${u("pages", a)}
-        ${u("outside", o)} ${u("subviews", s)}
-        ${n ? b : y`<button class="add-page" @click=${this.addPage}>
-                <ha-icon icon="mdi:plus"></ha-icon>${O(e, "add_page")}
-              </button>`}
-        ${c && t.bar?.order ? y`<button class="reset-bar" @click=${() => this.change(F5(t))}>
-                <ha-icon icon="mdi:restore"></ha-icon>${O(e, "default_order")}
-              </button>` : b}`);
+		return y`<p class="note">${O(e, n ? l : "pages_note")}</p>
+      ${u("start", i ? [{ page: i }] : [])} ${u("pages", a)}
+      ${u("outside", o)} ${u("subviews", s)}
+      ${n ? b : y`<button class="add-page" @click=${this.addPage}>
+              <ha-icon icon="mdi:plus"></ha-icon>${O(e, "add_page")}
+            </button>`}
+      ${c && t.bar?.order ? y`<button class="reset-bar" @click=${() => this.change(F5(t))}>
+              <ha-icon icon="mdi:restore"></ha-icon>${O(e, "default_order")}
+            </button>` : b}`;
 	}
 	keyOf({ page: e, index: t }) {
 		return t === void 0 ? e.path : String(this.pageKeys[t]);
@@ -42005,7 +42383,7 @@ var aB = {
 			title: r.title,
 			icon: r.icon,
 			path: Cl(r, n)
-		}, (e) => this.changePage(t, n, oB(e)))}
+		}, (e) => this.changePage(t, n, sB(e)))}
     ${r.sections ? y`<p class="note">${O(e, "sections_note")}</p>` : y`<fh-cards-editor
             .hass=${e}
             .cards=${r.cards ?? []}
@@ -42055,7 +42433,7 @@ var aB = {
 			}], {
 				title: i.title,
 				icon: i.icon
-			}, (e) => this.change(C5(t, n, r, oB(e))))}
+			}, (e) => this.change(C5(t, n, r, sB(e))))}
                 ${i.sections || i.add ? y`<button
                         class="reset-content"
                         @click=${() => this.change(C5(t, n, r, {
@@ -42149,7 +42527,7 @@ var aB = {
 	}
 };
 vw(), RS(), TT(), FT(), nC(), k(), I(), g7(), CC(), DC();
-var dB = {
+var fB = {
 	"fh-slider": NI,
 	"fh-switch": pO,
 	"fh-dial": SF,
@@ -42162,7 +42540,7 @@ var dB = {
 	"fh-popup-editor": rR,
 	"fh-section-editor": RL,
 	"fh-cards-editor": TL,
-	"fh-settings-editor": uB,
+	"fh-settings-editor": dB,
 	"fh-moment-settings": eB,
 	"fh-background-settings": OR,
 	"fh-settings-dialog": EC,
@@ -42197,7 +42575,7 @@ var dB = {
 	"fh-suggestions-card": CP,
 	"ll-strategy-dashboard-full-house": SC
 };
-function fB() {
+function pB() {
 	(function() {
 		if (document.getElementById(ys)) return;
 		let e = document.createElement("style");
@@ -42228,7 +42606,7 @@ ${[
 		}, n = { capture: !0 };
 		window.addEventListener("mousedown", (n) => t(n, e.liftedBefore(n)), n), window.addEventListener("click", (n) => t(n, e.endedBy(n)), n), window.addEventListener("contextmenu", (n) => t(n, e.held ?? e.liftedBefore(n)), n);
 	}());
-	for (let [e, t] of Object.entries(dB)) customElements.get(e) || customElements.define(e, t);
+	for (let [e, t] of Object.entries(fB)) customElements.get(e) || customElements.define(e, t);
 	(
 	// src/cards/picker.ts
 	function() {
@@ -42244,5 +42622,5 @@ ${[
 		}
 	});
 }
-fB();
-export { fB as register };
+pB();
+export { pB as register };
