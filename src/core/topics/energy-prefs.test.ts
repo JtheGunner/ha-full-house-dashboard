@@ -201,14 +201,24 @@ describe("the energy preferences", () => {
       expect(cost).toEqual(["tibber:cost_home", "sensor.night_cost"]);
     });
 
-    it("alone is missing while Home Assistant does not tell it, and asked for again", async () => {
-      answers["energy/info"] = new Refusal(new Error("broken"));
+    it.each([
+      ["refuses", new Refusal(new Error("broken"))],
+      ["tells it in a way that cannot be read", { cost_sensors: "none" }],
+    ])("alone is missing while Home Assistant %s, and asked for again", async (_, answer) => {
+      answers["energy/info"] = answer;
       const prefs = await read(GRID);
       expect(prefs.cost).toEqual([]);
       expect(prefs.gridEnergy).toHaveLength(2);
+      expect(console.warn).toHaveBeenCalledOnce();
       answers["energy/info"] = { cost_sensors: { "sensor.grid_in": "sensor.made" } };
       await vi.advanceTimersByTimeAsync(5 * MINUTE);
       expect((await read(GRID)).cost).toEqual(["sensor.made"]);
+    });
+
+    it("is asked for together with the preferences", () => {
+      has(GRID);
+      energyPrefs(hass);
+      expect(callWS.mock.calls.map(([{ type }]) => type).sort()).toEqual([PREFS, "energy/info"]);
     });
   });
 
@@ -283,11 +293,25 @@ describe("the energy preferences", () => {
     expect(listener).toHaveBeenCalledOnce();
   });
 
-  it("are not those of another user or connection", async () => {
+  it("are not those of another user", async () => {
     await read(GRID);
     expect(energyPrefs({ ...hass, user: { id: "user-ben" } })).toEqual({ is: "loading" });
-    expect(energyPrefs({ ...hass, connection: new FakeConnection() })).toEqual({ is: "loading" });
     await settled();
     expect(energyPrefs(hass).is).toBe("known");
+  });
+
+  it("of another connection are not mixed up with a late answer", async () => {
+    let answerOld: (answer: unknown) => void = () => undefined;
+    answers[PREFS] = new Promise((resolve) => (answerOld = resolve));
+    const old = { ...hass, connection: new FakeConnection() };
+    energyPrefs(old);
+    const current = { ...hass, connection: new FakeConnection() };
+    has(GRID);
+    energyPrefs(current);
+    await settled();
+    answerOld({ energy_sources: [SOLAR] });
+    await settled();
+    expect(energyPrefs(current)).toMatchObject({ prefs: { solarEnergy: [] } });
+    expect(energyPrefs(old)).toMatchObject({ prefs: { gridEnergy: [] } });
   });
 });

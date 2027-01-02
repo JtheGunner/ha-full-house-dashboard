@@ -73,6 +73,8 @@ export function energyPrefs(hass: HomeAssistant): PrefsState {
 }
 
 async function readPrefs(hass: HomeAssistant): Promise<Read> {
+  // Side by side, so that a silent one does not add its wait to that of the other. It never fails.
+  const askedCost = costSensorsOf(hass);
   let sources: unknown;
   try {
     sources = (await recordOf(hass, { type: "energy/get_prefs" })).energy_sources;
@@ -83,7 +85,7 @@ async function readPrefs(hass: HomeAssistant): Promise<Read> {
     throw error;
   }
   if (!Array.isArray(sources)) throw new Error("not an answer");
-  const costSensors = await costSensorsOf(hass);
+  const costSensors = await askedCost;
   return {
     answer: { is: "known", prefs: prefsOf(sources.filter(isRecord), costSensors ?? {}) },
     isCostKnown: costSensors !== undefined,
@@ -94,7 +96,8 @@ async function readPrefs(hass: HomeAssistant): Promise<Read> {
 async function costSensorsOf(hass: HomeAssistant): Promise<Fields | undefined> {
   try {
     const { cost_sensors } = await recordOf(hass, { type: "energy/info" });
-    return isRecord(cost_sensors) ? cost_sensors : {};
+    if (!isRecord(cost_sensors)) throw new Error("not an answer");
+    return cost_sensors;
   } catch (error) {
     console.warn("Full House: the sensors of the energy cost could not be read", error);
     return undefined;

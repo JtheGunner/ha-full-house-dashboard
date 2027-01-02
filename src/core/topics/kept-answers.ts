@@ -19,7 +19,7 @@ export interface Question<T> {
 }
 
 interface Entry<T> {
-  /** What was known stays while it is asked for anew, and when that fails. */
+  /** What was known stays while the same day is asked about anew, and when that fails. */
   state: AnswerState<T>;
   day?: string;
   isAsking: boolean;
@@ -51,9 +51,10 @@ export class KeptAnswers<T> {
     const entries = this.entriesOf.get(connection) ?? new Map<string, Entry<T>>();
     this.entriesOf.set(connection, entries);
     const key = `${hass.user?.id ?? ""} ${question.key}`;
-    const known = entries.get(key);
-    const isCurrent = known?.day === question.day;
-    if (known && isCurrent && (known.isAsking || Date.now() < known.askAt)) return known.state;
+    const before = entries.get(key);
+    // What was read yesterday knows only a part of that day.
+    const known = before?.day === question.day ? before : undefined;
+    if (known && (known.isAsking || Date.now() < known.askAt)) return known.state;
     // A new entry each time, so that a late answer about the day before only reaches the old one.
     const entry: Entry<T> = {
       state: known?.state ?? { is: "loading" },
