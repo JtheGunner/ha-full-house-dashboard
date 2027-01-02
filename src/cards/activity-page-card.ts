@@ -10,7 +10,6 @@ import {
   withPast,
   type Activity,
   type DayFigures,
-  type DayValue,
   type Measure,
   type Night,
   type Silent,
@@ -29,12 +28,14 @@ import {
   stampText,
   todayText,
 } from "../core/topics/activity-text";
-import { dayOf, formatDay, weekdaysOf } from "../core/topics/events";
+import { dayOf, formatDay } from "../core/topics/events";
 import type { HomeAssistant } from "../core/types";
 import { ActivityPast } from "./activity-past";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { columnStyles, mainFigure } from "./field-styles";
 import { headingStyles, listHeading } from "./heading-card";
 import { lineListStyles } from "./line-list";
+import { weekBars, weekBarStyles } from "./week-bars";
 
 const SILENT_LOOKS = {
   steps: { name: "steps", icon: "mdi:walk" },
@@ -48,35 +49,14 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
     cardStyles,
     headingStyles,
     lineListStyles,
+    columnStyles,
+    weekBarStyles,
     css`
-      .columns {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-        align-items: start;
-        gap: var(--fh-gap) calc(var(--fh-gap) * 2);
-      }
-      .column {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--fh-gap);
-      }
-      .note {
-        margin: 0 4px;
-        font-size: 14px;
-        line-height: 1.35;
-      }
       .part {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 14px;
         padding: 16px;
-      }
-      .large {
-        display: block;
-        font-size: 32px;
-        line-height: 1.2;
-        font-weight: var(--fh-weight-title);
-        letter-spacing: -0.02em;
       }
       .label {
         white-space: normal;
@@ -117,37 +97,6 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
         line-height: 1.35;
         color: var(--fh-text-soft);
         overflow-wrap: break-word;
-      }
-      .bars {
-        display: grid;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-        gap: 8px;
-        text-align: center;
-        font-size: 13px;
-        line-height: 1.35;
-        color: var(--fh-text-soft);
-      }
-      .bars li {
-        display: grid;
-        grid-template-rows: auto 96px auto;
-        gap: 4px;
-        border: 0;
-      }
-      .bars abbr {
-        text-decoration: none;
-      }
-      .bar {
-        align-self: end;
-        min-height: 3px;
-        border-radius: 6px;
-        background: var(--fh-track);
-      }
-      .bars .now {
-        font-weight: 600;
-        color: var(--fh-text);
-      }
-      .now .bar {
-        background: var(--fh-text-soft);
       }
       .parts {
         display: flex;
@@ -240,7 +189,7 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
             html`${listHeading(t(hass, "title_week"))}
               <div class="surface part">
                 <span class="label">${t(hass, "steps_in_thousands")}</span>
-                ${this.bars(hass, week, now, (steps) => inThousands(hass, steps))}
+                ${weekBars(hass, week, now, (steps) => inThousands(hass, steps))}
               </div>`,
           ]
         : []),
@@ -252,7 +201,7 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
                 ${
                   nights
                     ? html`<span class="label">${t(hass, "title_nights")}</span>
-                        ${this.bars(hass, nights, now, inHours)}`
+                        ${weekBars(hass, nights, now, inHours)}`
                     : nothing
                 }
               </div>`,
@@ -311,20 +260,17 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
 
   private figuresOf(hass: HomeAssistant, figures: DayFigures, label: string): TemplateResult {
     const { steps, others } = figures;
-    return html`<span>
-        <span class="large">${formatNumber(hass, steps)}</span>
-        <span class="label">${label}</span>
-      </span>
-      ${
-        others.length > 0
-          ? this.list(
-              others.map((amount) => ({
-                value: amountText(hass, amount),
-                label: kindLabel(hass, amount),
-              })),
-            )
-          : nothing
-      }`;
+    return html`${mainFigure(formatNumber(hass, steps), label)}
+    ${
+      others.length > 0
+        ? this.list(
+            others.map((amount) => ({
+              value: amountText(hass, amount),
+              label: kindLabel(hass, amount),
+            })),
+          )
+        : nothing
+    }`;
   }
 
   private list(figures: { value: string; label: string }[]): TemplateResult {
@@ -339,31 +285,6 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
     </dl>`;
   }
 
-  /** A day without a value has a dash and a flat line, which is not the same as little. */
-  private bars(
-    hass: HomeAssistant,
-    days: DayValue[],
-    now: Date,
-    write: (value: number) => string,
-  ): TemplateResult {
-    const today = dayOf(hass, now);
-    const highest = Math.max(...days.map(({ value = 0 }) => value));
-    const names = weekdaysOf(
-      hass,
-      days.map(({ day }) => day),
-    );
-    return html`<ul class="bars" role="list">
-      ${days.map(({ day, value }, index) => {
-        const share = value === undefined ? 0 : (value / highest) * 100;
-        return html`<li class=${day === today ? "now" : ""}>
-          <span>${value === undefined ? "–" : write(value)}</span>
-          <span class="bar" style="height: ${share.toFixed(1)}%"></span>
-          <abbr title=${formatDay(hass, day, { weekday: "long" })}>${names[index]}</abbr>
-        </li>`;
-      })}
-    </ul>`;
-  }
-
   private night(hass: HomeAssistant, night: Night, now: Date): TemplateResult {
     const { day, minutes, start, end, parts } = night;
     const isLast = day === dayOf(hass, now);
@@ -376,23 +297,20 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
       start && end
         ? t(hass, "from_to", { start: formatTime(hass, start), end: formatTime(hass, end) })
         : undefined;
-    return html`<span>
-        <span class="large">${formatMinutes(hass, minutes)}</span>
-        <span class="label">${[when, times].filter(Boolean).join(" · ")}</span>
-      </span>
-      ${
-        parts.length > 1
-          ? html`<div class="parts" aria-hidden="true">
-                ${parts.map((part) => html`<span class=${part.kind} style="flex-grow: ${part.minutes.toFixed(0)}"></span>`)}
-              </div>
-              ${this.list(
-                parts.map((part) => ({
-                  value: inHours(part.minutes),
-                  label: kindLabel(hass, { kind: part.kind }),
-                })),
-              )}`
-          : nothing
-      }`;
+    return html`${mainFigure(formatMinutes(hass, minutes), [when, times].filter(Boolean).join(" · "))}
+    ${
+      parts.length > 1
+        ? html`<div class="parts" aria-hidden="true">
+              ${parts.map((part) => html`<span class=${part.kind} style="flex-grow: ${part.minutes.toFixed(0)}"></span>`)}
+            </div>
+            ${this.list(
+              parts.map((part) => ({
+                value: inHours(part.minutes),
+                label: kindLabel(hass, { kind: part.kind }),
+              })),
+            )}`
+        : nothing
+    }`;
   }
 
   private measure(hass: HomeAssistant, measure: Measure, now: Date): TemplateResult {

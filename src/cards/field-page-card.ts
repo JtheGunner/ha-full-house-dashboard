@@ -14,12 +14,7 @@ import { t, type LocaleKey } from "../core/i18n";
 import { loadedNames } from "../core/integration-names";
 import { nameOfTopic } from "../core/page-names";
 import { modeOf, styleOf } from "../core/tokens";
-import {
-  FIELD_TOPICS,
-  maySeeFieldTopics,
-  type FieldLine,
-  type Figure,
-} from "../core/topics/field-pages";
+import { FIELD_TOPICS, maySeeFieldTopics, type FieldLine } from "../core/topics/field-pages";
 import { watchedOfField } from "../core/topics/field-summary";
 import {
   plainLine,
@@ -42,6 +37,7 @@ import { reportedState } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard } from "./base-card";
 import type { FieldCardConfig } from "./field-card";
+import { columnStyles, figureStyles, figuresOf } from "./field-styles";
 import { headingStyles, listHeading } from "./heading-card";
 import { lineListStyles, SteadyLines } from "./line-list";
 
@@ -91,23 +87,9 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     cardStyles,
     headingStyles,
     lineListStyles,
+    columnStyles,
+    figureStyles,
     css`
-      .columns {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-        align-items: start;
-        gap: var(--fh-gap) calc(var(--fh-gap) * 2);
-      }
-      .column {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--fh-gap);
-      }
-      .note {
-        margin: 0 4px;
-        font-size: 14px;
-        line-height: 1.35;
-      }
       /* Below the name of an integration, in place of a heading. */
       .caption {
         margin: 0 4px;
@@ -121,47 +103,6 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       h2 + .caption,
       h3 + .caption {
         margin-top: -4px;
-      }
-      .figures {
-        display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 1fr);
-        margin: 0;
-        padding: 14px 6px;
-      }
-      .figures > div {
-        display: flex;
-        flex-direction: column-reverse;
-        justify-content: flex-end;
-        padding: 0 10px;
-      }
-      .figures > div + div {
-        border-inline-start: 1px solid var(--fh-line);
-      }
-      /* Four in one row would leave no space for their names on a phone. */
-      .figures.four {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        row-gap: 14px;
-      }
-      .figures.four > :nth-child(odd) {
-        border-inline-start: 0;
-      }
-      dd {
-        margin: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 24px;
-        line-height: 1.2;
-        font-weight: var(--fh-weight-title);
-        letter-spacing: -0.02em;
-      }
-      dt {
-        font-size: 13px;
-        line-height: 1.35;
-        color: var(--fh-text-soft);
-        overflow-wrap: break-word;
       }
       /* It changes only by the day, and its end is what the heading speaks of. */
       .line .label {
@@ -339,7 +280,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       lines: hidden,
     };
     return {
-      ...(figures.length > 0 && { figures: { title, content: this.figures(figures) } }),
+      ...(figures.length > 0 && { figures: { title, content: figuresOf(figures) } }),
       ...(lines.length > 0 && {
         list: {
           title: first.length > 0 ? "title_recently_active" : "field_development",
@@ -395,7 +336,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
                   : html`${heading("title_internet")}
                     ${
                       lines.length === 1
-                        ? this.figures(connectionFigures(hass, lines[0]!))
+                        ? figuresOf(connectionFigures(hass, lines[0]!))
                         : this.short(
                             hass,
                             "lines",
@@ -408,19 +349,6 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
           : nothing
       }
     </div>`;
-  }
-
-  /** Large numbers side by side, each above what it counts. */
-  private figures(figures: Figure[]): TemplateResult {
-    return html`<dl class="surface figures ${figures.length > 3 ? "four" : ""}">
-      ${figures.map(
-        ({ value, label }) =>
-          html`<div>
-            <dt>${label}</dt>
-            <dd>${value}</dd>
-          </div>`,
-      )}
-    </dl>`;
   }
 
   /** What only the user put there. */
