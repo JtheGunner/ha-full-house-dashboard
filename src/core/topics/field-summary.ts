@@ -149,6 +149,10 @@ export function watchedOfField(tile: FieldTile): Watched {
       ...(technology?.storages.flatMap(({ hosts }) => hosts) ?? []),
     ].flatMap(({ cpu, memory, status, running }) => [cpu, memory, status, running]),
     ...(technology?.storages.flatMap((storage) => [...tellersOf(storage), storage.total]) ?? []),
+    // Where one key has several, these tell which of them are the same disk.
+    ...(technology?.storages.flatMap(({ sizes }) =>
+      sizes ? [...sizes.used, ...sizes.free, ...sizes.total] : [],
+    ) ?? []),
   ]);
   const page = ids([
     ...needs,

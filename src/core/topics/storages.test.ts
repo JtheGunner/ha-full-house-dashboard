@@ -189,6 +189,95 @@ describe("several mount points of a disk", () => {
   });
 });
 
+/** As integrations do that read a system: the path is only in the name, and every path has the same keys. */
+describe.each(["used and free", "used, free and size"])(
+  "paths with the same keys that tell %s",
+  (told) => {
+    interface Path {
+      path: string;
+      used: number | string;
+      size: number;
+      /** What the system keeps for itself, which is neither used nor free. */
+      kept?: number;
+      level?: number | string;
+    }
+    const GB = sizeOf("GB");
+    const paths = (...all: Path[]): FixtureEntity[] => [
+      ...device("box", "mystery_system", [["ping", 3, MS]]),
+      ...all.flatMap(({ path, used, size, kept = 0, level }) => {
+        const free = typeof used === "string" ? used : size - kept - used;
+        const percent =
+          level ??
+          (typeof used === "string" ? used : Math.round((used / (size - kept)) * 1000) / 10);
+        const values: Value[] =
+          told === "used and free"
+            ? [
+                ["disk_use_percent", percent, PERCENT],
+                ["disk_use", used, GB],
+                ["disk_free", free, GB],
+              ]
+            : [
+                ["disk_usage", percent, PERCENT],
+                ["disk_used", used, GB],
+                ["disk_size", typeof used === "string" ? used : size, GB],
+                ["disk_free", free, GB],
+              ];
+        return device("box", "mystery_system", values).map((entity) => ({
+          ...entity,
+          id: `${entity.id}_${path}`,
+          attributes: { ...entity.attributes, friendly_name: `box ${path} ${entity.key}` },
+        }));
+      }),
+    ];
+    const full = (path: string): Path => ({ path, used: 950, size: 1000 });
+
+    it("are one storage where all three are of one disk", () => {
+      const disk = paths(full("root"), full("home"), full("var"));
+      expect(needsOf(disk)).toHaveLength(1);
+      expect(needsOf(disk)[0]).toMatch(/^box root .*95 % full$/);
+      const calm = ["root", "home", "var"].map((path) => ({ path, used: 400, size: 1000 }));
+      expect(listOf(paths(...calm))).toHaveLength(1);
+    });
+
+    it("are one where a part of the disk is kept for the system", () => {
+      const kept = ["root", "home"].map((path) => ({ path, used: 902, size: 1000, kept: 50 }));
+      expect(needsOf(paths(...kept))).toHaveLength(1);
+    });
+
+    it("are two where two disks are as full, but not as large", () => {
+      const two = paths(full("root"), { path: "backup", used: 1900, size: 2000 });
+      expect(needsOf(two)).toHaveLength(2);
+    });
+
+    it("keep another disk that is as full and does not tell its sizes", () => {
+      const other: Path = { path: "backup", used: "unavailable", size: 0, level: 95 };
+      expect(needsOf(paths(full("root"), other))).toHaveLength(2);
+      expect(needsOf(paths(full("root"), full("home"), other))).toHaveLength(3);
+    });
+
+    it("name the one that stops answering beside the disk of the others", () => {
+      const silent: Path = { path: "var", used: "unavailable", size: 0 };
+      const needs = needsOf(paths(full("root"), full("home"), silent));
+      expect(needs).toHaveLength(2);
+      expect(needs[0]).toMatch(/^box var .*: Not reachable$/);
+      expect(needs[1]).toMatch(/^box root .*: 95 % full$/);
+    });
+
+    it("stay apart where they tell percentages only", () => {
+      const percentages = paths(full("root"), full("home")).filter(
+        ({ key }) => key === "ping" || /percent|usage/.test(key!),
+      );
+      expect(needsOf(percentages)).toHaveLength(2);
+    });
+
+    it("are watched with their sizes, which decide whether they are one", () => {
+      const hass = topicHass(paths(full("root"), full("home")));
+      const sizes = Object.keys(hass.states).filter((id) => /disk/.test(id));
+      expect(watchedOfField(tileOf(hass)).needs).toEqual(expect.arrayContaining(sizes));
+    });
+  },
+);
+
 describe("used and free per cent of a disk", () => {
   const disk = (used: string | number, free: string | number): FixtureEntity[] =>
     device("box", "mystery_disks", [
@@ -219,6 +308,7 @@ describe("a percentage that is no level of a storage", () => {
     ...["pool_fragmentation", "raid_sync_progress", "raid_rebuild", "pool_scrub_progress"],
     ...["pool_resilver_percent", "raid_recovery", "pool_compression", "disk_health"],
     ...["disk_wear", "ssd_available_spare", "volume_deduplication", "filesystem_check_progress"],
+    ...["pool_cache_hit_ratio", "disk_cache_hit", "disk_cache_ratio"],
   ])("is %s", (key) => {
     const entities = device("box", "mystery_disks", [
       ["ping", 3, MS],
@@ -227,6 +317,15 @@ describe("a percentage that is no level of a storage", () => {
     ]);
     expect(needsOf(entities)).toEqual([]);
     expect(listOf(entities)).toEqual(["box: 40 % full"]);
+  });
+
+  it("is not the one of a pool that is a cache", () => {
+    const pool = device("box", "mystery_disks", [
+      ["ping", 3, MS],
+      ["disk_used_percent", 40, PERCENT],
+      ["cache_pool_usage", 97, PERCENT],
+    ]);
+    expect(needsOf(pool)).toEqual(["box cache_pool_usage: 97 % full"]);
   });
 });
 

@@ -84,6 +84,11 @@ export interface Storage {
   total?: string;
   /** Whether its device has several, so that its name has to tell them apart. */
   isOneOfMany: boolean;
+  /**
+   * Where several have the same key, the sizes of all of them, as one object that they share: which
+   * belongs to this one is unknown, but they can tell that two of them are the same disk.
+   */
+  sizes?: { used: string[]; free: string[]; total: string[] };
   /** Not for the disk inside a server or a service, which only counts when it is full. */
   isListed: boolean;
   /** The server or guest whose device it is on, and those that this one is part of. */
@@ -453,7 +458,7 @@ const TRANSFER = [
 /** What a percentage of a disk says besides how full it is. */
 const NOT_LEVEL = [
   ...["wear", "wearout", "endurance", "health", "life", "lifetime", "spare", "threshold"],
-  ...["busy", "io", "active", "iowait", "cache", "hit", "error", "errors"],
+  ...["busy", "io", "active", "iowait", "hit", "error", "errors"],
   // How far something is that the storage does,
   ...["progress", "sync", "resync", "synced", "syncing", "synchronization", "scrub", "resilver"],
   ...["rebuild", "rebuilding", "recovery", "reshape", "repair", "check", "parity", "verify"],
@@ -739,7 +744,7 @@ function roleOf({ fact, words }: Worded): Role | undefined {
 const storageNameOf = (words: Words): string =>
   [...words].filter((word) => !NO_NAME.includes(word)).join("_");
 
-type OwnStorage = Pick<Storage, "id" | "levels" | "used" | "free" | "total">;
+type OwnStorage = Pick<Storage, "id" | "levels" | "used" | "free" | "total" | "sizes">;
 
 /** What tells how full a storage is; how large it is can be known without it. */
 export const tellersOf = ({ id, levels = [], used, free }: OwnStorage): string[] => [
@@ -761,6 +766,8 @@ function storagesWithOneName(items: { role: Role; item: Worded }[]): OwnStorage[
   // Several with the same key: nothing but a name would say which values belong together.
   const isOne = [levels, used, free, totals].every((list) => list.length <= 1);
   const lead = [levels, used, free].find((list) => list.length > 0) ?? [];
+  const idsOf = (list: Worded[]): string[] => list.map(({ fact }) => fact.id);
+  const sizes = { used: idsOf(used), free: idsOf(free), total: idsOf(totals) };
   return lead.map((item) => ({
     id: item.fact.id,
     ...(lead === levels && {
@@ -776,6 +783,7 @@ function storagesWithOneName(items: { role: Role; item: Worded }[]): OwnStorage[
       free: free[0]?.fact.id,
       total: totals[0]?.fact.id,
     }),
+    ...(!isOne && used.length > 0 && free.length + totals.length > 0 && { sizes }),
   }));
 }
 

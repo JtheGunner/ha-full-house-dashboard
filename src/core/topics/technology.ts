@@ -259,7 +259,8 @@ interface Told {
 }
 
 /**
- * Each storage once. Two mount points of a device are the same disk where size and use are. Each
+ * Each storage once. Two mount points of a device are the same disk where size and use are, also
+ * where all of them have the same key and only the level says which sizes belong to which. Each
  * host of a cluster can tell a storage that all of them share, one a moment after the other: it is
  * the same where name, key and size are, and the use nearly is. The same percentage alone can be
  * chance.
@@ -267,7 +268,7 @@ interface Told {
 function oneOfEach(hass: HomeAssistant, storages: Storage[]): Told[] {
   const found: (Told & { sizes: Sizes; name: string })[] = [];
   for (const storage of storages) {
-    const [sizes, name] = [sizesOf(hass, storage), sharedName(hass, storage)];
+    const [sizes, name] = [ownSizesOf(hass, storage, storages), sharedName(hass, storage)];
     const same = found.find((other) =>
       other.lead.thing === storage.thing
         ? sizes.size !== undefined && sizes.taken !== undefined && isAlike(sizes, other.sizes, 0)
@@ -294,6 +295,50 @@ function isAlike(one: Sizes, other: Sizes, tolerance: number): boolean {
     isNear("taken", tolerance) &&
     isNear("left", tolerance)
   );
+}
+
+/** A level is rounded, so a pair of sizes may be that far from it. */
+const SAME_LEVEL = 1;
+
+/**
+ * The sizes by which a storage is known. Where its device has several with the same key, they are
+ * those that make up its level, if only one pair of them does and as many tell this pair as have
+ * the level. Else one of them could be another disk that does not tell its sizes.
+ */
+function ownSizesOf(hass: HomeAssistant, storage: Storage, storages: Storage[]): Sizes {
+  const { sizes } = storage;
+  const level = levelOf(hass, storage);
+  const unknown = sizesOf(hass, storage);
+  if (level === undefined || !sizes) return unknown;
+  const [used, free, total] = [sizes.used, sizes.free, sizes.total].map((ids) =>
+    ids.flatMap((id) => bytesOf(hass, id) ?? []),
+  ) as [number[], number[], number[]];
+  const isNear = (share: number, other: number): boolean =>
+    Math.abs(share * 100 - other) <= SAME_LEVEL;
+  const count = (list: number[], value: number): number =>
+    list.filter((other) => other === value).length;
+  const pairsWith = (others: number[], sizeOf: (taken: number, other: number) => number) =>
+    [...new Set(used)].flatMap((taken) =>
+      [...new Set(others)]
+        .map((other) => ({
+          taken,
+          size: sizeOf(taken, other),
+          told: Math.min(count(used, taken), count(others, other)),
+        }))
+        .filter(({ size }) => isNear(taken / size, level)),
+    );
+  // A system can keep a part for itself, which is in the size and in no level.
+  const ofFree = pairsWith(free, (taken, left) => taken + left);
+  const pairs = ofFree.length > 0 ? ofFree : pairsWith(total, (_, size) => size);
+  const [only, ...others] = pairs;
+  if (!only || others.length > 0) return unknown;
+  const alike = storages.filter((other) => {
+    const own = other.sizes === sizes ? levelOf(hass, other) : undefined;
+    return own !== undefined && isNear(only.taken / only.size, own);
+  });
+  return only.told >= alike.length
+    ? { taken: only.taken, left: undefined, size: only.size }
+    : unknown;
 }
 
 const isNearlyFull = (hass: HomeAssistant, storage: Storage): boolean =>
