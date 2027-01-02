@@ -38,10 +38,11 @@ export const OWN_FILES: AllowedFiles = {
     UNIT_TESTS,
     BROWSER_TESTS,
     /^dist\/ha-full-house-dashboard\.js$/,
-    /^docs\/project-brief\.md$/,
-    /^CHANGELOG\.md$/,
   ],
   flagged: [
+    // Agents follow the one, and the other becomes the notes of a release.
+    /^docs\/project-brief\.md$/,
+    /^CHANGELOG\.md$/,
     /^test\/(?![^/]+\.(test|spec)\.ts$)[^/]+\.ts$/,
     /^test\/(homes|e2e\/support)\/(?!.+\.(test|spec)\.ts$).+\.ts$/,
     /^test\/e2e\/configuration\.yaml$/,

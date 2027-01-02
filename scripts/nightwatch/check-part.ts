@@ -247,7 +247,11 @@ async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Fo
         text: `New browser tests fail with ${build.id}:\n  ${titles.join("\n  ") || found.problem}`,
       });
   }
-  return { result, objections, tests: own.length };
+  const { failsWithBoth = [] } = verdict.comparison;
+  return {
+    ...{ result, objections, tests: Math.max(own.length - failsWithBoth.length, 0) },
+    ...(failsWithBoth.length && { failsWithBoth }),
+  };
 }
 
 /** One part of the checks, see `partsOf`. It runs the repair, and with it Home Assistant. */

@@ -63,6 +63,20 @@ describe("the pull request", () => {
       expect(body).toContain(text);
   });
 
+  it("names every file that it changes, also those that are no code", () => {
+    const files = ["src/a.ts", "CHANGELOG.md", "docs/project-brief.md"];
+    const { body } = describePullRequest(VERDICT, CAUSE, { ...REPAIR, files }, DETAILS);
+    for (const file of files) expect(body).toContain(`- \`${file}\``);
+  });
+
+  it("names the browser tests that fail before the repair as well", () => {
+    const failsWithBoth = ["home.spec.ts › shows the rooms (desktop)"];
+    const details = [{ ...REPAIR.details![0]!, count: 417, failsWithBoth }];
+    const { body } = describePullRequest(VERDICT, CAUSE, { ...REPAIR, details }, DETAILS);
+    expect(body).toContain("| fine | fine (417 tests), 1 fails before the repair as well |");
+    expect(body).toContain("`home.spec.ts › shows the rooms (desktop)`");
+  });
+
   it("begins with what the owner decides by, and says that it waits for that", () => {
     const { body } = describePullRequest(VERDICT, CAUSE, REPAIR, DETAILS);
     const headings = [...body.matchAll(/^## (.*)$/gm)].map(([, heading]) => heading);
@@ -71,10 +85,12 @@ describe("the pull request", () => {
     ]);
     expect(body).toContain("It waits for your approval");
     expect(body).toContain("cannot show what else the new code does");
+    expect(body).toMatch(/Read the whole change[, ]/);
+    expect(body).not.toContain("Read the whole change in `src/`");
+    expect(body).toContain("It was reported that");
     expect(body).not.toMatch(/merged by itself/i);
     const without = describePullRequest(VERDICT, CAUSE, { ...REPAIR, flags: [] }, DETAILS);
     for (const text of [body, without.body]) {
-      expect(text).toContain("Read the whole change in `src/`");
       expect(text).not.toMatch(/(is|are|be|seems?) harmless\.?$/im);
     }
     expect(without.body).toContain("No line was flagged, which says nothing about the change");

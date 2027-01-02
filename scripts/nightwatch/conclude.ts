@@ -33,9 +33,10 @@ export function parsePart(name: string): Part {
 }
 
 const RESULTS = ["fine", "broken", "unclear"];
-const FIELDS = ["part", "sha256", "objections", "result", "tests"];
+const FIELDS = ["part", "sha256", "objections", "result", "tests", "failsWithBoth"];
 const MOST_OBJECTIONS = 100;
 const MOST_TESTS = 100_000;
+const MOST_NAMED = 1000;
 const hasOnly = (value: object, names: string[]): boolean =>
   Object.keys(value).every((name) => names.includes(name));
 
@@ -49,7 +50,7 @@ function isObjection(value: unknown): value is Objection {
 /** Reads what a part left. Code of others ran where it was written, so nothing about it is certain. */
 export function readPartResult(source: string): PartResult {
   const found = (JSON.parse(source) ?? {}) as Partial<Record<keyof PartResult, unknown>>;
-  const { part, sha256, objections, result, tests } = found;
+  const { part, sha256, objections, result, tests, failsWithBoth = [] } = found;
   const isKnown =
     hasOnly(found, FIELDS) &&
     typeof part === "string" &&
@@ -58,6 +59,9 @@ export function readPartResult(source: string): PartResult {
     Array.isArray(objections) &&
     objections.length <= MOST_OBJECTIONS &&
     objections.every(isObjection) &&
+    Array.isArray(failsWithBoth) &&
+    failsWithBoth.length <= MOST_NAMED &&
+    failsWithBoth.every(isShowable) &&
     (result === undefined || RESULTS.includes(result as string)) &&
     (tests === undefined ||
       (Number.isSafeInteger(tests) && Number(tests) >= 0 && Number(tests) <= MOST_TESTS));
@@ -69,6 +73,18 @@ export function readPartResult(source: string): PartResult {
 /** The worst of several counts. */
 function together(results: Verdict["result"][]): Verdict["result"] | undefined {
   return (["broken", "unclear", "fine"] as const).find((one) => results.includes(one));
+}
+
+/** Whatever a part objects to, or leaves out: only what came out as fine does not turn it down. */
+function objectionsOf({ part, result = "fine", objections }: PartResult): Objection[] {
+  const isLeftToPerson =
+    result === "broken" &&
+    parsePart(part).kind === "tests" &&
+    objections.length > 0 &&
+    objections.every(({ isForPerson }) => isForPerson);
+  const isSaid = objections.some(({ isForPerson }) => !isForPerson);
+  if (result === "fine" || isLeftToPerson || isSaid) return objections;
+  return [...objections, { text: `The part ${part} came out as ${result}` }];
 }
 
 /**
@@ -104,11 +120,13 @@ export function conclude(
     const resultOf = (kind: Part["kind"]): Verdict["result"] | undefined =>
       together(own.filter((one) => one.kind === kind).map(({ result }) => result!));
     const [looks, browserTests] = [resultOf("looks"), resultOf("tests")];
+    const failsWithBoth = own.flatMap((one) => one.failsWithBoth ?? []);
     return {
       build,
       ...(looks && { looks }),
       ...(browserTests && { browserTests }),
       count: own.reduce((sum, { tests = 0 }) => sum + tests, 0),
+      ...(failsWithBoth.length && { failsWithBoth }),
     };
   });
   return {
@@ -116,7 +134,7 @@ export function conclude(
     objections: [
       ...assembled.objections,
       ...problems.map((text) => ({ text })),
-      ...found.flatMap(({ objections }) => objections),
+      ...found.flatMap(objectionsOf),
       ...(isCutShort ? [] : missing.map((name) => ({ text: `The part ${name} left no result` }))),
     ],
     checkedWith: details.flatMap(({ build, looks, browserTests }) => {

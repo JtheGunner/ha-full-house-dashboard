@@ -7,7 +7,7 @@ const VERSIONS = ["nightly-20270101", "2026.12.2"];
 const ASSEMBLED: Assembled = {
   ...{ ref: "main", base: "a".repeat(40), tree: "b".repeat(40), title: "Use the new picker" },
   ...{ patch: "a patch", sha256: hashOf("a patch"), versions: VERSIONS },
-  ...{ objections: [], flags: ["src/a.ts:1 fetch"], ownTests: [], isComplete: true },
+  ...{ objections: [], flags: ["src/a.ts:1 fetch"], files: [], ownTests: [], isComplete: true },
 };
 const RESULTS: PartResult[] = partsOf(2, 2).map((part) => ({
   ...{ part, sha256: ASSEMBLED.sha256, objections: [] },
@@ -53,6 +53,39 @@ describe("the parts of the checks", () => {
     const checked = conclude(ASSEMBLED, results, { shares: 2 });
     expect(checked.checkedWith[1]).toEqual({ build: "2026.12.2", result: "broken" });
     expect(checked.objections).toEqual(objections);
+  });
+
+  it.each<[string, Partial<PartResult>]>([
+    ["looks-1", { result: "broken" }],
+    ["tests-2-2", { result: "unclear" }],
+    ["tests-2-2", { result: "broken" }],
+    ["tests-2-2", { result: "unclear", objections: [{ text: "maybe", isForPerson: true }] }],
+    ["looks-1", { result: "broken", objections: [{ text: "maybe", isForPerson: true }] }],
+  ])("turn the repair down when %s says %j, whatever it objects to", (name, change) => {
+    const { objections } = conclude(ASSEMBLED, withChange(name, change), { shares: 2 });
+    expect(objections.some(({ text, isForPerson }) => !isForPerson && text.includes(name))).toBe(
+      true,
+    );
+  });
+
+  it("leave it to a person when only changed tests are broken", () => {
+    const change = {
+      result: "broken" as const,
+      objections: [{ text: "maybe", isForPerson: true }],
+    };
+    const { objections } = conclude(ASSEMBLED, withChange("tests-2-2", change), { shares: 2 });
+    expect(objections).toEqual(change.objections);
+  });
+
+  it("name the tests that show nothing, which do not count as passed", () => {
+    const failsWithBoth = ["home.spec.ts › shows the rooms (desktop)"];
+    const results = withChange("tests-1-2", { tests: 99, failsWithBoth });
+    expect(readPartResult(JSON.stringify(results[3]))).toEqual(results[3]);
+    const [first, second] = conclude(ASSEMBLED, results, { shares: 2 }).details;
+    expect(first).toMatchObject({ browserTests: "fine", count: 199, failsWithBoth });
+    expect(second).not.toHaveProperty("failsWithBoth");
+    const forged = { ...results[3], failsWithBoth: ["a\u202e"] };
+    expect(() => readPartResult(JSON.stringify(forged))).toThrow("no result");
   });
 
   it("can say nothing but how their own check went", () => {
