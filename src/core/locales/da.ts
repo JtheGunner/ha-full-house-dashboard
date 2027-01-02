@@ -217,7 +217,7 @@ export const da: Locale = {
   release: "Adskil",
   pair_same: "Vælg to forskellige lys.",
   pair_taken: "En af de to er allerede forbundet. Adskil først det par.",
-  pair_other_area: "Begge skal være i samme område, eller ingen af dem i et.",
+  pair_other_area: "Ikke muligt, så længe de er i hvert sit område.",
   pages_note:
     "Alle sider på dette betjeningspanel. Nogle dukker op af sig selv, når der er nok til dem; uden dit eget navn beholder de det sædvanlige. Øjet skjuler kun en side på menulinjen nederst.",
   pages_note_by_hand:
@@ -298,6 +298,7 @@ export const da: Locale = {
   figure_open: "Åbne sager",
   figure_solved: "Løste sager",
   figure_solved_week: "Løste sager på 7 dage",
+  figure_of_projects: { one: "{known} af {count} projekt", other: "{known} af {count} projekter" },
   commits_month: { one: "{count} commit denne måned", other: "{count} commits denne måned" },
   commits_week: { one: "{count} commit på 7 dage", other: "{count} commits på 7 dage" },
   tickets_open: { one: "{count} åben sag", other: "{count} åbne sager" },
@@ -573,6 +574,31 @@ export const da: Locale = {
   keep_apart: "Forbind ikke",
   found_connected: "Nu ét lys",
   found_apart: "Ikke forbundet",
+  machine_cooling: "Køleskab eller fryser",
+  machine_dishwasher: "Opvaskemaskine",
+  machine_washing_machine: "Vaskemaskine",
+  found_machine_cooling:
+    "Er der tilsluttet et køleskab eller en fryser her? Strømforbruget ligner det. I så fald har kortet ingen afbryder, fordi et tryk kunne slukke det.",
+  found_machine_dishwasher:
+    "Er der tilsluttet en opvaskemaskine her? Strømforbruget ligner det. I så fald har kortet ingen afbryder, fordi et tryk kunne stoppe et program.",
+  found_machine_washing_machine:
+    "Er der tilsluttet en vaskemaskine her? Strømforbruget ligner det. I så fald har kortet ingen afbryder, fordi et tryk kunne stoppe et program.",
+  is_machine: "Ja",
+  is_no_machine: "Nej",
+  found_rooms: "Rum antaget",
+  found_rooms_note:
+    "Historikken afslører, hvor disse enheder er, selv om de ikke havde noget rum i Home Assistant. Det, du ikke gemmer dér, ved kun dette dashboard.",
+  found_room_reason: "{room}, fordi det passer med {device}",
+  found_room_maybe: "Måske {room}: det ser ud til at passe med {device}",
+  store_room: "Gem i Home Assistant",
+  wrong_room: "Ikke der",
+  found_room_stored: "Gemt i Home Assistant: {room}",
+  found_room_stored_file:
+    "Gemt i Home Assistant: {room}. Kopiér først linjerne nedenfor til filen, så du kan fortryde det her senere.",
+  found_room_refused: "Intet rum antages",
+  found_room_assumed: "Antaget: {room}",
+  ask_again: "Spørg igen",
+  found_asks_again: "Der må spørges igen",
   found_where: "Hvor hører det til?",
   leave_all_out: "Udelad alle",
   add_source: "Tilføj",
@@ -581,6 +607,10 @@ export const da: Locale = {
   found_unsure: "Usikkert",
   found_unsure_note:
     "Betjeningspanelet har kun delvist genkendt disse og bruger dem derfor ikke i emnerne. Tryk på et navn for at se nærmere på enheden.",
+  found_feeds: "Lamper bag en kontakt",
+  found_feeds_note:
+    "Historikken afslører, at disse lamper kun har strøm, mens kontakten er tændt. Det er kun til orientering.",
+  found_fed_by: "Får strøm fra {device}",
   found_sockets: "Stikkontakter til maskiner",
   found_sockets_note:
     "Disse stikkontakter og afbrydere måler strømforbrug eller styrer andre, der gør det. De tænder og slukker selv en maskine, eller forsyner måske en, fordi begge er i samme rum, eller en af dem ikke har noget rum. Hvis du ikke vælger noget, har deres kort ingen afbryder, fordi et enkelt tryk kunne afbryde et program. Med en afbryder på kortet tænder eller slukker et tryk uden at spørge.",
@@ -653,7 +683,7 @@ export const da: Locale = {
   found_settled: "Afgjort af et andet valg",
   found_not_saved: "Ikke gemt, se nedenfor",
   found_yaml:
-    "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Indsæt dette i din fil under strategy: i stedet for topics eller light_pairs, hvis det allerede står der.",
+    "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Indsæt dette i din fil under strategy: i stedet for topics, light_pairs eller assumed_rooms, hvis det allerede står der.",
   found_same_kind: "{things} af samme slags",
   found_programs: { one: "{count} maskine", other: "{count} maskiner" },
   found_cleaners: { one: "{count} robot", other: "{count} robotter" },
@@ -779,6 +809,9 @@ export const da: Locale = {
   config_presence: "skal have punkter som person.ada: binary_sensor.ada_home",
   config_fields: "skal have punkter som development: show eller health: leave_out",
   config_sources: "skal have punkter som github: development eller github: leave_out",
+  config_machines:
+    "skal have poster som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
+  config_assumed_rooms: "skal have punkter med id for en enhed og false eller id for et område",
   config_light_pairs:
     "skal have punkter som light.hall_switch: light.hall_lamp eller false i stedet for lampen",
   config_light_pair_twice: "indeholder et lys, der allerede står i et andet punkt",

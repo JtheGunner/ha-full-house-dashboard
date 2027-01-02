@@ -209,7 +209,7 @@ export const zhHans: Locale = {
   release: "解除",
   pair_same: "请选择两个不同的灯。",
   pair_taken: "其中一个已被关联。请先解除那一对。",
-  pair_other_area: "两者必须位于同一区域，或都不属于任何区域。",
+  pair_other_area: "两者位于不同区域时无法关联。",
   pages_note:
     "此仪表盘的所有页面。内容足够时，部分页面会自动出现；未填写名称时使用默认名称。眼睛图标只会在底部的导航栏中隐藏页面。",
   pages_note_by_hand:
@@ -289,6 +289,7 @@ export const zhHans: Locale = {
   figure_open: "未解决工单",
   figure_solved: "已解决工单",
   figure_solved_week: "7 天内解决的工单",
+  figure_of_projects: { other: "{count} 个项目中的 {known} 个" },
   commits_month: { other: "本月 {count} 次提交" },
   commits_week: { other: "7 天内 {count} 次提交" },
   tickets_open: { other: "{count} 个未解决工单" },
@@ -551,6 +552,31 @@ export const zhHans: Locale = {
   keep_apart: "不关联",
   found_connected: "现在是一盏灯",
   found_apart: "未关联",
+  machine_cooling: "冰箱或冰柜",
+  machine_dishwasher: "洗碗机",
+  machine_washing_machine: "洗衣机",
+  found_machine_cooling:
+    "这里插的是冰箱或冰柜吗？从用电情况看很像。如果是，它的卡片上就没有开关，因为轻点一下就可能把它关掉。",
+  found_machine_dishwasher:
+    "这里插的是洗碗机吗？从用电情况看很像。如果是，它的卡片上就没有开关，因为轻点一下就可能中断程序。",
+  found_machine_washing_machine:
+    "这里插的是洗衣机吗？从用电情况看很像。如果是，它的卡片上就没有开关，因为轻点一下就可能中断程序。",
+  is_machine: "是",
+  is_no_machine: "否",
+  found_rooms: "推测的房间",
+  found_rooms_note:
+    "历史记录显示了这些设备的位置，尽管它们在 Home Assistant 中没有房间。未保存到那里的内容只有此仪表板知道。",
+  found_room_reason: "{room}，因为它与 {device} 相关",
+  found_room_maybe: "可能是{room}：它似乎与 {device} 相关",
+  store_room: "保存到 Home Assistant",
+  wrong_room: "不在那里",
+  found_room_stored: "已保存到 Home Assistant：{room}",
+  found_room_stored_file:
+    "已保存到 Home Assistant：{room}。若要以后能在此处撤销，请先将下面的行复制到文件中。",
+  found_room_refused: "不推测房间",
+  found_room_assumed: "推测：{room}",
+  ask_again: "再次询问",
+  found_asks_again: "可以再次询问",
   found_where: "它属于哪个领域？",
   leave_all_out: "全部排除",
   add_source: "添加",
@@ -559,6 +585,9 @@ export const zhHans: Locale = {
   found_unsure: "不确定",
   found_unsure_note:
     "仪表盘只识别出这些设备的一部分信息，因此未将它们用于各类别。点按名称即可查看设备。",
+  found_feeds: "开关控制供电的灯",
+  found_feeds_note: "历史记录显示，只有开关打开时这些灯才有电。此信息仅供参考。",
+  found_fed_by: "由 {device} 供电",
   found_sockets: "电器的插座",
   found_sockets_note:
     "这些插座和开关会测量功率，或控制其他测量功率的插座和开关。它们直接控制某台电器，或者可能为其供电，因为两者在同一房间，或其中之一没有房间。在您做出选择之前，它们的卡片上没有开关，因为点一下就可能中断程序。如果在卡片上添加开关，点一下就会直接切换，不再询问。",
@@ -619,7 +648,7 @@ export const zhHans: Locale = {
   found_settled: "已由另一项选择决定",
   found_not_saved: "未保存，请见下方",
   found_yaml:
-    "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将以下内容放入文件的 strategy: 下，如已有 topics 或 light_pairs，请将其替换。",
+    "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将以下内容放入文件的 strategy: 下，如已有 topics, light_pairs 或 assumed_rooms，请将其替换。",
   found_same_kind: "{things}（同类）",
   found_programs: { other: "{count} 台电器" },
   found_cleaners: { other: "{count} 台机器人" },
@@ -725,6 +754,9 @@ export const zhHans: Locale = {
   config_presence: "需要 person.ada: binary_sensor.ada_home 之类的条目",
   config_fields: "需要 development: show 或 health: leave_out 等条目",
   config_sources: "需要 github: development 或 github: leave_out 等条目",
+  config_machines:
+    "需要类似 switch.kitchen_socket: dishwasher 的条目，值为 cooling、dishwasher、washing_machine 或 false",
+  config_assumed_rooms: "需要由设备 ID 和 false 或区域 ID 组成的条目",
   config_light_pairs: "需要 light.hall_switch: light.hall_lamp 之类的条目，或用 false 代替灯",
   config_light_pair_twice: "包含已在另一条目中的灯",
   config_hints: "需要 leave_out 条目",

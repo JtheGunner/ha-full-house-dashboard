@@ -114,18 +114,19 @@ export interface Activity {
   isLoading: boolean;
 }
 
-/** The devices of the user who is logged in, and of nobody else. */
+/** The devices of the user who is logged in, and of nobody else; none where the topic is hidden. */
 export const myDevices = (
   hass: HomeAssistant,
-  { personal }: Pick<Discovery, "personal">,
-): PersonalDevice[] => personal.filter(({ owner }) => isMe(hass, owner));
+  { personal, layout }: Pick<Discovery, "personal" | "layout">,
+): PersonalDevice[] =>
+  layout.isActivityHidden ? [] : personal.filter(({ owner }) => isMe(hass, owner));
 
 export const ACTIVITY_ICON = "mdi:walk";
 
 /** Whether the page has something for the user who is logged in. */
 export const hasOwnActivity = (
   hass: HomeAssistant,
-  discovery: Pick<Discovery, "personal">,
+  discovery: Pick<Discovery, "personal" | "layout">,
 ): boolean => myDevices(hass, discovery).some(hasPageValues);
 
 /** What decides about the page, and what its past is asked for. */

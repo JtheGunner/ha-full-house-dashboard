@@ -10,9 +10,17 @@ import { dayOf, daysAfter, formatDay } from "./events";
 export const formatNumber = (hass: HomeAssistant, value: number, digits = 0): string =>
   new Intl.NumberFormat(languageOf(hass), { maximumFractionDigits: digits }).format(value);
 
-/** For a list of numbers in which each has the same form, such as those above bars. */
+/** The least that is not written as zero. */
+const FEW_STEPS = 50;
+
+/**
+ * For a list of numbers in which each has the same form, such as those above bars. A few steps are
+ * not none.
+ */
 export const inThousands = (hass: HomeAssistant, steps: number): string =>
-  formatNumber(hass, steps / 1000, 1);
+  steps > 0 && steps < FEW_STEPS
+    ? `<${formatNumber(hass, 0.1, 1)}`
+    : formatNumber(hass, steps / 1000, 1);
 
 const MINUTES = 60;
 

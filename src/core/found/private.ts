@@ -1,3 +1,4 @@
+import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import type { Source } from "../discovery/fields";
 import { isUnnamed } from "../discovery/personal";
@@ -13,3 +14,20 @@ export const isIntegration = ({ id, platform }: Source): boolean => id === platf
 /** Whether the name of a source is that of a device that tells about a person. */
 export const isPrivateSource = ({ privateOwners: { all } }: Discovery, source: Source): boolean =>
   source.isPrivate || (!isIntegration(source) && source.things.some(({ id }) => all.has(id)));
+
+/** Hidden, or of a person: nothing about such a thing is said, not even to its owner. */
+export function isWithheld(
+  {
+    hass,
+    config,
+    discovery: { privateOwners },
+  }: { hass: HomeAssistant; config: FullHouseConfig; discovery: Discovery },
+  entityId: string,
+): boolean {
+  const device = hass.entities[entityId]?.device_id ?? entityId;
+  return (
+    entityIdSet(config.hide).has(entityId) ||
+    privateOwners.all.has(entityId) ||
+    privateOwners.all.has(device)
+  );
+}

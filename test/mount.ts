@@ -60,5 +60,21 @@ export function findAll<T extends Element = HTMLElement>(host: Element, selector
   return [...(host.shadowRoot?.querySelectorAll<T>(selector) ?? [])];
 }
 
+/** What a finger does that comes down on `from` and is lifted over `to`, with `change` in between. */
+export async function tapWhile(
+  from: Element,
+  change: () => Promise<unknown>,
+  to: () => Element,
+): Promise<void> {
+  const send = (target: Element, type: string): boolean =>
+    target.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, isPrimary: true }),
+    );
+  send(from, "pointerdown");
+  await change();
+  send(to(), "pointerup");
+  send(to(), "click");
+}
+
 export const textOf = (element: Element): string =>
   (element.textContent ?? "").replace(/\s+/g, " ").trim();

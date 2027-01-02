@@ -1510,13 +1510,18 @@ describe("fh-active-card with thermostats", () => {
 });
 
 describe("homeOf", () => {
-  it("notices a light group that reports its lights later", () => {
-    const config = { type: "custom:full-house" };
-    const hass = home();
-    expect(homeOf(hass, config).rooms[0]!.lightMembers).toEqual({});
-    const later = withState(hass, "light.lamp", "on", { entity_id: ["light.spot"] });
-    expect(homeOf(later, config).rooms[0]!.lightMembers).toEqual({ "light.lamp": ["light.spot"] });
-  });
+  it.each(["entity_id", "group_entities"])(
+    "notices a light group that reports %s later",
+    (name) => {
+      const config = { type: "custom:full-house" };
+      const hass = home();
+      expect(homeOf(hass, config).rooms[0]!.lightMembers).toEqual({});
+      const later = withState(hass, "light.lamp", "on", { [name]: ["light.spot"] });
+      expect(homeOf(later, config).rooms[0]!.lightMembers).toEqual({
+        "light.lamp": ["light.spot"],
+      });
+    },
+  );
 
   it("notices each time that a group of switches is edited, and nothing else about it", () => {
     const config = { type: "custom:full-house" };

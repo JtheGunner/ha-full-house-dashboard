@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FixtureEntity } from "../../test/fixture";
-import { many } from "../../test/homes/parts";
+import { contact, many } from "../../test/homes/parts";
 import {
+  device,
   guest,
   host,
   repository,
@@ -9,12 +10,17 @@ import {
   storage,
   trackerProject,
 } from "../../test/homes/topic-pages";
-import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { find, findAll, mount, tapWhile, textOf, withState } from "../../test/mount";
 import { adminOf } from "../../test/found";
 import { limit } from "../../test/speed";
 import { topicHass } from "../../test/topics";
+import { guardTaps } from "../components/tap-guard";
 import type { Page } from "../core/bar";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
+import { discoveryOf } from "../core/discovery/discovery";
+import { fieldTileFor } from "../core/discovery/field-topics";
+import { buildHome } from "../core/home-model";
+import { watchedOfField } from "../core/topics/field-summary";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
@@ -395,7 +401,7 @@ describe("fh-field-page-card", () => {
       at([...MACHINES, ...storage("archive", "main", "unavailable", "unavailable")]),
     );
     expect(content(element)[1]).toBe("archive: Not reachable");
-    expect(findAll(element, ".warning")).toHaveLength(0);
+    expect(findAll(element, ".warning")).toHaveLength(1);
   });
 
   it("has servers, storage and the connection of the home", async () => {
@@ -414,6 +420,15 @@ describe("fh-field-page-card", () => {
       "Mbit/s · upload: 486",
       "ms latency: 6",
     ]);
+  });
+
+  it("calls the list of all projects as the user calls them", async () => {
+    const old = [1, 2, 3].flatMap((index) => repository(`old_${index}`, { days: 90 }));
+    const titles = async (topics?: TopicsConfig): Promise<string[]> =>
+      content(await page({ hass: at(old), topics })).filter((line) => line.startsWith("#"));
+    expect(await titles()).toContain("## Projects");
+    expect(await titles({ names: { development: "Work" } })).toContain("## Work");
+    expect(await titles({ names: { development: "Work" } })).not.toContain("## Projects");
   });
 
   it("is red only where a storage is nearly full", async () => {
@@ -494,11 +509,56 @@ describe("fh-field-page-card", () => {
       expect(await readings()).toEqual(["a", "b"]);
     });
 
+    it("leads to each of them also without devices, and not to the one that has a switch", async () => {
+      const projects = [
+        ...repository("a", { pulls: 2 }),
+        ...device("b", "mystery_code", [
+          ["open_pull_requests", 1],
+          ["ci_state", "success"],
+          ["watched", "on", {}, "switch"],
+        ]),
+        ...PROJECTS,
+      ];
+      const list = async (entities: FixtureEntity[]): Promise<string[]> => {
+        await press(await page({ hass: at(entities) }), "3 pull requests");
+        const names = await readings();
+        expect(findAll(await popup(), ".foot")).toHaveLength(0);
+        document.querySelector("fh-popup")!.remove();
+        return names;
+      };
+      expect(await list(projects)).toEqual(["a", "b"]);
+      const alone = projects.map(({ device: name, ...entity }) =>
+        ["a", "b"].includes(name!) ? entity : { ...entity, device: name },
+      );
+      expect(await list(alone)).toEqual(["a open_pull_requests", "b open_pull_requests"]);
+    });
+
     it("opens the popup of a single value, which only shows", async () => {
       await press(await page({ hass: at(MACHINES), topic: "technology" }), "pool");
       expect((await popup()).stack).toEqual([
         { entityId: "sensor.pool_disk_used_perc", isReadOnly: true },
       ]);
+    });
+
+    it("never opens a line that was added while the finger was down", async () => {
+      guardTaps();
+      const before = at([...PROJECTS, ...repository("station", { pulls: 1 })]);
+      const element = await page({ hass: before });
+      const lines = (): HTMLElement[] => findAll(element, "button.line");
+      for (const [index, line] of lines().entries()) {
+        await update(element, before);
+        const name = textOf(line);
+        const change = (): Promise<void> =>
+          update(element, withState(before, "sensor.garden_ci_state", "failure"));
+        await tapWhile(line, change, () => lines()[index]!);
+        const opened = document.querySelector<FullHousePopup>("fh-popup");
+        // It opens what the finger came down on, or nothing where another line is there now.
+        const isSame = textOf(lines()[index]!) === name;
+        expect(opened?.stack.length ?? 0).toBe(isSame ? 1 : 0);
+        opened?.remove();
+      }
+      // Lines below the new one have moved.
+      expect(textOf(lines()[1]!)).toContain("garden");
     });
 
     it("does nothing on the line of a whole integration", async () => {
@@ -562,19 +622,38 @@ describe("the other cards", () => {
   });
 
   it("hide a heading that has no other tile below it", async () => {
-    const heading = (hass: HomeAssistant, forFields: boolean): Promise<HeadingCard> =>
-      mount("fh-heading-card", {
-        hass,
-        config: {
-          type: "",
-          heading: "Topics",
-          for_field_topics: forFields,
-          dashboard: dashboardOf(),
-        },
-      });
-    expect((await heading(at(PROJECTS), true)).hidden).toBe(false);
-    expect((await heading(at(PROJECTS, false), true)).hidden).toBe(true);
-    expect((await heading(at(PROJECTS, false), false)).hidden).toBe(false);
+    const isHidden = async (
+      hass: HomeAssistant,
+      for_topics?: string[],
+      topics?: TopicsConfig,
+    ): Promise<boolean> => {
+      const config = { type: "", heading: "Topics", for_topics, dashboard: dashboardOf(topics) };
+      return (await mount<HeadingCard>("fh-heading-card", { hass, config })).hidden === true;
+    };
+    expect(await isHidden(at(PROJECTS), ["projects"])).toBe(false);
+    expect(await isHidden(at(PROJECTS, false), ["projects"])).toBe(true);
+    expect(await isHidden(at(PROJECTS, false))).toBe(false);
+    // The user hid the topic after the dashboard was saved, or has no such devices any more.
+    expect(await isHidden(at(PROJECTS), ["projects"], { hide: ["development"] })).toBe(true);
+    expect(await isHidden(at(MACHINES), ["projects"])).toBe(true);
+    const all = ["household", "security", "projects"];
+    expect(await isHidden(at(MACHINES), all)).toBe(true);
+    expect(await isHidden(at(PROJECTS), all)).toBe(false);
+    expect(await isHidden(at([...MACHINES, ...contact("door")]), all)).toBe(false);
+    expect(await isHidden(at([...MACHINES, ...contact("door")]), all, { hide: ["security"] })).toBe(
+      true,
+    );
+  });
+
+  it("do not build what they watch anew with every state, also without a tile of their own", () => {
+    const hass = at([...PROJECTS, ...MACHINES]);
+    const config = dashboardOf();
+    const discovery = discoveryOf(hass, config, buildHome(hass, config));
+    expect(discovery.layout.fieldTiles.map(({ topic }) => topic)).not.toContain(
+      "projects_technology",
+    );
+    const watched = () => watchedOfField(fieldTileFor(discovery, "projects_technology")!);
+    expect(watched()).toBe(watched());
   });
 
   it("do not say that all is good above a tile that needs the user", async () => {

@@ -8,6 +8,7 @@ import {
 } from "../../test/fixture";
 import { browser } from "../../test/homes/parts";
 import { limit } from "../../test/speed";
+import type { TopicsConfig } from "./config";
 import {
   browsersOf,
   buildHome,
@@ -92,6 +93,16 @@ describe("lights", () => {
     expect(room.lights).toEqual(["light.group", "light.floor_lamp"]);
     expect(room.lightMembers).toEqual({ "light.group": ["light.bulb_1", "light.bulb_2"] });
   });
+  it("does the same for a group that an integration has taken over", () => {
+    const room = living([
+      { id: "light.bulb_1" },
+      { id: "light.bulb_2" },
+      { id: "light.floor_lamp" },
+      { id: "light.group", attributes: { group_entities: ["light.bulb_1", "light.bulb_2"] } },
+    ]);
+    expect(room.lights).toEqual(["light.group", "light.floor_lamp"]);
+    expect(room.lightMembers).toEqual({ "light.group": ["light.bulb_1", "light.bulb_2"] });
+  });
 });
 
 describe("a lamp and its switch", () => {
@@ -117,11 +128,17 @@ describe("a lamp and its switch", () => {
     expect(home.rooms.map(({ lightPairs }) => lightPairs)).toEqual([{}, LIGHT_PAIRS]);
   });
 
+  it("are one light in the room that only one of them has", () => {
+    const home = homeWith(lampWithSwitch("living", { lamp: { area: undefined } }));
+    expect(home.lightPairs).toEqual(LIGHT_PAIRS);
+    expect(home.rooms.map(({ lights }) => lights)).toEqual([[switchId]]);
+    expect(home.assumedAreas).toEqual({ [lampId]: "living" });
+  });
+
   it.each([
     ["without an entry", {}, {}],
     ["with false", { light_pairs: { [switchId]: false } }, {}],
     ["with another area", paired, { area: "hall" }],
-    ["with one of them without an area", paired, { area: undefined }],
   ])("are two lights %s", (_title, own, lamp) => {
     const home = homeWith(lampWithSwitch("living", { lamp }), own);
     expect(home.lightPairs).toEqual({});
@@ -340,6 +357,34 @@ it("reads a device of many sensors without a delay", () => {
     return performance.now() - start;
   });
   expect(Math.min(...times)).toBeLessThan(limit(20));
+});
+
+it("takes no temperature for that of a room from what the user gave to health", () => {
+  const thermometer = (rest: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    id: "sensor.patch_temperature",
+    device: "patch",
+    platform: "mystery_patch",
+    area: "bedroom",
+    attributes: { device_class: "temperature" },
+    ...rest,
+  });
+  const of = (sources: TopicsConfig["sources"], ...entities: FixtureEntity[]): unknown =>
+    buildHome(
+      fixtureHass({ bedroom: "Bedroom" }, [{ id: "light.lamp", area: "bedroom" }, ...entities]),
+      { type: "custom:full-house", topics: { sources } },
+    ).rooms[0]!.temperature;
+  for (const choice of ["health", "activity"] as const) {
+    expect(of({ patch: choice }, thermometer()), choice).toBeUndefined();
+    expect(of({ mystery_patch: choice }, thermometer()), choice).toBeUndefined();
+    // Without a device, the entity stands for itself.
+    expect(of({ mystery_patch: choice }, thermometer({ device: undefined }))).toBeUndefined();
+  }
+  // The choice about a device wins over the one about its integration, as everywhere.
+  expect(of({ mystery_patch: "health", patch: "environment" }, thermometer())).toBe(
+    "sensor.patch_temperature",
+  );
+  expect(of({ mystery_patch: "environment" }, thermometer())).toBe("sensor.patch_temperature");
+  expect(of({ mystery_other: "health" }, thermometer())).toBe("sensor.patch_temperature");
 });
 
 it("takes no temperature of a body for that of a room", () => {
