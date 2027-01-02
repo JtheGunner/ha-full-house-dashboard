@@ -52,7 +52,7 @@ describe("withSettings", () => {
       { id: "light.lost", device: "lost" },
       { id: "sensor.meter", device: "meter", area: "attic" },
     ]);
-    const beside = { a: "light.lost", b: "sensor.meter", confidence: 1, shown: true };
+    const beside = { a: "light.lost", b: "sensor.meter", confidence: 1, shown: true, isSure: true };
     store.relations = [{ relation: "same_room", ...beside }];
     const before: FullHouseConfig = { type, rooms: { attic: { icon: "mdi:sofa" } } };
     const saved = { full_house: before, views: [{ path: "room-attic", icon: "mdi:sofa" }] };

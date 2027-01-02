@@ -74,8 +74,14 @@ function* sensorsOf(recording: Recording): Steps<Sensor[]> {
   return [...sensors.values()];
 }
 
+export interface Rooms {
+  relations: Relation[];
+  /** Whether most sensors have an area. On homes that nobody had seen, only then enough was right. */
+  hasMostPlaced: boolean;
+}
+
 /** For each sensor the one that is most likely in its room, and whether that is sure enough. */
-export function* findRooms(recording: Recording): Steps<Relation[]> {
+export function* findRooms(recording: Recording): Steps<Rooms> {
   const { start, end, entities, history } = recording;
   const sensors = yield* sensorsOf(recording);
   const doors = entities
@@ -104,7 +110,10 @@ export function* findRooms(recording: Recording): Steps<Relation[]> {
       yield;
     }
   }
-  return sensors.flatMap((_, index) => roomOf(index, sensors, evidence) ?? []);
+  return {
+    relations: sensors.flatMap((_, index) => roomOf(index, sensors, evidence) ?? []),
+    hasMostPlaced: hasMostPlaced(sensors),
+  };
 }
 
 /** Whether a sensor without an area is compared with whole areas. */

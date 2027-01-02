@@ -795,7 +795,7 @@ export const pl: Locale = {
   found_rooms_note:
     "Historia zdradza, gdzie są te urządzenia, choć nie miały pomieszczenia w Home Assistant. O tym, czego tam nie zapiszesz, wie tylko ten pulpit.",
   found_room_reason: "{room}, bo pasuje do: {device}",
-  found_room_part: "Może {room}: jedna część pasuje do: {device}",
+  found_room_maybe: "Może {room}: wydaje się pasować do: {device}",
   store_room: "Zapisz w Home Assistant",
   wrong_room: "Nie tam",
   found_room_stored: "Zapisano w Home Assistant: {room}",

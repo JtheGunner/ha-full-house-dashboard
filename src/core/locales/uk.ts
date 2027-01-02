@@ -800,7 +800,7 @@ export const uk: Locale = {
   found_rooms_note:
     "Історія показує, де ці пристрої, хоча в Home Assistant у них не було кімнати. Про те, чого ви туди не збережете, знає лише ця панель.",
   found_room_reason: "{room}, бо пов’язано з: {device}",
-  found_room_part: "Можливо, {room}: одна частина пов’язана з: {device}",
+  found_room_maybe: "Можливо, {room}: схоже, пов’язано з: {device}",
   store_room: "Зберегти в Home Assistant",
   wrong_room: "Не там",
   found_room_stored: "Збережено в Home Assistant: {room}",

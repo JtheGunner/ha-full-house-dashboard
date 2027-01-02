@@ -598,7 +598,7 @@ export const it: Locale = {
   found_rooms_note:
     "La cronologia rivela dove si trovano questi dispositivi, anche se non avevano una stanza in Home Assistant. Ciò che non inserisci lì è noto solo a questa dashboard.",
   found_room_reason: "{room}, perché corrisponde a {device}",
-  found_room_part: "Forse {room}: una parte corrisponde a {device}",
+  found_room_maybe: "Forse {room}: sembra corrispondere a {device}",
   store_room: "Inserisci in Home Assistant",
   wrong_room: "Non è lì",
   found_room_stored: "Inserito in Home Assistant: {room}",

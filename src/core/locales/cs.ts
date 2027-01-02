@@ -793,7 +793,7 @@ export const cs: Locale = {
   found_rooms_note:
     "Historie prozrazuje, kde tato zařízení jsou, i když v Home Assistant neměla místnost. Co tam nezapíšete, ví jen tento panel.",
   found_room_reason: "{room}, protože patří k: {device}",
-  found_room_part: "Možná {room}: jedna část patří k: {device}",
+  found_room_maybe: "Možná {room}: zřejmě patří k: {device}",
   store_room: "Uložit do Home Assistant",
   wrong_room: "Tam ne",
   found_room_stored: "Uloženo v Home Assistant: {room}",

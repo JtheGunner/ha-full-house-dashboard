@@ -350,7 +350,13 @@ it("names the assumed room of a protected socket", () => {
     single("binary_sensor", "motion", "kitchen"),
   ]);
   const config = configOf();
-  const beside = { a: "switch.plug", b: "binary_sensor.motion", confidence: 1, shown: true };
+  const beside = {
+    a: "switch.plug",
+    b: "binary_sensor.motion",
+    confidence: 1,
+    shown: true,
+    isSure: true,
+  };
   const home = buildHome(hass, config, [{ relation: "same_room", ...beside }]);
   const lines = foundIn(hass, config, discoveryOf(hass, config, home), checksWith());
   expect(lines.find(({ key }) => key === "socket switch.plug")?.text).toContain("Kitchen");

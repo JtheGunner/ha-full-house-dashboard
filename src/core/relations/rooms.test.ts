@@ -139,7 +139,7 @@ describe("a motion sensor without a room in a home whose rooms are known", () =>
 
   it("is placed in the room that it fits to as a whole", () => {
     const found = roomsIn(placedBut("m2a")).find(({ a }) => a === "m2a");
-    expect(found).toMatchObject({ b: "m2b", shown: true });
+    expect(found).toMatchObject({ b: "m2b", shown: true, isSure: true });
   });
 
   it("stays open when no sensor is in its room", () => {
@@ -159,6 +159,9 @@ describe("a motion sensor without a room in a home whose rooms are known", () =>
     const found = roomsIn(placedBut(...most)).find(({ a }) => a === "m2a");
     const unplaced = roomsIn(homeWith({})).find(({ a }) => a === "m2a");
     expect(found).toEqual(unplaced);
+    // So it is only asked about.
+    expect(found).toMatchObject({ shown: true });
+    expect(found).not.toHaveProperty("isSure");
   });
 });
 

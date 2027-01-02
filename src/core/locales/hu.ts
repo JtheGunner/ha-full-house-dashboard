@@ -604,7 +604,7 @@ export const hu: Locale = {
   found_rooms_note:
     "Az előzmények elárulják, hol vannak ezek az eszközök, bár nem volt helyiségük a Home Assistantban. Amit ott nem ment el, azt csak ez az irányítópult tudja.",
   found_room_reason: "{room}, mert összetartozik ezzel: {device}",
-  found_room_part: "Talán {room}: az egyik része összetartozik ezzel: {device}",
+  found_room_maybe: "Talán {room}: úgy tűnik, összetartozik ezzel: {device}",
   store_room: "Mentés a Home Assistantba",
   wrong_room: "Nem ott",
   found_room_stored: "Mentve a Home Assistantba: {room}",

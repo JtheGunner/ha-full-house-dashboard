@@ -7,12 +7,15 @@ import type { Recording, Relation, Steps } from "./types";
 
 /** Everything that the past tells about what belongs together, step by step. */
 export function* relationSteps(recording: Recording): Steps<Relation[]> {
-  const rooms = yield* findRooms(recording);
-  const lamps = yield* findLamps(recording);
+  const { relations, hasMostPlaced } = yield* findRooms(recording);
+  const together = [...relations, ...(yield* findLamps(recording))];
+  const rooms = together.map((found): Relation =>
+    found.shown && hasMostPlaced ? { ...found, isSure: true } : found,
+  );
   const machines = yield* findMachines(recording);
   const results = yield* findResults(recording);
   const feeds = yield* findFeeds(recording);
-  return [...rooms, ...lamps, ...machines, ...results, ...feeds];
+  return [...rooms, ...machines, ...results, ...feeds];
 }
 
 /** The same at once, for where nothing waits. */

@@ -741,8 +741,8 @@ export const en = {
   found_rooms_note:
     "The past tells where these devices are, although they had no room in Home Assistant. What you do not enter there is known to this dashboard alone.",
   found_room_reason: "{room}, because it goes with {device}",
-  // Of a device with several lights or switches, of which the past places only one.
-  found_room_part: "Perhaps {room}: one part of it goes with {device}",
+  // The same, but not sure enough to count without an answer.
+  found_room_maybe: "Perhaps {room}: it seems to go with {device}",
   store_room: "Enter in Home Assistant",
   wrong_room: "Not there",
   found_room_stored: "Entered in Home Assistant: {room}",

@@ -35,6 +35,7 @@ const IN_HALL: Relation = {
   b: "binary_sensor.stairs",
   confidence: 0.9,
   shown: true,
+  isSure: true,
 };
 
 interface Call {
@@ -132,6 +133,15 @@ describe("a room that is assumed", () => {
     expect(text()).toBe("Hall, because it goes with Stairs");
     expect(pressed()).toEqual(["false", "false"]);
     expect(server.sent).toEqual([]);
+  });
+
+  it("is a question where it is not sure enough, with the same answers", async () => {
+    store.relations = [{ ...IN_HALL, isSure: undefined } as unknown as Relation];
+    const { server, press, text } = await open();
+    expect(text()).toBe("Perhaps Hall: it seems to go with Stairs");
+    await press("Enter in Home Assistant");
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
   });
 
   it("is entered in Home Assistant when it is accepted, and remembered", async () => {

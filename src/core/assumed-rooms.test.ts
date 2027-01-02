@@ -40,6 +40,7 @@ const together = (a: string, b: string, more: Partial<Relation> = {}): Relation 
   b,
   confidence: 0.9,
   shown: true,
+  isSure: true,
   ...more,
 });
 const IN_HALL = together("light.lost", "binary_sensor.hall");
@@ -72,10 +73,23 @@ describe("the room of a device that has none", () => {
         channel("switch.two", second),
       ]);
       const found = assumedRooms(hass, [together("switch.one", hall.id)]);
-      return [found.map(({ isPart }) => isPart), areasAmong(found, { type: "" })];
+      return [found.map(({ isQuestion }) => isQuestion), areasAmong(found, { type: "" })];
     };
     expect(rooms({})).toEqual([[true], {}]);
     expect(rooms({ category: "config" })).toEqual([[undefined], { relay: "hall" }]);
+  });
+
+  it("is only asked about when it is not sure enough, until something surer says the same", () => {
+    const unsure = { ...IN_HALL };
+    delete unsure.isSure;
+    const found = assumedRooms(home(), [unsure]);
+    expect(found).toMatchObject([{ areaId: "hall", isQuestion: true }]);
+    expect(areasAmong(found, CONFIG)).toEqual({});
+    for (const both of [
+      [unsure, IN_HALL],
+      [IN_HALL, unsure],
+    ])
+      expect(areasAmong(assumedRooms(home(), both), CONFIG)).toEqual({ lost: "hall" });
   });
 
   it("is not assumed when two rooms are possible", () => {

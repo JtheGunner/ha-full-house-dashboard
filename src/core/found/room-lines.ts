@@ -44,7 +44,7 @@ export function roomLines(context: RoomContext): FoundLine[] {
 
 function assumedLine({ hass, config }: RoomContext, room: AssumedRoom): FoundLine {
   const isLeft = isRefused(config, room.deviceId);
-  const reason = t(hass, room.isPart ? "found_room_part" : "found_room_reason", {
+  const reason = t(hass, room.isQuestion ? "found_room_maybe" : "found_room_reason", {
     room: roomName(hass, config, room.areaId) ?? "",
     device: nameOfDevice(hass, room.besideId),
   });

@@ -91,7 +91,7 @@ describe("rooms", () => {
       { id: "light.lost", device: "lost" },
       { id: "sensor.meter", device: "meter", area: "attic" },
     ]);
-    const beside = { a: "light.lost", b: "sensor.meter", confidence: 1, shown: true };
+    const beside = { a: "light.lost", b: "sensor.meter", confidence: 1, shown: true, isSure: true };
     store.relations = [{ relation: "same_room", ...beside }];
     expect(roomEntries(hass, { type }).map(({ id }) => id)).toEqual(["attic"]);
     store.relations = [];

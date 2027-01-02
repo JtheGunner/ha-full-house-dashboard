@@ -602,7 +602,7 @@ export const fr: Locale = {
   found_rooms_note:
     "L'historique révèle où se trouvent ces appareils, même s'ils n'avaient pas de pièce dans Home Assistant. Ce que vous n'y enregistrez pas n'est connu que de ce tableau de bord.",
   found_room_reason: "{room}, car cela correspond à {device}",
-  found_room_part: "Peut-être {room} : une partie correspond à {device}",
+  found_room_maybe: "Peut-être {room} : cela semble correspondre à {device}",
   store_room: "Enregistrer dans Home Assistant",
   wrong_room: "Pas là",
   found_room_stored: "Enregistré dans Home Assistant : {room}",

@@ -168,7 +168,7 @@ describe("discoveryOf", () => {
         ]);
         const config = { type: "custom:full-house" };
         const beside = { relation: "same_room" as const, b: "binary_sensor.motion" };
-        const relation = { ...beside, a: device, confidence: 1, shown: true };
+        const relation = { ...beside, a: device, confidence: 1, shown: true, isSure: true };
         const home = buildHome(hass, config, [relation]);
         expect(Object.values(home.assumedAreas ?? {})).toEqual(["bath"]);
         return [...discoveryOf(hass, config, home).sockets];

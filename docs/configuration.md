@@ -398,7 +398,7 @@ You need not write it yourself. While the switch is off and the lamp is unavaila
 
 ## Room assumed
 
-A device without a room in Home Assistant can still show where it is: a sensor that answers on the same walks as those of a room, for example. The dashboard finds that out from the last seven days and keeps it in the browser. Where it is clear, it shows the device in that room, and "What was found" lists it under **Room assumed**, with the reason. Home Assistant does not learn of it by itself. Only administrators see these lines and can answer:
+A device without a room in Home Assistant can still show where it is: a sensor that answers on the same walks as those of a room, for example. The dashboard finds that out from the last seven days and keeps it in the browser. Where it is clear and at least three quarters of the motion sensors have an area already, it shows the device in that room; with fewer it only asks, because it is wrong more often then. "What was found" lists it under **Room assumed**, with the reason. Home Assistant does not learn of it by itself. Only administrators see these lines and can answer:
 
 - **Enter in Home Assistant** writes the area into the device registry of Home Assistant, so that it counts everywhere, also outside this dashboard. The dashboard remembers the area under `assumed_rooms`.
 - **Not there** makes the dashboard assume no room for the device, and stores `false`.

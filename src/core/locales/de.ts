@@ -590,7 +590,7 @@ export const de: Locale = {
   found_rooms_note:
     "Der Verlauf verrät, wo diese Geräte sind, obwohl sie in Home Assistant keinen Raum hatten. Was du dort nicht einträgst, weiss nur dieses Dashboard.",
   found_room_reason: "{room}, weil es zu {device} passt",
-  found_room_part: "Vielleicht {room}: Ein Teil davon passt zu {device}",
+  found_room_maybe: "Vielleicht {room}: Es scheint zu {device} zu passen",
   store_room: "In Home Assistant eintragen",
   wrong_room: "Nicht dort",
   found_room_stored: "In Home Assistant eingetragen: {room}",

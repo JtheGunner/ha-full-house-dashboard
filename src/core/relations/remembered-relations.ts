@@ -6,7 +6,7 @@ const KEY = "full-house-relations";
 /** When a calculation began that has not ended yet. */
 const STARTED_KEY = "full-house-relations-started";
 /** To be raised when the rules find something else, so that nobody keeps what the old ones found. */
-const ALGORITHM = 4;
+const ALGORITHM = 5;
 const NAMES: Record<RelationName, true> = {
   same_room: true,
   feeds: true,
@@ -65,12 +65,13 @@ export function readFound(): Found | undefined {
 
 /** Without a place to keep it, it is calculated anew the next time. */
 export function keepFound(found: Found): void {
-  const relations = found.relations.map(({ relation, a, b, confidence, shown }) => ({
+  const relations = found.relations.map(({ relation, a, b, confidence, shown, isSure }) => ({
     relation,
     a,
     b,
     confidence,
     shown,
+    ...(isSure && { isSure }),
   }));
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...found, relations, algorithm: ALGORITHM }));

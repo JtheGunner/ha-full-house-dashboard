@@ -13,8 +13,11 @@ import type { HomeAssistant } from "./types";
 export type AssumedAreas = Readonly<Record<string, string>>;
 
 export interface AssumedRoom {
-  /** Only asked about: the device has several lights or switches, which can be in several rooms. */
-  isPart?: true;
+  /**
+   * Only asked about, because it is not sure enough, or because the device has several lights or
+   * switches, which can be in several rooms.
+   */
+  isQuestion?: true;
   deviceId: string;
   areaId: string;
   /** The entity of the device that told it, and the one in that room that it goes with. */
@@ -55,21 +58,24 @@ export function assumedRooms(
     if (device_id && area_id) placed.add(device_id);
   const several = devicesWithSeveral(hass);
   const rooms = new Map<string, AssumedRoom | undefined>();
-  const assume = (entityId: string, besideId: string): void => {
+  const assume = (entityId: string, besideId: string, isSure = false): void => {
     const deviceId = hass.entities[entityId]?.device_id;
     const device = deviceId ? hass.devices[deviceId] : undefined;
     const areaId = areaIdOf(hass, besideId);
     if (!deviceId || !device || device.area_id || placed.has(deviceId)) return;
     if (!areaId || !hass.areas[areaId]) return;
     const known = rooms.get(deviceId);
-    if (!rooms.has(deviceId)) {
-      const room = { deviceId, areaId, entityId, besideId };
-      rooms.set(deviceId, several.has(deviceId) ? { ...room, isPart: true } : room);
-    } else if (known?.areaId !== areaId) rooms.set(deviceId, undefined);
+    const isQuestion = !isSure || several.has(deviceId);
+    if (rooms.has(deviceId) && known?.areaId !== areaId) rooms.set(deviceId, undefined);
+    else if (!known || (known.isQuestion && !isQuestion))
+      rooms.set(deviceId, {
+        ...{ deviceId, areaId, entityId, besideId },
+        ...(isQuestion && { isQuestion }),
+      });
   };
-  for (const { a, b } of together) {
-    assume(a, b);
-    assume(b, a);
+  for (const { a, b, isSure } of together) {
+    assume(a, b, isSure);
+    assume(b, a, isSure);
   }
   return [...rooms.values()].filter((room) => room !== undefined);
 }
@@ -93,7 +99,7 @@ function devicesWithSeveral(hass: HomeAssistant): Set<string> {
 export const areasAmong = (rooms: AssumedRoom[], config: FullHouseConfig): AssumedAreas =>
   Object.fromEntries(
     rooms
-      .filter(({ deviceId, isPart }) => !isPart && !isRefused(config, deviceId))
+      .filter(({ deviceId, isQuestion }) => !isQuestion && !isRefused(config, deviceId))
       .map(({ deviceId, areaId }) => [deviceId, areaId]),
   );
 

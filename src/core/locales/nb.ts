@@ -589,7 +589,7 @@ export const nb: Locale = {
   found_rooms_note:
     "Historikken avslører hvor disse enhetene er, selv om de ikke hadde noe rom i Home Assistant. Det du ikke lagrer der, vet bare dette dashbordet.",
   found_room_reason: "{room}, fordi det passer med {device}",
-  found_room_part: "Kanskje {room}: en del av den passer med {device}",
+  found_room_maybe: "Kanskje {room}: det ser ut til å passe med {device}",
   store_room: "Lagre i Home Assistant",
   wrong_room: "Ikke der",
   found_room_stored: "Lagret i Home Assistant: {room}",

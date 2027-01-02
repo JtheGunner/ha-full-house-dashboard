@@ -566,7 +566,7 @@ export const zhHans: Locale = {
   found_rooms_note:
     "历史记录显示了这些设备的位置，尽管它们在 Home Assistant 中没有房间。未保存到那里的内容只有此仪表板知道。",
   found_room_reason: "{room}，因为它与 {device} 相关",
-  found_room_part: "可能是{room}：它的一部分与 {device} 相关",
+  found_room_maybe: "可能是{room}：它似乎与 {device} 相关",
   store_room: "保存到 Home Assistant",
   wrong_room: "不在那里",
   found_room_stored: "已保存到 Home Assistant：{room}",

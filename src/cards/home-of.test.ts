@@ -17,7 +17,7 @@ it("draws a device in its room as soon as it is found out, and only then anew", 
   const lightsOf = (): string[] => homeOf({ ...hass }, config).rooms[0]!.lights;
   expect(lightsOf()).toEqual(["light.hall"]);
   const together = { relation: "same_room", a: "light.lost", b: "light.hall" } as const;
-  known.relations = [{ ...together, confidence: 0.9, shown: true }];
+  known.relations = [{ ...together, confidence: 0.9, shown: true, isSure: true }];
   expect(lightsOf()).toHaveLength(2);
   expect(homeOf({ ...hass }, config)).toBe(homeOf({ ...hass }, config));
 });

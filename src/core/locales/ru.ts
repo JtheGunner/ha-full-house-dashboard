@@ -803,7 +803,7 @@ export const ru: Locale = {
   found_rooms_note:
     "История показывает, где находятся эти устройства, хотя в Home Assistant у них не было комнаты. О том, что вы туда не сохраните, знает только эта панель.",
   found_room_reason: "{room}, так как связано с: {device}",
-  found_room_part: "Возможно, {room}: одна часть связана с: {device}",
+  found_room_maybe: "Возможно, {room}: похоже, связано с: {device}",
   store_room: "Сохранить в Home Assistant",
   wrong_room: "Не там",
   found_room_stored: "Сохранено в Home Assistant: {room}",

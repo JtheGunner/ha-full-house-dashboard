@@ -600,7 +600,7 @@ export const nl: Locale = {
   found_rooms_note:
     "De geschiedenis verraadt waar deze apparaten zijn, hoewel ze geen kamer hadden in Home Assistant. Wat je daar niet opslaat, weet alleen dit dashboard.",
   found_room_reason: "{room}, omdat het bij {device} past",
-  found_room_part: "Misschien {room}: één deel ervan past bij {device}",
+  found_room_maybe: "Misschien {room}: het lijkt bij {device} te passen",
   store_room: "Opslaan in Home Assistant",
   wrong_room: "Niet daar",
   found_room_stored: "Opgeslagen in Home Assistant: {room}",

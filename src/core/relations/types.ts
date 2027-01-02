@@ -35,6 +35,8 @@ export interface Relation {
   confidence: number;
   /** Whether it is sure enough to be suggested. */
   shown: boolean;
+  /** Whether it may even count without an answer. */
+  isSure?: boolean;
 }
 
 /** Work that can pause at each step, because without a worker it runs beside the display. */

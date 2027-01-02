@@ -599,7 +599,7 @@ export const es: Locale = {
   found_rooms_note:
     "El historial revela dónde están estos dispositivos, aunque no tenían habitación en Home Assistant. Lo que no guardes allí solo lo sabe este panel.",
   found_room_reason: "{room}, porque coincide con {device}",
-  found_room_part: "Quizá {room}: una parte coincide con {device}",
+  found_room_maybe: "Quizá {room}: parece coincidir con {device}",
   store_room: "Guardar en Home Assistant",
   wrong_room: "No está ahí",
   found_room_stored: "Guardado en Home Assistant: {room}",

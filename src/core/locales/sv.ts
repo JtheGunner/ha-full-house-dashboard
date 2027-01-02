@@ -593,7 +593,7 @@ export const sv: Locale = {
   found_rooms_note:
     "Historiken avslöjar var de här enheterna är, fast de inte hade något rum i Home Assistant. Det du inte sparar där vet bara den här panelen.",
   found_room_reason: "{room}, eftersom det hör ihop med {device}",
-  found_room_part: "Kanske {room}: en del av den hör ihop med {device}",
+  found_room_maybe: "Kanske {room}: det verkar höra ihop med {device}",
   store_room: "Spara i Home Assistant",
   wrong_room: "Inte där",
   found_room_stored: "Sparat i Home Assistant: {room}",
