@@ -2,11 +2,12 @@
  * Rooms for devices without one, as the past of the home tells them. Home Assistant learns of such a
  * room only when somebody accepts it; until then the dashboard alone assumes it.
  */
-import { answerOf, messageOf } from "./answer";
+import { answerOf, isRefusal, messageOf, Refusal } from "./answer";
 import { entityIdSet, type EntityItem, type FullHouseConfig } from "./config";
 import { t } from "./i18n";
 import type { Relation } from "./relations/types";
 import { changeSettings } from "./settings-edit";
+import { domainOf } from "./state";
 import type { HomeAssistant } from "./types";
 
 /** Areas by the id of the device, or of a single entity that is one light with another. */
@@ -14,8 +15,8 @@ export type AssumedAreas = Readonly<Record<string, string>>;
 
 export interface AssumedRoom {
   /**
-   * Only asked about, because it is not sure enough, or because the device has several lights or
-   * switches, which can be in several rooms.
+   * Only asked about, because it is not sure enough, or because the device has several parts,
+   * which can be in several rooms.
    */
   isQuestion?: true;
   deviceId: string;
@@ -80,15 +81,27 @@ export function assumedRooms(
   return [...rooms.values()].filter((room) => room !== undefined);
 }
 
-/** Devices such as a relay with two channels. What is a setting does not count. */
+/** Motion and presence apart: a sensor often tells both of one place. */
+function partOf(hass: HomeAssistant, entityId: string): string | undefined {
+  const domain = domainOf(entityId);
+  if (domain === "light" || domain === "switch") return "switched";
+  const kind = hass.states[entityId]?.attributes.device_class;
+  return domain === "binary_sensor" && (kind === "motion" || kind === "occupancy")
+    ? kind
+    : undefined;
+}
+
+/**
+ * Devices whose parts can be in several rooms, such as a relay with two channels or an alarm panel
+ * with its detectors. What is a setting does not count.
+ */
 function devicesWithSeveral(hass: HomeAssistant): Set<string> {
   const seen = new Set<string>();
   const several = new Set<string>();
   for (const { entity_id, device_id, entity_category, hidden } of Object.values(hass.entities)) {
-    const [domain] = entity_id.split(".");
-    if (!device_id || entity_category || hidden || (domain !== "light" && domain !== "switch"))
-      continue;
-    const key = `${domain} ${device_id}`;
+    const part = partOf(hass, entity_id);
+    if (!device_id || entity_category || hidden || !part) continue;
+    const key = `${part} ${device_id}`;
     if (seen.has(key)) several.add(device_id);
     seen.add(key);
   }
@@ -149,6 +162,8 @@ export async function storeRoom(
   try {
     await answerOf(hass.callWS<unknown>(question), () => new Error(t(hass, "no_answer")));
   } catch (error) {
-    throw new Error(messageOf(error), { cause: error });
+    if (isRefusal(error)) throw new Refusal(messageOf(error), { cause: error });
+    if (error instanceof Error) throw error;
+    throw new Error(t(hass, "no_connection"), { cause: error });
   }
 }

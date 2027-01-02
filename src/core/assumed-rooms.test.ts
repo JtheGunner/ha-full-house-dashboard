@@ -77,6 +77,22 @@ describe("the room of a device that has none", () => {
     };
     expect(rooms({})).toEqual([[true], {}]);
     expect(rooms({ category: "config" })).toEqual([[undefined], { relay: "hall" }]);
+    expect(rooms({ id: "light.two" })).toEqual([[true], {}]);
+  });
+
+  it("is only asked about for a device with several detectors, but not for one that tells both", () => {
+    const detector = (id: string, device_class: string): FixtureEntity => ({
+      id: `binary_sensor.${id}`,
+      device: "panel",
+      attributes: { device_class },
+    });
+    const areasWith = (second: string): object => {
+      const hass = home(detector("one", "motion"), detector("two", second));
+      const relation = together("binary_sensor.one", "binary_sensor.hall");
+      return areasAmong(assumedRooms(hass, [relation]), CONFIG);
+    };
+    expect(areasWith("motion")).toEqual({});
+    expect(areasWith("occupancy")).toEqual({ panel: "hall" });
   });
 
   it("is only asked about when it is not sure enough, until something surer says the same", () => {

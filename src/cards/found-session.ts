@@ -1,3 +1,4 @@
+import { Refusal } from "../core/answer";
 import type { FullHouseConfig } from "../core/config";
 import { saveSettings, SaveError } from "../core/dashboard-store";
 import type { Discovery } from "../core/discovery/discovery";
@@ -263,7 +264,8 @@ export class FoundSession {
     try {
       await apply(hass);
     } catch (error) {
-      if (!file)
+      // Without an answer it may be done all the same, and then has to be remembered.
+      if (!file && error instanceof Refusal)
         await saveSettings(hass, this.urlPath, undo).catch((reason: unknown) =>
           // What is left in the settings means nothing as long as it was not applied.
           console.warn("Full House: an answer could not be taken back", reason),

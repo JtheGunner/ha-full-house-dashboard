@@ -11,12 +11,19 @@ import { isWithheld } from "./private";
  */
 export function feedLines(context: Context): FoundLine[] {
   const { hass, config, discovery } = context;
-  const settled = new Set<string | false>(Object.entries(config.light_pairs ?? {}).flat());
-  const asked = new Set(discovery.pairable.flatMap(({ switchId, lampId }) => [switchId, lampId]));
-  const isOpen = (id: string): boolean =>
-    hass.states[id] !== undefined && !settled.has(id) && !asked.has(id) && !isWithheld(context, id);
+  const pairs = config.light_pairs ?? {};
+  const paired = new Set(Object.values(pairs));
+  const isThere = (id: string): boolean =>
+    hass.states[id] !== undefined && !isWithheld(context, id);
+  const isOpen = (feeder: string, lamp: string): boolean =>
+    isThere(feeder) &&
+    isThere(lamp) &&
+    // The lamps of a switch that the user keeps apart, and a lamp that is paired, have their answer.
+    pairs[feeder] !== false &&
+    !paired.has(lamp) &&
+    !discovery.pairable.some(({ switchId, lampId }) => switchId === feeder && lampId === lamp);
   return (relationsOf(hass) ?? [])
-    .filter(({ relation, a, b, shown }) => relation === "feeds" && shown && isOpen(a) && isOpen(b))
+    .filter(({ relation, a, b, shown }) => relation === "feeds" && shown && isOpen(a, b))
     .map(({ a: switchId, b: lampId }): FoundLine => {
       const text = t(hass, "found_fed_by", {
         device: friendlyName(hass.states[switchId], switchId),

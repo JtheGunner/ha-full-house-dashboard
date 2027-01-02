@@ -172,6 +172,10 @@ describe("a lamp and its switch, told by their past", () => {
       ["Arc lamp", "Gets its power from Wall switch"],
       ["Second lamp", "Gets its power from Wall switch"],
     ]);
+    const light_pairs = { [switchId]: lampId };
+    expect(told(hall, { ...configOf(), light_pairs })).toEqual([
+      ["Second lamp", "Gets its power from Wall switch"],
+    ]);
   });
 
   it("is only said where the switch is no light, and to administrators alone", () => {

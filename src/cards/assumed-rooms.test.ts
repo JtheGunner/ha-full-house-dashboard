@@ -225,10 +225,35 @@ describe("a room that is assumed", () => {
 
   it("stays refused when Home Assistant does not take it after all", async () => {
     const { server, press, showLeftOut } = await open({ assumed_rooms: { lost: false } });
-    server.failure["config/device_registry/update"] = { message: "Unauthorized" };
+    server.failure["config/device_registry/update"] = {
+      code: "unauthorized",
+      message: "Unauthorized",
+    };
     await showLeftOut();
     await press("Enter in Home Assistant");
     expect(server.saved.assumed_rooms).toEqual({ lost: false });
+  });
+
+  it("stays remembered when it is entered but the answer is lost, and can be taken back", async () => {
+    const { server, press, text, pressed, problem, setArea, element } = await open();
+    // As the connection of Home Assistant says it.
+    server.failure["config/device_registry/update"] = {
+      type: "result",
+      success: false,
+      error: { code: 3, message: "Connection lost" },
+    };
+    await press("Enter in Home Assistant");
+    expect(problem()).toContain("Not saved: ");
+    expect(problem()).not.toContain("object");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
+    server.failure = {};
+    setArea("hall");
+    await element.updateComplete;
+    expect(pressed()).toEqual(["true", "false"]);
+    await press("Not there");
+    expect(server.sent.at(-1)!.type).toBe("lovelace/config/save");
+    expect(server.sent.at(-2)).toMatchObject({ device_id: "lost", area_id: null });
+    expect(text()).toBe("No room is assumed");
   });
 
   it("is not entered when that could not be remembered, and can be tried again", async () => {
