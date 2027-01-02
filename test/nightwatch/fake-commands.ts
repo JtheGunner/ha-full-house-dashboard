@@ -21,9 +21,10 @@ process.stdout.write(readFileSync(file));
 /** Installs by copying: the folder it is given, or \`core\` for a release. */
 const UV = `#!/usr/bin/env node
 const { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync } = require("node:fs");
-const root = process.env.FAKE_ROOT;
+const root = "FAKE_ROOT";
 const args = process.argv.slice(2);
 appendFileSync(root + "/uv.log", args.join(" ") + "\\n");
+appendFileSync(root + "/uv-environment", JSON.stringify(process.env) + "\\n");
 if (existsSync(root + "/uv-error")) {
   console.error(readFileSync(root + "/uv-error", "utf8"));
   process.exit(1);
@@ -87,7 +88,9 @@ export function createFakeWorld(): FakeWorld {
   mkdirSync(join(root, "answers"));
   mkdirSync(join(root, "bin"));
   for (const [name, script] of Object.entries({ gh: GH, uv: UV })) {
-    writeFileSync(join(root, "bin", name), script, { mode: 0o755 });
+    writeFileSync(join(root, "bin", name), script.replace('FAKE_ROOT";', `${root}";`), {
+      mode: 0o755,
+    });
   }
   write(join(root, "core"), CORE_FILES);
   const answer = (path: string, content: string | Buffer): void =>
