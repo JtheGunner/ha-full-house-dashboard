@@ -5,6 +5,8 @@ import { t } from "../i18n";
 import { friendlyName, nameOfDevice } from "../names";
 import { stateText } from "../state";
 import type { HomeAssistant } from "../types";
+import { energySummary, energyWatched } from "./energy";
+import type { PrefsState } from "./energy-prefs";
 import { dayText, isSilent, type FieldLine } from "./field-pages";
 import { noteLines, noteNeeds } from "./notes";
 import { activeAt, projectNeeds, sortedProjects } from "./projects";
@@ -30,10 +32,12 @@ export const fieldNeeds = (
   ...(development ? projectNeeds(hass, development) : []),
 ];
 
+/** `prefs` are those of energy, which the tile asks for only after its first drawing. */
 export function fieldSummary(
   hass: HomeAssistant,
   tile: FieldTile,
   now: Date,
+  prefs: PrefsState = { is: "loading" },
 ): Omit<Summary, "isWarning" | "isQuietButOpen"> {
   const needs = fieldNeeds(hass, tile);
   const [first] = needs;
@@ -46,7 +50,8 @@ export function fieldSummary(
       }),
       isQuiet: false,
     };
-  const { development, technology, notes } = tile;
+  const { development, technology, notes, energy } = tile;
+  if (energy) return { ...energySummary(hass, energy, prefs), isQuiet: true };
   if (notes) return { ...notesText(hass, notes), isQuiet: true };
   // While Home Assistant starts, nobody knows yet whether anything runs.
   const isAnswering = technology?.origins.some((origin) => !isSilent(hass, origin)) ?? true;
@@ -144,11 +149,13 @@ const known = new WeakMap<FieldTile, Watched>();
 export function watchedOfField(tile: FieldTile): Watched {
   const cached = known.get(tile);
   if (cached) return cached;
-  const { development, technology, notes } = tile;
+  const { development, technology, notes, energy } = tile;
+  const ofEnergy = energy && energyWatched(energy);
   const ids = (list: (string | undefined)[]): string[] => [
     ...new Set(list.flatMap((id) => id ?? [])),
   ];
   const needs = ids([
+    ...(ofEnergy?.tile ?? []),
     // The list and its popup have nothing else.
     ...(notes?.flatMap(({ headline, entities, warnings }) => [
       ...headline,
@@ -187,6 +194,7 @@ export function watchedOfField(tile: FieldTile): Watched {
   ]);
   const page = ids([
     ...needs,
+    ...(ofEnergy?.page ?? []),
     ...(development?.projects ?? []).flatMap(({ commits, solved, open }) => [
       commits?.id,
       solved?.id,

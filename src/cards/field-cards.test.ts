@@ -750,6 +750,8 @@ describe("the other cards", () => {
     const topics = { names: { energy: "Power" } };
     const element = await tile({ hass, topic: "energy", topics });
     expect([element.hidden, textOf(find(element, ".name"))]).toEqual([false, "Power"]);
+    expect(textOf(find(element, ".figure"))).toBe("400 W");
+    expect(textOf(find(element, ".label"))).toBe("From the grid");
     expect(find(await page({ hass, topic: "energy" }), ".page")).toBeTruthy();
     expect((await tile({ hass, ...GOOD_TO_KNOW })).hidden).toBe(true);
     const dashboard = dashboardOf();
