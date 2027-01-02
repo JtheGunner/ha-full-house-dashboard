@@ -79,6 +79,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Popups, the popup editor and the settings after "Take control" begin below the status bar of a phone and end above the bar at its bottom.
 - Counts read right for several: "3 problems" and "3 batteries low" instead of "3 problem" and "3 battery low".
 - Settings that are changed on two devices at the same time no longer lose entries. Pages, hidden devices, left-out hints, rules of the moment area and the order of rooms and pages are merged when you save behind the gear. Two new pages with the same address both stay; the later one gets the next free number.
+- Settings that are opened while Home Assistant is still loading its texts show the names of kinds and states as soon as these are there.
 - A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.
 - "Customise popup" is no longer offered on dashboards without settings of this project, where the change cannot be saved.
 - In the dark, the level of a part that is due is easier to read in the popup.

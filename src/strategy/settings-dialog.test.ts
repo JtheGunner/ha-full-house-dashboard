@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
-import { find, findAll, textOf } from "../../test/mount";
+import { find, findAll, mount, textOf } from "../../test/mount";
+import type { HeaderCard } from "../cards/header-card";
 import type { FullHouseConfig } from "../core/config";
 import type { SettingsSource } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
@@ -86,6 +87,41 @@ describe("fh-settings-dialog", () => {
     await open();
     await open();
     expect(document.querySelectorAll("fh-settings-dialog")).toHaveLength(1);
+  });
+
+  it("gets the words of Home Assistant that are loaded after it was opened", async () => {
+    const config = { ...CONFIG, popups: { domains: { light: { title: "Lamp" } } } };
+    const hass: HomeAssistant = {
+      ...fixtureHass({ bath: "Bath" }, [{ id: "light.bath", area: "bath" }]),
+      user: { is_admin: true },
+      callWS: (async () => ({ strategy: config })) as HomeAssistant["callWS"],
+      localize: () => "",
+    };
+    const header = await mount<HeaderCard>("fh-header-card", { hass, config: { type: "" } });
+    await new Promise((resolve) => setTimeout(resolve));
+    await header.updateComplete;
+    find(header, "button.settings").click();
+    const dialog = document.querySelector<SettingsDialog>("fh-settings-dialog")!;
+    await settled(dialog);
+    await change(dialog, { style: "sky" });
+    const popupRow = (): string =>
+      textOf(find(find(dialog, "fh-settings-editor"), "[data-list=popups] li"));
+    expect(popupRow()).not.toContain("Lights");
+
+    const localize = (key: string): string =>
+      key === "component.light.entity_component._.name" ? "Lights" : "";
+    header.hass = { ...hass, localize };
+    await header.updateComplete;
+    await settled(dialog);
+    expect(popupRow()).toContain("Lights");
+    expect(canSave(dialog)).toBe(true);
+
+    // Every change of a state brings a new object; the settings are not drawn again for it.
+    const shown = dialog.hass;
+    header.hass = { ...hass, localize, states: { ...hass.states } };
+    await header.updateComplete;
+    expect(dialog.hass).toBe(shown);
+    header.remove();
   });
 
   it("keeps the changes to itself until they are saved", async () => {

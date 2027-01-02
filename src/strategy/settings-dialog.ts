@@ -323,13 +323,25 @@ export class SettingsDialog extends LitElement {
   }
 }
 
+const openDialog = (): SettingsDialog | null =>
+  host().querySelector<SettingsDialog>("fh-settings-dialog");
+
+/**
+ * Hands texts of Home Assistant that are loaded late to settings that are open. Other changes, such
+ * as those of states, would only draw everything again.
+ */
+export function updateSettings(hass: HomeAssistant): void {
+  const dialog = openDialog();
+  if (dialog?.hass && dialog.hass.localize !== hass.localize) dialog.hass = hass;
+}
+
 /** Opens the settings of the dashboard at `urlPath`. */
 export function openSettings(
   hass: HomeAssistant,
   urlPath: string | null,
   { config, source }: SavedSettings,
 ): void {
-  if (host().querySelector("fh-settings-dialog")) return;
+  if (openDialog()) return;
   const dialog = document.createElement("fh-settings-dialog") as SettingsDialog;
   Object.assign(dialog, { hass, urlPath, opened: config, source });
   host().appendChild(dialog);

@@ -54,7 +54,7 @@ import { LIGHTS_ICON, litList, litNow } from "../core/topics/lit-now";
 import { OPEN_ICON, openingsList, openNow } from "../core/topics/open-now";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
-import { openSettings } from "../strategy/settings-dialog";
+import { openSettings, updateSettings } from "../strategy/settings-dialog";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
 import { PresenceCheck } from "./presence-check";
@@ -369,6 +369,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     super.disconnectedCallback();
     this.leaveFrame();
     this.offerHints(false);
+  }
+
+  /** Runs for every new `hass`; the settings that its gear has opened get no other one. */
+  override requestUpdate(name?: PropertyKey, old?: unknown): void {
+    super.requestUpdate(name, old);
+    if (name === "hass" && this.hass) updateSettings(this.hass);
   }
 
   protected override updated(changed: PropertyValues): void {
