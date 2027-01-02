@@ -5,6 +5,7 @@ import type { FullHouseConfig } from "../core/config";
 import type { SettingsSource } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
+import { frameStyles } from "../popup/frame-styles";
 import { openSettings, type SettingsDialog } from "./settings-dialog";
 import type { SettingsEditor } from "./settings-editor";
 
@@ -270,5 +271,32 @@ describe("fh-settings-dialog", () => {
     await press(dialog, "button.discard");
     expect(dialog.isConnected).toBe(false);
     expect(sent.filter((message) => message.type.endsWith("save"))).toEqual([]);
+  });
+
+  it("renders a pinned footer outside body and marks editor as in-own-dialog", async () => {
+    const dialog = await open();
+    const element = find(dialog, "dialog");
+    const body = find(dialog, ".body");
+    const footer = find(dialog, ".footer");
+    const editor = find(dialog, "fh-settings-editor");
+    expect(editor.hasAttribute("in-own-dialog")).toBe(true);
+    expect(body.contains(editor)).toBe(true);
+    expect(body.contains(footer)).toBe(false);
+    expect(footer.parentElement).toBe(element);
+    expect(body.parentElement).toBe(element);
+  });
+
+  it("overrides dialog dimensions locally without changing shared popup frameStyles", () => {
+    const css = String(
+      (customElements.get("fh-settings-dialog") as unknown as { styles: unknown[] }).styles
+        .flat()
+        .join("\n"),
+    );
+    expect(css).toContain("960px");
+    expect(css).toContain("820px");
+    expect(css).toContain("min-width: 768px");
+    expect(css).toContain("max-height: 500px");
+    expect(String(frameStyles)).toContain("560px");
+    expect(String(frameStyles)).not.toContain("960px");
   });
 });
