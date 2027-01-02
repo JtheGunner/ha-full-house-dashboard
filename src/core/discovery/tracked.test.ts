@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tellsPlace, trackedKindOf } from "./tracked";
+import { tellsPlace, trackedKindOf, withWords } from "./tracked";
 
 /** A device whose entities are written as `domain.key class unit`. */
 const device = (...entities: string[]) =>
@@ -56,6 +56,9 @@ describe("tellsPlace", () =>
       "device_tracker.car",
       "sensor.geocoded_location",
       "sensor.latitude",
+      "binary_sensor.located_at_work",
+      "sensor.parking_position",
+      "binary_sensor.located_at_home",
       RANGE,
       "sensor.odometer",
       "lock.doors",
@@ -64,5 +67,27 @@ describe("tellsPlace", () =>
       "car",
       "geocoded_location",
       "latitude",
+      "located_at_work",
+      "parking_position",
     ]);
   }));
+
+describe("a device without keys", () => {
+  const named = (...entities: string[]) =>
+    device(...entities).map((fact) => ({ ...fact, key: "" }));
+
+  it("is known by what its ids say beside its name", () => {
+    const car = named(
+      "device_tracker.kia_location",
+      "sensor.kia_odometer distance km",
+      "lock.kia_door_lock",
+    );
+    expect(trackedKindOf(car)).toBe("vehicle");
+    expect(withWords(car).map(({ key }) => key)).toEqual(["location", "odometer", "door_lock"]);
+  });
+
+  it("is none because of its name", () => {
+    const phone = named("device_tracker.cat_phone", "sensor.cat_phone_battery battery %");
+    expect(trackedKindOf(phone)).toBeUndefined();
+  });
+});

@@ -126,6 +126,7 @@ export const sv: Locale = {
   turn_on_confirm: "Tryck igen för att slå på",
   disarm: "Larma av",
   disarm_confirm: "Tryck igen för att larma av",
+  option_confirm: "Tryck för att bekräfta: {option}",
   code: "Kod",
   delete_digit: "Radera sista siffran",
   press: "Tryck",

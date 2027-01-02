@@ -325,6 +325,28 @@ describe("a device that is not one of a person", () => {
     expect(isHiddenAlone(value, [value, light])).toBe(expected);
   });
 
+  it("hides the alarm clock beside what follows a night, and no other", () => {
+    const alarm = fact("next_alarm", "", "timestamp");
+    const night = fact("sleep_phase", "", "", { domain: "event" });
+    expect(isHiddenAlone(alarm, [alarm, night])).toBe(true);
+    expect(isHiddenAlone(alarm, [alarm])).toBe(false);
+  });
+
+  it("recognises a value of a body by the id where there is no key, without the name", () => {
+    const of = (id: string, unit = ""): Fact => fact("", unit, "", { id: `sensor.${id}` });
+    const band = [of("band_blood_oxygen", "%"), of("band_signal", "dBm"), of("band_body_fat", "%")];
+    expect(band.map((value) => isHiddenAlone(value, band))).toEqual([true, false, true]);
+    const house = [of("blood_bank_lamp"), of("blood_bank_steps")];
+    expect(house.map((value) => isHiddenAlone(value, house))).toEqual([false, false]);
+  });
+
+  it("hides a value of a body also as a diagnostic, and never a battery", () => {
+    const pulse = fact("heart_rate", "bpm", "", { category: "diagnostic" });
+    expect(isHiddenAlone(pulse, [pulse])).toBe(true);
+    const battery = fact("heart_rate_monitor_battery", "%", "battery", { category: "diagnostic" });
+    expect(isHiddenAlone(battery, [battery])).toBe(false);
+  });
+
   it("hides only the values that prove to be about a human body", () => {
     const device = [
       measured("band", "heart_rate", "62", { unit: "bpm" }),

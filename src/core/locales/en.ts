@@ -146,6 +146,8 @@ export const en = {
   // Switches an alarm system off. The second text is on the same button after the first tap.
   disarm: "Disarm",
   disarm_confirm: "Tap again to disarm",
+  // Below a list of options, after one that asks first was chosen; {option} is that one.
+  option_confirm: "Tap to confirm: {option}",
   // The code of an alarm system, above the field where it is typed.
   code: "Code",
   delete_digit: "Delete last digit",

@@ -125,6 +125,7 @@ export const de: Locale = {
   turn_on_confirm: "Zum Einschalten nochmals tippen",
   disarm: "Unscharf schalten",
   disarm_confirm: "Zum Unscharfschalten nochmals tippen",
+  option_confirm: "Zum Bestätigen tippen: {option}",
   code: "Code",
   delete_digit: "Letzte Ziffer löschen",
   press: "Drücken",

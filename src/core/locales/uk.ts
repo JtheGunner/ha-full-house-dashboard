@@ -178,6 +178,7 @@ export const uk: Locale = {
   turn_on_confirm: "Торкніться ще раз, щоб увімкнути",
   disarm: "Зняти з охорони",
   disarm_confirm: "Торкніться ще раз, щоб зняти з охорони",
+  option_confirm: "Торкніться, щоб підтвердити: {option}",
   code: "Код",
   delete_digit: "Видалити останню цифру",
   press: "Натиснути",

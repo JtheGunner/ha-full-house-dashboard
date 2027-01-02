@@ -48,7 +48,7 @@ export const ALARM = {
   ARM_CUSTOM_BYPASS: 16,
   ARM_VACATION: 32,
 } as const;
-export const CAMERA = { STREAM: 2 } as const;
+export const CAMERA = { ON_OFF: 1, STREAM: 2 } as const;
 export const REMOTE = { ACTIVITY: 4 } as const;
 
 export function supports(state: HassEntityState, feature: number): boolean {

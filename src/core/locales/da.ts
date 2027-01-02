@@ -125,6 +125,7 @@ export const da: Locale = {
   turn_on_confirm: "Tryk igen for at tænde",
   disarm: "Slå alarmen fra",
   disarm_confirm: "Tryk igen for at slå alarmen fra",
+  option_confirm: "Tryk for at bekræfte: {option}",
   code: "Kode",
   delete_digit: "Slet sidste ciffer",
   press: "Tryk",

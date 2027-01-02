@@ -178,6 +178,7 @@ export const ru: Locale = {
   turn_on_confirm: "Нажмите ещё раз, чтобы включить",
   disarm: "Снять с охраны",
   disarm_confirm: "Нажмите ещё раз, чтобы снять с охраны",
+  option_confirm: "Нажмите, чтобы подтвердить: {option}",
   code: "Код",
   delete_digit: "Удалить последнюю цифру",
   press: "Нажать",

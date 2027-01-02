@@ -28,7 +28,7 @@ import { machineFor } from "../core/discovery/discovery";
 import { todaySources } from "../core/discovery/layout";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
-import { carriedSecrets, isHiddenValue } from "../core/discovery/personal";
+import { carriedSecrets, isHiddenValue, weightsIn } from "../core/discovery/personal";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { iconOfEntity } from "../core/entity-icons";
@@ -75,7 +75,7 @@ import type { HassEntityState, HomeAssistant, LovelaceCardConfig } from "../core
 import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
-import { asksToPress, asksToSwitchOn, isEntrance } from "../core/press";
+import { asksToPress, asksToSwitchOn, hasRiskyOption, isEntrance } from "../core/press";
 import { Subscription } from "../cards/subscription";
 import { PresenceCheck } from "../cards/presence-check";
 import { ReportWatch } from "../cards/report-watch";
@@ -114,6 +114,10 @@ function isRiskySwitch(hass: HomeAssistant, id: string): boolean {
   // Also while it is on, so that it stays where it is when it is switched off.
   return state !== undefined && asksToSwitchOn(hass, { ...state, state: "off" });
 }
+
+/** Whether it is a list that our popup asks about, such as one that stops a program. */
+const isRiskyChoice = (hass: HomeAssistant, id: string): boolean =>
+  hass.states[id] !== undefined && hasRiskyOption(hass, hass.states[id]);
 
 const keyPad = (hass: HomeAssistant, keys: string[]): TemplateResult =>
   html`<fh-key-controls .hass=${hass} .entity=${keys[0]!} .keys=${keys}></fh-key-controls>`;
@@ -688,10 +692,15 @@ export class FullHousePopup extends LitElement {
       </div>`;
   }
 
-  /** What a phone keeps to its owner; a vehicle moves as well, but has a rule of its own. */
-  private carriedSecrets(hass: HomeAssistant, entityId?: string): (id: string) => boolean {
+  /**
+   * What the rest of a device keeps to somebody: what a phone knows of its owner, and what a scale
+   * weighed. A vehicle moves as well, but has a rule of its own.
+   */
+  private secretsBeside(hass: HomeAssistant, entityId?: string): (id: string) => boolean {
     if (!entityId || trackedDevice(hass, entityId)) return () => false;
-    return carriedSecrets(hass, entityId);
+    const isCarried = carriedSecrets(hass, entityId);
+    const isWeight = weightsIn(hass, discoveryFor(hass, this.dashboard), entityId);
+    return (id) => isCarried(id) || (id !== entityId && isWeight(id));
   }
 
   /** What a device tells, or one value of each of several; the history of each is one tap away. */
@@ -706,7 +715,7 @@ export class FullHousePopup extends LitElement {
     const more = isOneDevice && first ? deviceEntities(hass, first, this.dashboard.hide) : [];
     const discovery = discoveryFor(hass, this.dashboard);
     const ids = new Set([...readings, ...more.filter(onlyTells)]);
-    const isSecret = this.carriedSecrets(hass, first);
+    const isSecret = this.secretsBeside(hass, first);
     const told = [...ids].filter(
       (id) => !this.hidesPlace(hass, id) && !isHiddenValue(hass, discovery, id) && !isSecret(id),
     );
@@ -724,7 +733,7 @@ export class FullHousePopup extends LitElement {
           .lines=${lines}
           .open=${(entityId: string) => this.openEntity(entityId, true)}
         ></fh-reading-list>
-        ${isOneDevice && first ? html`<div class="foot">${this.detailsButton(hass, first)}</div>` : nothing}
+        ${isOneDevice && first && !this.hidesPlace(hass, first) ? html`<div class="foot">${this.detailsButton(hass, first)}</div>` : nothing}
       </div>`;
   }
 
@@ -775,7 +784,24 @@ export class FullHousePopup extends LitElement {
       </div>`;
   }
 
+  /**
+   * Whether the opened value itself is kept to somebody. Cards and lists leave it out, so this only
+   * closes a way here that one of them forgot.
+   */
+  private isKept(hass: HomeAssistant, entityId: string): boolean {
+    return (
+      isHiddenValue(hass, discoveryFor(hass, this.dashboard), entityId) ||
+      this.secretsBeside(hass, entityId)(entityId)
+    );
+  }
+
   private entity(hass: HomeAssistant, entityId: string): TemplateResult {
+    if (this.isKept(hass, entityId)) {
+      const circle = html`<span class="circle"
+        ><ha-icon icon="mdi:eye-off-outline"></ha-icon
+      ></span>`;
+      return this.header(hass, nameOfDevice(hass, entityId), "", circle);
+    }
     const state = this.stateOf(hass, entityId);
     const popup = resolvePopup(entityId, this.dashboard.popups);
     const machine = this.machine(hass, entityId);
@@ -955,7 +981,8 @@ export class FullHousePopup extends LitElement {
       isSecret(hass.states[id]) ||
       this.isSocket(hass, id) ||
       isRiskyButton(hass, id) ||
-      isRiskySwitch(hass, id);
+      isRiskySwitch(hass, id) ||
+      isRiskyChoice(hass, id);
     const rows = ids.filter((id) => !asks(id));
     return html`${this.entityCards(ids.filter(asks))}
     ${
@@ -997,7 +1024,7 @@ export class FullHousePopup extends LitElement {
     const keys = this.keys(hass, entityId);
     const tracked = trackedDevice(hass, entityId);
     const discovery = discoveryFor(hass, this.dashboard);
-    const isSecret = this.carriedSecrets(hass, entityId);
+    const isSecret = this.secretsBeside(hass, entityId);
     const entries = [...all]
       .filter((id) => !shown.includes(id) && !parts.includes(id) && !keys.includes(id))
       .filter((id) => !this.isReadOnly || onlyTells(id))

@@ -126,6 +126,7 @@ export const it: Locale = {
   turn_on_confirm: "Tocca di nuovo per accendere",
   disarm: "Disinserisci",
   disarm_confirm: "Tocca di nuovo per disinserire",
+  option_confirm: "Tocca per confermare: {option}",
   code: "Codice",
   delete_digit: "Cancella l’ultima cifra",
   press: "Premi",

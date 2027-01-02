@@ -1961,7 +1961,7 @@ describe("the popup of a vehicle", () => {
       ({ config }) => (config?.entities as string[] | undefined) ?? [],
     );
     expect(rows).toContain("switch.car_charging");
-    const all = JSON.stringify([...rows, ...own, everythingIn(popup)]);
+    const all = JSON.stringify([...rows, ...own, everythingIn(popup.shadowRoot!)]);
     expect(all).not.toMatch(/device_tracker|address|Somewhere/);
   });
 });
@@ -1990,9 +1990,71 @@ describe("the popup of a vehicle whose tracker is assigned to a person", () => {
     ]) {
       const popup = await open(hass, target);
       const rows = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config);
-      const all = JSON.stringify([rows, everythingIn(popup)]);
-      expect(all).not.toMatch(/Somewhere|Work|car_address|device_tracker/);
+      expect(JSON.stringify(rows)).not.toMatch(/car_address|device_tracker/);
+      expect(everythingIn(popup.shadowRoot!)).not.toMatch(/Somewhere|Work/);
     }
+  });
+});
+
+describe("the popup of what measures a body, opened from its battery", () => {
+  const battery: FixtureEntity = {
+    id: "sensor.thing_battery",
+    device: "thing",
+    state: "9",
+    attributes: { device_class: "battery", unit_of_measurement: "%" },
+  };
+  const of = (id: string, unit: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    ...{ id, device: "thing", state: "74.2", ...more },
+    attributes: { unit_of_measurement: unit, ...more.attributes },
+  });
+  const weight = of("sensor.thing_weight", "kg", { attributes: { device_class: "weight" } });
+  const told = async (...entities: FixtureEntity[]): Promise<string> => {
+    const hass = fixtureHass({}, [battery, ...entities]);
+    const all: unknown[] = [];
+    for (const target of [
+      { entityId: battery.id },
+      { title: "Thing", icon: "mdi:scale", readings: [battery.id] },
+    ]) {
+      const popup = await open(hass, target);
+      const rows = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config);
+      all.push(rows, everythingIn(popup.shadowRoot!));
+    }
+    const text = JSON.stringify(all);
+    expect(text).toContain("Thing");
+    return text;
+  };
+
+  it("keeps the weight of somebody to itself", async () => {
+    expect(await told(weight, of("sensor.thing_impedance", "Ω", { state: "500" }))).not.toMatch(
+      /thing_weight|74\.2/,
+    );
+  });
+
+  it.each<[string, FixtureEntity]>([
+    ["a kitchen scale", { id: "button.thing_tare", key: "tare", device: "thing" }],
+    ["a toilet for a cat", { id: "button.thing_clean", key: "clean", device: "thing" }],
+  ])("tells the weight on %s", async (_, other) => {
+    expect(await told(weight, other)).toContain("74.2");
+  });
+
+  it.each<[string, FixtureEntity]>([
+    ["without a key", of("sensor.thing_systolic", "mmHg")],
+    [
+      "by its class",
+      of("sensor.thing_diastolic", "mmHg", { attributes: { device_class: "pressure" } }),
+    ],
+    ["by its key alone", of("sensor.thing_a", "kPa", { key: "systolic" })],
+  ])("keeps a blood pressure to itself %s", async (_, entity) => {
+    const text = await told(entity);
+    expect(text).not.toContain("74.2");
+    expect(text).not.toContain(entity.id);
+  });
+
+  it("tells the pressure of the air", async () => {
+    const air = of("sensor.thing_pressure", "mmHg", {
+      attributes: { device_class: "atmospheric_pressure" },
+    });
+    expect(await told(air)).toContain("74.2");
   });
 });
 
@@ -2020,7 +2082,7 @@ describe("the popup of a phone that counts no steps", () => {
     const popup = await open(hass as HomeAssistant, { entityId });
     return JSON.stringify([
       findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config),
-      everythingIn(popup),
+      everythingIn(popup.shadowRoot!),
     ]);
   };
 
@@ -2035,6 +2097,49 @@ describe("the popup of a phone that counts no steps", () => {
       }
     },
   );
+});
+
+describe("the popup of a value that is kept to somebody", () => {
+  it("says nothing of it, even if something led there", async () => {
+    const hass = fixtureHass({}, [
+      {
+        id: "sensor.radar_heart",
+        key: "heart_rate",
+        device: "radar",
+        deviceName: "Radar",
+        state: "61",
+      },
+      { id: "binary_sensor.radar", key: "occupancy", device: "radar", deviceName: "Radar" },
+    ]);
+    const popup = await open(hass, { entityId: "sensor.radar_heart" });
+    expect(findAll(popup, "fh-embedded-card, .foot, .controls")).toHaveLength(0);
+    expect(everythingIn(popup.shadowRoot!)).not.toContain("61");
+  });
+});
+
+describe("the popup of a washing machine whose program is a list", () => {
+  it("has no row that would stop it with one tap", async () => {
+    const of = (id: string, more: Partial<FixtureEntity>): FixtureEntity => ({
+      ...{ id, device: "washer", ...more },
+    });
+    const hass = fixtureHass({}, [
+      of("sensor.washer_job_state", { key: "job_state", state: "rinse" }),
+      of("select.washer", {
+        key: "operating_state",
+        state: "run",
+        attributes: { options: ["run", "pause", "stop"] },
+      }),
+      of("select.washer_spin", {
+        key: "spin",
+        state: "800",
+        attributes: { options: ["800", "1200"] },
+      }),
+    ]);
+    const popup = await open(hass, { entityId: "sensor.washer_job_state" });
+    const rows = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config);
+    expect(JSON.stringify(rows)).toContain("select.washer_spin");
+    expect(JSON.stringify(rows)).not.toContain('"select.washer"');
+  });
 });
 
 describe("the popup of a device that tells about a person", () => {

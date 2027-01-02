@@ -18,8 +18,9 @@ async function controls(
   tag: string,
   entity: FixtureEntity,
   change: Partial<HomeAssistant> = {},
+  beside: FixtureEntity[] = [],
 ): Promise<{ element: DeviceControls; calls: ServiceCall[]; hass: HomeAssistant }> {
-  const hass = { ...fixtureHass({}, [entity]), ...change };
+  const hass = { ...fixtureHass({}, [entity, ...beside]), ...change };
   const calls = recordCalls(hass);
   const element = await mount<DeviceControls>(tag, { hass, entity: entity.id });
   return { element, calls, hass };
@@ -158,6 +159,28 @@ describe("fh-select-controls", () => {
     expect([list.getAttribute("aria-label"), list.value]).toEqual(["Mode", "eco"]);
     pick(element, "boost");
     expect(sent(calls)).toEqual([[`${domain}.select_option`, { option: "boost" }]]);
+  });
+
+  it("asks before an option that ends a program", async () => {
+    const { element, calls } = await controls(
+      "fh-select-controls",
+      {
+        ...select("select", "run", ["run", "pause", "stop"]),
+        ...{ key: "operating_state", device: "washer" },
+      },
+      {},
+      [{ id: "sensor.washer_job_state", key: "job_state", device: "washer" }],
+    );
+    pick(element, "stop");
+    await element.updateComplete;
+    expect(calls).toEqual([]);
+    expect(textOf(find(element, "button"))).toBe("Tap to confirm: stop");
+    find<HTMLButtonElement>(element, "button").click();
+    await element.updateComplete;
+    expect(sent(calls)).toEqual([["select.select_option", { option: "stop" }]]);
+    expect(findAll(element, "button")).toHaveLength(0);
+    pick(element, "pause");
+    expect(calls).toHaveLength(2);
   });
 
   it("has an empty choice while none is known, which cannot be sent", async () => {
@@ -456,6 +479,25 @@ describe("fh-picture-controls", () => {
       tap_action: { action: "none" },
     });
     expect(await configOf(camera(0))).toMatchObject({ camera_view: "auto" });
+  });
+
+  it("switches a camera on and off where it can", async () => {
+    const camera = (supported_features: number): FixtureEntity => ({
+      id: "camera.a",
+      state: "idle",
+      attributes: { supported_features },
+    });
+    const { element, calls } = await controls(
+      "fh-picture-controls",
+      camera(CAMERA.ON_OFF | CAMERA.STREAM),
+    );
+    for (const button of findAll<HTMLButtonElement>(element, "button")) button.click();
+    expect(calls.map(({ domain, service }) => [domain, service])).toEqual([
+      ["camera", "turn_on"],
+      ["camera", "turn_off"],
+    ]);
+    const plain = await controls("fh-picture-controls", camera(CAMERA.STREAM));
+    expect(findAll(plain.element, "button")).toHaveLength(0);
   });
 
   it("shows an image once there is one", async () => {

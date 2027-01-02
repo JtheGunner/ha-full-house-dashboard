@@ -7,6 +7,7 @@ import { DANGER_CLASSES } from "../home-model";
 import { isCarried } from "../room-readings";
 import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
+import { applianceIn } from "./appliance";
 import { entitiesOf, type Fields, type Source } from "./fields";
 import { factOf, wholeThings, type Fact, type Inventory, type Thing } from "./inventory";
 import { ownersOf } from "./people";
@@ -274,6 +275,32 @@ export function isHiddenValue(
   const device = hass.entities[id]?.device_id ?? id;
   if (!devices.has(device) || open.has(id) || isMe(hass, devices.get(device))) return false;
   return !isForEverybody(hass, id);
+}
+
+/** What weighs something else than people: food, an animal, or what a machine holds. */
+const weighsOther = (facts: Fact[]): boolean =>
+  applianceIn(facts) !== undefined ||
+  facts.some(({ domain }) => domain === "device_tracker" || domain === "button");
+
+/**
+ * The weights on a device that may be a scale for people. A weight alone does not prove that, so it
+ * is no secret elsewhere, but the popup of its battery does not add it unasked. Once the scale has
+ * an owner, `isHiddenValue` decides.
+ */
+export function weightsIn(
+  hass: HomeAssistant,
+  { privateOwners: { devices } }: { privateOwners: PrivateOwners },
+  entityId: string,
+): (id: string) => boolean {
+  const device = hass.entities[entityId]?.device_id;
+  if (!device || devices.has(device)) return () => false;
+  const facts = Object.values(hass.entities)
+    .filter(({ device_id, entity_id }) => device_id === device && hass.states[entity_id])
+    .map((entry, index) => factOf(hass, entry.entity_id, entry, undefined, index));
+  const weights = facts.filter((fact) => kindOf(fact) === "weight");
+  if (weights.length === 0 || weighsOther(facts)) return () => false;
+  const ids = new Set(weights.map(({ id }) => id));
+  return (id) => ids.has(id);
 }
 
 /**

@@ -125,6 +125,7 @@ export const hu: Locale = {
   turn_on_confirm: "A bekapcsoláshoz koppintson újra",
   disarm: "Hatástalanítás",
   disarm_confirm: "A hatástalanításhoz koppintson újra",
+  option_confirm: "Koppintson a megerősítéshez: {option}",
   code: "Kód",
   delete_digit: "Utolsó számjegy törlése",
   press: "Megnyomás",

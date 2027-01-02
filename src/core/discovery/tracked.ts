@@ -3,6 +3,7 @@
  * the tyres, a switch for the buzzer of a collar. Free of other parts of the discovery, so that
  * people, rooms and popups can all ask.
  */
+import { wordsOfId } from "./id-words";
 import type { Fact } from "./inventory";
 
 type Told = Pick<Fact, "id" | "domain" | "deviceClass" | "unit" | "key" | "category">;
@@ -28,7 +29,8 @@ const ANIMAL = word("pet|pets|cat|dog|animal");
 /** What one rings or follows to find a collar, which no phone has as a switch. */
 const SEARCH = word("buzzer|live_tracking");
 const PLACE = word(
-  "location|address|latitude|longitude|altitude|elevation|gps|destination|route|in_zones",
+  "location|address|latitude|longitude|altitude|elevation|gps|destination|route|in_zones|heading|" +
+    "parking_position|street|city|geocoded|located_at_(?!home(?:_|$))\\w+",
 );
 
 const isSensor = ({ domain }: Told): boolean => domain === "sensor";
@@ -67,8 +69,22 @@ const isOfAnimal = (facts: Told[]): boolean =>
 /** Any word of those above: most devices have none, and a home has thousands of entities. */
 const HINT = new RegExp([ODOMETER, RANGE, ...PARTS, ANIMAL, SEARCH].map((e) => e.source).join("|"));
 
+/**
+ * With the words of the id where an integration gives no key, as many for cars do. Only for what has
+ * a position or a distance: for anything else they decide nothing here.
+ */
+export function withWords<T extends Told>(facts: T[]): T[] {
+  const isWanted =
+    facts.some(({ key }) => !key) &&
+    facts.some((fact) => fact.domain === "device_tracker" || isDistance(fact));
+  return isWanted
+    ? facts.map((fact) => (fact.key ? fact : { ...fact, key: wordsOfId(fact, facts) }))
+    : facts;
+}
+
 /** Whether a device is a vehicle or the tracker of an animal. */
-export function trackedKindOf(facts: Told[]): "vehicle" | "animal" | undefined {
+export function trackedKindOf(told: Told[]): "vehicle" | "animal" | undefined {
+  const facts = withWords(told);
   if (!facts.some(({ key }) => HINT.test(key))) return undefined;
   if (isVehicle(facts)) return "vehicle";
   return isOfAnimal(facts) ? "animal" : undefined;

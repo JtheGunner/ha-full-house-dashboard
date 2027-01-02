@@ -172,6 +172,7 @@ export const cs: Locale = {
   turn_on_confirm: "Zapnete dalším klepnutím",
   disarm: "Odjistit",
   disarm_confirm: "Odjistíte dalším klepnutím",
+  option_confirm: "Potvrďte klepnutím: {option}",
   code: "Kód",
   delete_digit: "Smazat poslední číslici",
   press: "Stisknout",

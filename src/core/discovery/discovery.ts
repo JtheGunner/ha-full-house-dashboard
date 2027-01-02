@@ -345,8 +345,10 @@ function socketsOf(
     ...withHidden.filter(({ id }) => !visible.has(id)),
   ];
   return all.flatMap(({ id, facts }) => {
-    if (!facts.some(isPower)) return [];
     const isMachine = machineIds.has(id);
+    // The switch of the machine itself ends its program, whether it measures power or not.
+    if (!facts.some(isPower))
+      return isMachine ? facts.filter(isPowerSwitch).map((fact) => fact.id) : [];
     if (!isMachine && visible.get(id)?.facts.some(isConsumer)) return [];
     return facts
       .filter(({ domain, category }) => domain === "switch" && !category)
@@ -354,6 +356,9 @@ function socketsOf(
       .map((fact) => fact.id);
   });
 }
+
+const isPowerSwitch = ({ domain, category, key }: Fact): boolean =>
+  domain === "switch" && !category && /(^|_)power$/.test(key);
 
 /** The groups of switches that switch one of these, also through another group. */
 function groupsWith(hass: HomeAssistant, { things }: Inventory, sockets: string[]): string[] {

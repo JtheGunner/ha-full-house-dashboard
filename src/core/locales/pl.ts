@@ -172,6 +172,7 @@ export const pl: Locale = {
   turn_on_confirm: "Dotknij ponownie, aby włączyć",
   disarm: "Rozbrój",
   disarm_confirm: "Dotknij ponownie, aby rozbroić",
+  option_confirm: "Dotknij, aby potwierdzić: {option}",
   code: "Kod",
   delete_digit: "Usuń ostatnią cyfrę",
   press: "Naciśnij",

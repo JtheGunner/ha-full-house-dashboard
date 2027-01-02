@@ -12,7 +12,7 @@ import { friendlyName, nameInRoom, nameOfDevice } from "../core/names";
 import { scaleOf, stepFrom } from "../core/number-scale";
 import { PendingValues } from "../core/pending";
 import { keysOf, lastPressed } from "../core/keys";
-import { asksToPress, isEntrance, isOpening } from "../core/press";
+import { asksToPress, hasRiskyOption, isEntrance, isOpening } from "../core/press";
 import { robotAction } from "../core/robot-action";
 import { roomGroups } from "../core/room-groups";
 import {
@@ -413,7 +413,8 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         return this.press(t(hass, "activate"), name, "turn_on");
       case "select":
       case "input_select":
-        return this.options(hass, state, name);
+        // What opens a gate or ends a program asks first, in the popup.
+        return hasRiskyOption(hass, state) ? nothing : this.options(hass, state, name);
       case "number":
       case "input_number":
         return this.numberButtons(hass, state, name);

@@ -9,7 +9,7 @@ const ASKING_WORDS =
 
 /** What wakes the neighbours, starts an engine or ends what has been running for hours. */
 const STARTLING_WORDS =
-  /(^|_)(alarm|siren|panic|sos|emergency|smoke_test|honk|horn|engine|ignition|remote_start|remote_stop|cancel_and_drain)(_|$)|(^|_)(stop|cancel|abort)_(\w+_)?(job|print|printing|program|programme|cycle|cooking|cleaning|charging|server|container)(_|$)|(^|_)(job|print|program|programme|cycle)_(stop|cancel|abort)(_|$)/;
+  /(^|_)(alarm|siren|panic|sos|emergency|smoke_test|honk|horn|engine|ignition|remote_start|remote_stop|cancel_and_drain)(_|$)|(^|_)(stop|cancel|abort)_(\w+_)?(job|print|printing|program|programme|cycle|cooking|cleaning|charging|charge|server|container)(_|$)|(^|_)(job|print|program|programme|cycle)_(stop|cancel|abort)(_|$)|(^|_)(stop|suspend)_all$|(^|_)\w*(generator|genset)_(\w+_)?start$/;
 
 /** What ends a program, if the device has one; of a player or a blind it is pressed at once. */
 const ENDING = /(^|_)(stop|cancel|abort)$/;
@@ -31,9 +31,28 @@ function runsProgram(hass: HomeAssistant, id: string): boolean {
 }
 
 const ENTRANCES = ["garage", "gate", "door"];
+/** What a cover or a switch without a class or a key is, where its id ends with it. */
+const ENTRANCE_AT_END = /(^|_)(garage|gate|garage_door|front_door)$/;
 /** Whether a cover lets somebody into the home; a blind or a window does not. */
 export const isEntrance = ({ entity_id: id, attributes }: HassEntityState): boolean =>
-  domainOf(id) === "cover" && ENTRANCES.includes(String(attributes.device_class));
+  domainOf(id) === "cover" &&
+  (attributes.device_class
+    ? ENTRANCES.includes(String(attributes.device_class))
+    : ENTRANCE_AT_END.test(id.slice(id.indexOf(".") + 1)));
+
+/** Whether the same device has such a cover, whose other ways to move it open it as well. */
+const isOnEntrance = (hass: HomeAssistant, id: string): boolean => {
+  const device = hass.entities[id]?.device_id;
+  return (
+    !!device &&
+    Object.values(hass.entities).some(({ entity_id: other, device_id }) => {
+      const state = device_id === device ? hass.states[other] : undefined;
+      return state !== undefined && isEntrance(state);
+    })
+  );
+};
+/** What does not open it. */
+const NO_OPENING = /(^|_)(close|closed|stop|identify|refresh|ping|light|lamp)(_|$)/;
 
 /** Whether it is open or about to be. */
 export const isOpening = ({ state }: Pick<HassEntityState, "state">): boolean =>
@@ -53,6 +72,7 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
     (domainOf(id) === "button" && !key && !deviceClass) ||
     ASKING_CLASSES.includes(String(deviceClass)) ||
     (domainOf(id) === "button" && ENDING.test(key ?? "") && runsProgram(hass, id)) ||
+    (domainOf(id) === "button" && !NO_OPENING.test(key ?? "") && isOnEntrance(hass, id)) ||
     keys.some((key) => key !== undefined && (ASKING_WORDS.test(key) || STARTLING_WORDS.test(key)))
   );
 }
@@ -66,7 +86,11 @@ const SWITCHED_WORDS = new RegExp(
 );
 /** Without a key only the end of the id counts: before it may be a room, such as the garage. */
 const SWITCHED_AT_END =
-  /(^|_)(siren|panic|horn|engine|ignition|door_opener|gate_opener|garage_door)$/;
+  /(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door)$/;
+/** Takes the device away or loses what it knows, also where it is called a setting. */
+const RESETTING = /(^|_)(restart|reboot|reset|shut_?down)$/;
+const AUTOMATIC = /(^|_)(auto|automatic|scheduled|allow|enable)(_|$)/;
+const STARTS_GENERATOR = /(generator|genset)_(\w+_)?start$/;
 
 /**
  * Whether one tap must not switch it on, only off. A switch that merely sets something up, such as
@@ -78,7 +102,32 @@ export function asksToSwitchOn(
 ): boolean {
   if (domainOf(id) !== "switch" || state === "on") return false;
   const entry = hass.entities[id];
-  if (entry?.entity_category) return false;
   const key = entry?.translation_key;
-  return key ? SWITCHED_WORDS.test(key) : SWITCHED_AT_END.test(id.slice(domainOf(id).length + 1));
+  const words = key || id.slice(domainOf(id).length + 1);
+  if (RESETTING.test(words) && !AUTOMATIC.test(words)) return true;
+  if (entry?.entity_category) return false;
+  return key ? SWITCHED_WORDS.test(key) || STARTS_GENERATOR.test(key) : SWITCHED_AT_END.test(words);
 }
+
+/** An option that lets somebody in, and one that ends what is running, in the words of the integration. */
+const OPENING = /(^|_)(open|opened|partial|partially|pedestrian|unlock|unlocked)(_|$)/;
+const ENDING_OPTION = /(^|_)(stop|cancel|abort|power_off)(_|$)/;
+const OF_ENTRANCE = /(^|_)(gate|garage|garage_door|door|lock|open_closed\w*)(_|$)/;
+/** Which zones an alarm system watches; any other choice may leave one out. */
+const OF_ALARM = /(^|_)(active_zones|arm_state|arm_mode|alarm_mode)$/;
+
+/** Whether choosing an option must not happen by accident, as with the buttons for the same. */
+export function asksToChoose(hass: HomeAssistant, id: string, option: string): boolean {
+  if (domainOf(id) !== "select") return false;
+  const key = hass.entities[id]?.translation_key;
+  const words = key || id.slice(domainOf(id).length + 1);
+  const wanted = option.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  if (key && OF_ALARM.test(key)) return true;
+  if (OPENING.test(wanted) && (OF_ENTRANCE.test(words) || isOnEntrance(hass, id))) return true;
+  return ENDING_OPTION.test(wanted) && runsProgram(hass, id);
+}
+
+/** Whether a list has such an option; one tap on a card or in a row could choose it. */
+export const hasRiskyOption = (hass: HomeAssistant, state: HassEntityState): boolean =>
+  Array.isArray(state.attributes.options) &&
+  state.attributes.options.some((option) => asksToChoose(hass, state.entity_id, String(option)));

@@ -126,6 +126,7 @@ export const pt: Locale = {
   turn_on_confirm: "Toque novamente para ligar",
   disarm: "Desarmar",
   disarm_confirm: "Toque novamente para desarmar",
+  option_confirm: "Toque para confirmar: {option}",
   code: "Código",
   delete_digit: "Apagar o último algarismo",
   press: "Premir",

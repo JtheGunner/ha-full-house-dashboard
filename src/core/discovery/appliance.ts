@@ -5,7 +5,7 @@
 import type { HassEntityRegistryEntry, HomeAssistant } from "../types";
 import { factOf, type Fact } from "./inventory";
 import { isCooler, programIn } from "./program";
-import { isFuel, isOdometer, isRange, tellsPlace, trackedKindOf } from "./tracked";
+import { isFuel, isOdometer, isRange, tellsPlace, trackedKindOf, withWords } from "./tracked";
 import { namesConsumable, TIME_UNITS, timeMeaning } from "./words";
 
 export interface Appliance {
@@ -64,14 +64,17 @@ function valuesOfVehicle(facts: Fact[]): string[] {
           !category && (domain === "lock" || deviceClass === "lock"),
       )
       .slice(0, 1),
-    facts.filter((fact) => !fact.category && !tellsPlace(fact)).slice(0, 1),
+    facts
+      .filter((fact) => !fact.category && !tellsPlace({ ...fact, key: fact.key || fact.id }))
+      .slice(0, 1),
   ];
   const found = values.length > 0 ? values : (others.find((list) => list.length > 0) ?? []);
   return found.slice(0, MAX_VALUES).map(({ id }) => id);
 }
 
 /** What stands for a vehicle, or nothing when it is none or tells only where it is. */
-export function vehicleIn(facts: Fact[]): Appliance | undefined {
+export function vehicleIn(told: Fact[]): Appliance | undefined {
+  const facts = withWords(told);
   if (trackedKindOf(facts) !== "vehicle") return undefined;
   const values = valuesOfVehicle(facts);
   return values.length > 0 ? { kind: "vehicle", values } : undefined;
@@ -123,8 +126,14 @@ export function applianceIn(facts: Fact[]): Appliance | undefined {
 }
 
 const factsOf = (hass: HomeAssistant, entries: HassEntityRegistryEntry[]): Fact[] =>
+  allFactsOf(
+    hass,
+    entries.filter(({ hidden }) => !hidden),
+  );
+
+const allFactsOf = (hass: HomeAssistant, entries: HassEntityRegistryEntry[]): Fact[] =>
   entries
-    .filter(({ entity_id: id, hidden }) => hass.states[id] && !hidden)
+    .filter(({ entity_id: id }) => hass.states[id])
     .map((entry, index) => factOf(hass, entry.entity_id, entry, undefined, index));
 
 /** The same for the entities of one device in the registry, as far as they have a state. */
@@ -152,9 +161,12 @@ export function trackedDevice(
 ): { kind: "vehicle" | "animal"; controls: string[] } | undefined {
   const device = hass.entities[entityId]?.device_id;
   if (!device) return undefined;
-  const facts = factsOf(
-    hass,
-    Object.values(hass.entities).filter(({ device_id }) => device_id === device),
+  // On all of it: what is hidden may never show more of the rest.
+  const facts = withWords(
+    allFactsOf(
+      hass,
+      Object.values(hass.entities).filter(({ device_id }) => device_id === device),
+    ),
   );
   const kind = trackedKindOf(facts);
   return (

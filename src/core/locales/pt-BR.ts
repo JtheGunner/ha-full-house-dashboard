@@ -126,6 +126,7 @@ export const ptBR: Locale = {
   turn_on_confirm: "Toque de novo para ligar",
   disarm: "Desarmar",
   disarm_confirm: "Toque de novo para desarmar",
+  option_confirm: "Toque para confirmar: {option}",
   code: "Código",
   delete_digit: "Apagar o último dígito",
   press: "Pressionar",

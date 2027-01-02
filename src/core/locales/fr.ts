@@ -126,6 +126,7 @@ export const fr: Locale = {
   turn_on_confirm: "Appuyez à nouveau pour allumer",
   disarm: "Désarmer",
   disarm_confirm: "Appuyez à nouveau pour désarmer",
+  option_confirm: "Appuyez pour confirmer : {option}",
   code: "Code",
   delete_digit: "Effacer le dernier chiffre",
   press: "Appuyer",

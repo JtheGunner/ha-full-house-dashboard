@@ -215,6 +215,18 @@ describe("a vehicle", () => {
     expect(home.readings["sensor.device_battery_level"]).toHaveLength(2);
   });
 
+  it("stays one when the value that tells it is hidden", () => {
+    const hass = fixtureHass({}, [{ ...odometer, hidden: true }, place, part("lock.doors")]);
+    expect(trackedDevice(hass, place.id)?.kind).toBe("vehicle");
+  });
+
+  it("is never led by its address, also without a key", () => {
+    const address = { ...street, key: undefined };
+    expect(roomWith(place, address, part("cover.trunk"), part("climate.cabin")).readings).toEqual([
+      "cover.device_trunk",
+    ]);
+  });
+
   it("knows what would give its place away", () => {
     const hass = fixtureHass({ room: "Room" }, [charge, ...REST]);
     expect(trackedDevice(hass, "sensor.device_battery_level")).toEqual({

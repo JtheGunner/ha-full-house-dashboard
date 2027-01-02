@@ -1,5 +1,6 @@
-import { css, html } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { CAMERA, supports } from "../../core/features";
+import { t } from "../../core/i18n";
 import { domainOf } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 import { controlStyles, DeviceControls } from "./base-controls";
@@ -38,7 +39,18 @@ export class PictureControls extends DeviceControls {
       hold_action: { action: "none" },
       ...(isCamera && { camera_view: supports(state, CAMERA.STREAM) ? "live" : "auto" }),
     };
-    return [html`<fh-embedded-card .hass=${hass} .config=${config}></fh-embedded-card>`];
+    return [
+      html`<fh-embedded-card .hass=${hass} .config=${config}></fh-embedded-card>`,
+      isCamera && supports(state, CAMERA.ON_OFF) ? this.onAndOff(hass) : nothing,
+    ];
+  }
+
+  /** Two buttons and no switch, because a camera does not say whether it is on. */
+  private onAndOff(hass: HomeAssistant): TemplateResult {
+    return html`<div class="buttons">
+      <button @click=${() => this.call("turn_on")}>${t(hass, "turn_on")}</button>
+      <button @click=${() => this.call("turn_off")}>${t(hass, "turn_off")}</button>
+    </div>`;
   }
 }
 

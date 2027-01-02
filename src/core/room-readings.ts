@@ -16,6 +16,7 @@ import {
   valueOf,
   type Entity,
 } from "./everyday-values";
+import { isBloodPressure } from "./discovery/value-kinds";
 import { domainOf } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
@@ -25,15 +26,11 @@ const MAX_VALUES = 3;
 /** Somebody's body and whereabouts belong to that person, not to a room. */
 const PERSONAL_CLASSES = ["weight", "blood_glucose_concentration"];
 const PERSONAL_UNITS = ["bpm", "steps"];
-const BLOOD_PRESSURE = /(^|_)(blood|systolic|diastolic)(_|$)/;
-/** The air outside is measured in mmHg as well, and then says so with its class. */
-const isBloodPressure = ({ deviceClass, unit, words }: Entity): boolean =>
-  unit === "mmHg" && (!deviceClass || BLOOD_PRESSURE.test(words));
 const isOfPerson = (entity: Entity): boolean =>
   entity.domain === "sensor" &&
   (PERSONAL_CLASSES.includes(entity.deviceClass) ||
     PERSONAL_UNITS.includes(entity.unit) ||
-    isBloodPressure(entity));
+    isBloodPressure(entity.deviceClass, entity.unit, entity.words));
 /** Kinds that one operates and that have no list of their own, the most telling first. */
 const OPERATED = ["button", "scene", "select", "number", "remote", "input_button"];
 /** Reports of a device that has nothing better to say. */

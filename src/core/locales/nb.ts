@@ -125,6 +125,7 @@ export const nb: Locale = {
   turn_on_confirm: "Trykk en gang til for å slå på",
   disarm: "Slå av alarmen",
   disarm_confirm: "Trykk en gang til for å slå av alarmen",
+  option_confirm: "Trykk for å bekrefte: {option}",
   code: "Kode",
   delete_digit: "Slett siste siffer",
   press: "Trykk",

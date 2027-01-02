@@ -122,6 +122,7 @@ export const zhHans: Locale = {
   turn_on_confirm: "再点一次即可打开",
   disarm: "撤防",
   disarm_confirm: "再点一次即可撤防",
+  option_confirm: "点按以确认：{option}",
   code: "密码",
   delete_digit: "删除最后一位",
   press: "按下",

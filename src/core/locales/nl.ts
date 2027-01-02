@@ -128,6 +128,7 @@ export const nl: Locale = {
   turn_on_confirm: "Tik nogmaals om aan te zetten",
   disarm: "Uitschakelen",
   disarm_confirm: "Tik nogmaals om het alarm uit te schakelen",
+  option_confirm: "Tik om te bevestigen: {option}",
   code: "Code",
   delete_digit: "Laatste cijfer wissen",
   press: "Indrukken",
